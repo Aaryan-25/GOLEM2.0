@@ -137,7 +137,8 @@ mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 echo "== Step 7: make the system room, just big enough (what's inside + 15% + 64 MB)"
 USED=$(du -xsm "$ROOT" | cut -f1)
 SYS=$(( USED * 115 / 100 + 64 ))
-mkfs.ext4 -q -m 0 -L GOLEMSYS -d "$ROOT" /tmp/system.img "${SYS}M"
+# (Two newer ext4 features are switched off, because the boot menu can't read them.)
+mkfs.ext4 -q -m 0 -O ^metadata_csum_seed,^orphan_file -L GOLEMSYS -d "$ROOT" /tmp/system.img "${SYS}M"
 
 echo "== Step 8: put both rooms into one pendrive file"
 truncate -s "$(( 1 + 64 + SYS + 1 ))M" "$OUT/golem2.img"
