@@ -12,7 +12,7 @@ mkdir -p "$ROOT" "$OUT"
 echo "== Step 1: get the cooking tools (used only here, never put in GOLEM2.0)"
 # GRUB's tool makes the boot menu file; the others make and fill the rooms.
 xbps-install -Syu xbps
-xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools util-linux xz kmod
+xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl
 
 echo "== Step 2: prepare the system room"
 # Trust the shop's signature (so parts can't be swapped by someone else).
@@ -26,6 +26,13 @@ echo "== Step 3: get ONLY the parts on parts.txt"
 PARTS=$(sed 's/#.*//' parts.txt | tr -s ' \n' ' ')
 XBPS_ARCH=x86_64 xbps-install -Sy -r "$ROOT" -R "$SHOP" $PARTS
 xbps-query -r "$ROOT" -l > "$OUT/parts-received.txt"   # write down everything that arrived
+rm -rf "${ROOT:?}/var/cache/xbps"         # throw away the delivery boxes (parts are unpacked now)
+
+# Check the toolbox has every tool GOLEM2.0's scripts use; stop here if one is missing.
+NEED="init getty login sh mount mountpoint hostname reboot umount ip udhcpc killall pgrep sleep cat cut sort tail tr grep basename readlink chmod base64 stty date uname free dmesg"
+HAVE=$(chroot "$ROOT" /usr/bin/busybox --list)
+for t in $NEED; do echo "$HAVE" | grep -qx "$t" || { echo "Toolbox is missing: $t"; exit 1; }; done
+echo "Toolbox has every tool we use."
 echo "Size with everything: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 3b: make it light"
@@ -84,7 +91,7 @@ cd - >/dev/null
 echo "== Step 5: add you"
 # You: lilgolemwitch. First password: arise (change it with: passwd).
 # The main admin account (root) stays locked for now.
-HASH=$(chroot "$ROOT" /usr/bin/busybox cryptpw -m sha512 arise)
+HASH=$(openssl passwd -6 arise)
 echo "lilgolemwitch:x:1000:1000:Lil Golem:/home/lilgolemwitch:/usr/local/bin/sh" >> "$ROOT/etc/passwd"
 echo "lilgolemwitch:x:1000:" >> "$ROOT/etc/group"
 touch "$ROOT/etc/shadow"
