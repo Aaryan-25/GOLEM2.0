@@ -31,7 +31,11 @@ rm -rf "${ROOT:?}/var/cache/xbps"         # throw away the delivery boxes (parts
 # Check the toolbox has every tool GOLEM2.0's scripts use; stop here if one is missing.
 NEED="init getty login sh mount mountpoint hostname reboot umount ip udhcpc killall pgrep sleep cat cut sort tail tr grep basename readlink chmod base64 stty date uname free dmesg"
 HAVE=$(chroot "$ROOT" /usr/bin/busybox --list)
-for t in $NEED; do echo "$HAVE" | grep -qx "$t" || { echo "Toolbox is missing: $t"; exit 1; }; done
+MISSING=""
+for t in $NEED; do echo "$HAVE" | grep -qx "$t" || MISSING="$MISSING $t"; done
+if [ -n "$MISSING" ]; then
+    echo "Toolbox is missing:$MISSING"; echo "Toolbox has:"; echo "$HAVE" | tr '\n' ' '; echo; exit 1
+fi
 echo "Toolbox has every tool we use."
 echo "Size with everything: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 
