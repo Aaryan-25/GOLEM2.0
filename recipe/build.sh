@@ -101,6 +101,7 @@ for name in init getty login sh passwd; do
     ln -sf busybox "$ROOT/usr/local/bin/$name"
 done
 cp files/inittab "$ROOT/etc/inittab"
+cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
