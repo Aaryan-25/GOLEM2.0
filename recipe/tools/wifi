@@ -1,0 +1,40 @@
+#!/usr/local/bin/sh
+# wifi: join a Wi-Fi network.
+# Use:  doas wifi list                     see the networks around you
+#       doas wifi "Name" "password"        join one
+#       doas wifi off                      disconnect
+bb=/usr/local/bin/busybox
+conf=/etc/golem/wifi.conf
+
+# Find the Wi-Fi card.
+dev=""
+for n in /sys/class/net/*; do [ -d "$n/wireless" ] && dev=${n##*/}; done
+if [ -z "$dev" ]; then echo "No Wi-Fi card found (its driver may be missing)."; exit 1; fi
+
+$bb ip link set "$dev" up
+
+case "$1" in
+    off)
+        $bb killall wpa_supplicant udhcpc 2>/dev/null
+        echo "Wi-Fi off." ;;
+    list|"")
+        $bb pgrep wpa_supplicant >/dev/null || \
+            { printf 'ctrl_interface=/run/wpa_supplicant\n' > /run/wifi-scan.conf
+              wpa_supplicant -B -i "$dev" -c /run/wifi-scan.conf >/dev/null; }
+        wpa_cli -i "$dev" scan >/dev/null; $bb sleep 4
+        echo "Networks around you:"
+        wpa_cli -i "$dev" scan_results | $bb tail -n +2 | $bb cut -f5 | $bb sort -u ;;
+    *)
+        # Write down the network (the password is stored scrambled, not as typed).
+        echo "ctrl_interface=/run/wpa_supplicant" > "$conf"
+        wpa_passphrase "$1" "$2" | $bb grep -v '#psk' >> "$conf" || exit 1
+        $bb chmod 600 "$conf"
+        $bb killall wpa_supplicant udhcpc 2>/dev/null; $bb sleep 1
+        wpa_supplicant -B -i "$dev" -c "$conf" >/dev/null
+        echo "Joining \"$1\"..."
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            [ "$($bb cat /sys/class/net/$dev/operstate)" = up ] && break; $bb sleep 1
+        done
+        $bb udhcpc -i "$dev" -s /etc/golem/udhcpc.script -q -n && echo "Online through Wi-Fi." \
+            || echo "Couldn't join. Check the name and password." ;;
+esac

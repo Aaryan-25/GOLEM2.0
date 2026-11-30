@@ -1,0 +1,13 @@
+# What GOLEM2.0 does when it starts. Read top to bottom.
+
+# 1. Run the start script once (it gets the system ready).
+::sysinit:/etc/golem/start
+
+# 2. Show the login screen on the first screen. If you log out, show it again.
+tty1::respawn:/usr/local/bin/getty -l /usr/local/bin/login 38400 tty1
+
+# 3. Ctrl+Alt+Del restarts the computer.
+::ctrlaltdel:/usr/local/bin/busybox reboot
+
+# 4. Before switching off, safely close the disks.
+::shutdown:/usr/local/bin/busybox umount -a -r

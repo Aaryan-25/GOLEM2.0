@@ -1,0 +1,30 @@
+# Kernel driver folders to REMOVE (the Dell doesn't use them).
+# Other PCs can download them later. Paths are inside the kernel's driver folder.
+# If something stops working, the fix is to delete its line here.
+
+drivers/gpu/drm/amd          # AMD graphics
+drivers/gpu/drm/radeon       # old AMD graphics
+drivers/gpu/drm/nouveau      # NVIDIA graphics (open driver)
+drivers/gpu/drm/xe           # newest Intel graphics (the Dell uses the older i915)
+drivers/infiniband           # data-centre networking
+drivers/net/ethernet         # wired internet cards (not needed for now)
+drivers/net/wireless/ath     # Qualcomm Wi-Fi
+drivers/net/wireless/broadcom
+drivers/net/wireless/marvell
+drivers/net/wireless/mediatek
+drivers/net/wireless/ralink
+drivers/media                # TV tuners, cameras, webcams
+drivers/staging              # unfinished drivers
+drivers/isdn                 # old phone-line internet
+drivers/md                   # disk arrays (RAID)
+drivers/target               # storage servers
+drivers/iio                  # industrial sensors
+drivers/bluetooth            # Bluetooth (later, if you want it)
+sound                        # sound (later, if you want it)
+fs/btrfs                     # disk formats GOLEM2.0 doesn't use
+fs/xfs
+fs/ocfs2
+fs/gfs2
+fs/nfs
+fs/ceph
+fs/smb

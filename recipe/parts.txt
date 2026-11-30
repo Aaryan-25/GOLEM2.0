@@ -1,0 +1,16 @@
+# The strict parts list: the only things GOLEM2.0 asks Void's parts shop for.
+# One part per line. Anything not here is never asked for.
+# (Some parts need small helpers to work. Every part that actually arrives,
+#  helpers included, is listed in parts-received.txt after each build.)
+
+base-files            # the basic folders and files every Linux system needs
+linux                 # the kernel: the core that talks to the hardware
+linux-firmware-intel  # firmware for Intel graphics (trimmed: see firmware-keep.txt)
+linux-firmware-network # firmware for Wi-Fi cards (trimmed: see firmware-keep.txt)
+dracut                # makes the "starter pack" that helps the kernel find the pendrive
+eudev                 # helps the starter pack recognise disks and USB drives
+busybox               # one tiny toolbox: startup, login screen, command line
+wpa_supplicant        # joins Wi-Fi networks (handles the password part)
+opendoas              # "doas": lets you do admin things after typing your password
+curl                  # talks to GitHub (sends reports, fetches tasks)
+ca-certificates       # lets curl check it's really talking to GitHub

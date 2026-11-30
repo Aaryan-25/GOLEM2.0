@@ -21,4 +21,4 @@ A bare-bone system for my laptops (Dell Latitude 3180, Asus TUF F15) that I can 
 4. Nothing is added unless I asked for it.
 
 ## Now
-Step 1: install plain Void on the first laptop (Dell).
+Step 1: the lightest GOLEM2.0 pendrive: starts on the Dell, logs in, gets online, and talks to Claude.

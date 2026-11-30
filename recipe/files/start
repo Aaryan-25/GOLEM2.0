@@ -1,0 +1,22 @@
+#!/usr/local/bin/sh
+# The start script: runs once, every time GOLEM2.0 starts.
+
+bb=/usr/local/bin/busybox
+
+# Open the system's "windows" into the kernel (skipped if already open).
+$bb mountpoint -q /proc || $bb mount -t proc proc /proc
+$bb mountpoint -q /sys  || $bb mount -t sysfs sys /sys
+$bb mountpoint -q /dev  || $bb mount -t devtmpfs dev /dev
+$bb mountpoint -q /run  || $bb mount -t tmpfs run /run
+
+# Allow saving files on the pendrive.
+$bb mount -o remount,rw /
+
+# Give the computer its name.
+$bb hostname golem
+
+# Wake up the hardware: find every device and load its driver
+# (graphics, Wi-Fi, USB, the phone key...).
+/usr/bin/udevd --daemon
+/usr/bin/udevadm trigger --action=add
+/usr/bin/udevadm settle

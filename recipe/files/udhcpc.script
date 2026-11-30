@@ -1,0 +1,15 @@
+#!/usr/local/bin/sh
+# Called when a network (Wi-Fi or the phone) gives GOLEM2.0 an address.
+# It writes that address down so the internet works.
+bb=/usr/local/bin/busybox
+case "$1" in
+    deconfig)
+        $bb ip addr flush dev "$interface"
+        $bb ip link set "$interface" up ;;
+    bound|renew)
+        $bb ip addr flush dev "$interface"
+        $bb ip addr add "$ip/$mask" dev "$interface"
+        [ -n "$router" ] && $bb ip route replace default via "${router%% *}" dev "$interface"
+        : > /etc/resolv.conf                       # the internet's "phone book"
+        for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done ;;
+esac

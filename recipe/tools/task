@@ -1,0 +1,30 @@
+#!/usr/local/bin/sh
+# task: run the test Claude prepared in chat.
+# Claude writes it into your golem-reports repo (task/next.sh). This command:
+#   1. downloads it,  2. SHOWS it to you,  3. runs it only if you type y,
+#   4. sends the result back as a report automatically.
+# Use:  doas task
+bb=/usr/local/bin/busybox
+. /etc/golem/github.conf
+TOKEN_FILE=/etc/golem/github-token
+[ -s "$TOKEN_FILE" ] || { echo "No token yet. First run: doas report setup"; exit 1; }
+
+code=$(curl -s -o /tmp/task.sh -w '%{http_code}' \
+    -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
+    -H "Accept: application/vnd.github.raw" \
+    "https://api.github.com/repos/$REPO/contents/task/next.sh")
+[ "$code" = 200 ] || { echo "Couldn't get the task (GitHub said $code). Are you online?"; exit 1; }
+
+echo "================ Claude's task ================"
+$bb cat /tmp/task.sh
+echo "================================================"
+printf "Run it? Type y and press Enter (anything else = no): "
+read -r yes
+[ "$yes" = y ] || { echo "Not run."; exit 0; }
+
+echo "Running..."
+$bb sh /tmp/task.sh > /tmp/task.result 2>&1
+echo "== exit code: $?" >> /tmp/task.result
+$bb cat /tmp/task.result
+echo "Sending the result to Claude..."
+/usr/local/bin/report /tmp/task.result

@@ -1,0 +1,28 @@
+# Tells GitHub how to cook the recipe. It only runs when you press "Run workflow".
+name: Cook GOLEM2.0
+
+on:
+  workflow_dispatch:   # = only by pressing the button, never by itself
+
+jobs:
+  cook:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the recipe from the repo
+        uses: actions/checkout@v4
+
+      - name: Follow the recipe inside a Void Linux kitchen
+        run: |
+          docker run --rm --privileged \
+            -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" \
+            ghcr.io/void-linux/void-glibc-full:latest \
+            sh /recipe/build.sh
+
+      - name: Put the finished pendrive file up for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem2-pendrive
+          path: |
+            out/golem2.img.xz
+            out/parts-received.txt
+          compression-level: 0

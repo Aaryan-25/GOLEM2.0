@@ -1,0 +1,9 @@
+# Firmware to KEEP. Every other firmware file is removed from the pendrive.
+# (Other PCs download theirs when needed, or use the phone key.)
+# One pattern per line; * means "anything".
+
+i915/bxt_*        # the Dell's graphics (Intel HD 500, "Apollo Lake")
+iwlwifi-*         # Intel Wi-Fi, all cards (the Dell's AC-7265 too). Only the newest version of each is kept.
+rtw88/*           # Realtek Wi-Fi (common in budget laptops)
+rtw89/*           # Realtek Wi-Fi, newer cards
+rtlwifi/*         # Realtek Wi-Fi, older cards and USB Wi-Fi sticks

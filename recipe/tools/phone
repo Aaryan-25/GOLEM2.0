@@ -1,0 +1,17 @@
+#!/usr/local/bin/sh
+# phone: get online through your phone's USB cable.
+# Use: plug in the phone, turn on "USB tethering" on it, then type:  doas phone
+bb=/usr/local/bin/busybox
+
+# Find the phone: the network whose driver is a phone-sharing driver.
+dev=""
+for n in /sys/class/net/*; do
+    drv=$($bb basename "$($bb readlink "$n/device/driver" 2>/dev/null)" 2>/dev/null)
+    case "$drv" in rndis_host|cdc_ether|cdc_ncm) dev=${n##*/} ;; esac
+done
+if [ -z "$dev" ]; then
+    echo "Phone not found. Plug it in and turn on USB tethering."; exit 1
+fi
+
+# Ask the phone for an address.
+$bb udhcpc -i "$dev" -s /etc/golem/udhcpc.script -q -n && echo "Online through the phone."

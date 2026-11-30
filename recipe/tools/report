@@ -1,0 +1,47 @@
+#!/usr/local/bin/sh
+# report: send a report about this computer to your private golem-reports repo,
+# so Claude can read what happened.
+# Use:  doas report setup     type your GitHub token once (stored so only admin can read it)
+#       doas report           send a report
+#       doas report FILE      send a report with FILE added at the end (used by "task")
+bb=/usr/local/bin/busybox
+. /etc/golem/github.conf
+TOKEN_FILE=/etc/golem/github-token
+
+if [ "$1" = setup ]; then
+    printf "Paste your GitHub token, then press Enter: "
+    $bb stty -echo; read -r t; $bb stty echo; echo
+    printf '%s' "$t" > "$TOKEN_FILE"; $bb chmod 600 "$TOKEN_FILE"
+    echo "Saved. Now 'doas report' can send."; exit 0
+fi
+[ -s "$TOKEN_FILE" ] || { echo "No token yet. First run: doas report setup"; exit 1; }
+
+name="$($bb date +%Y-%m-%d_%H-%M-%S)_$($bb hostname)"
+out=/tmp/report.txt
+{
+    echo "== GOLEM2.0 report: $name"
+    echo "== Kernel";  $bb uname -a
+    echo "== Hardware (PCI: vendor device -> driver)"
+    for d in /sys/bus/pci/devices/*; do
+        echo "$($bb cat "$d/vendor") $($bb cat "$d/device") -> $($bb basename "$($bb readlink "$d/driver" 2>/dev/null)" 2>/dev/null)"
+    done
+    echo "== USB devices"; for d in /sys/bus/usb/devices/*/product; do echo "$($bb cat "$d")"; done 2>/dev/null
+    echo "== Network";  $bb ip addr
+    echo "== Disks (names and sizes only, nothing inside)"
+    for b in /sys/block/*; do echo "${b##*/} $(( $($bb cat "$b/size") / 2048 )) MB"; done
+    echo "== Memory";   $bb free -m
+    echo "== Drivers loaded"; $bb cat /proc/modules | $bb cut -d' ' -f1 | $bb sort | $bb tr '\n' ' '; echo
+    echo "== Problems the kernel noticed"; $bb dmesg | $bb grep -iE "error|fail|firmware|warn" | $bb tail -n 100
+    echo "== Last 200 kernel messages"; $bb dmesg | $bb tail -n 200
+    [ -n "$1" ] && { echo "== Attached: $1"; $bb cat "$1"; }
+} > "$out" 2>&1
+
+# Upload it (GitHub wants the file packed as base64).
+b64=$($bb base64 -w 0 "$out")
+printf '{"message":"report %s","content":"%s"}' "$name" "$b64" > /tmp/report.json
+code=$(curl -s -o /tmp/report.answer -w '%{http_code}' -X PUT \
+    -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
+    --data @/tmp/report.json \
+    "https://api.github.com/repos/$REPO/contents/reports/$name.txt")
+if [ "$code" = 201 ]; then echo "Report sent: reports/$name.txt"
+else echo "Couldn't send (GitHub said $code). Are you online? Is the token right?"; exit 1; fi
