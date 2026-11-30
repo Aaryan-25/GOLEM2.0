@@ -14,3 +14,6 @@ wpa_supplicant        # joins Wi-Fi networks (handles the password part)
 opendoas              # "doas": lets you do admin things after typing your password
 curl                  # talks to GitHub (sends reports, fetches tasks)
 ca-certificates       # lets curl check it's really talking to GitHub
+grep                  # search inside files (the starter-pack maker needs it)
+sed                   # find-and-replace in files (the starter-pack maker needs it)
+findutils             # find files (the starter-pack maker needs it)

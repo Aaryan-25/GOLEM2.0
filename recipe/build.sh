@@ -26,7 +26,7 @@ echo "== Step 3: get ONLY the parts on parts.txt"
 PARTS=$(sed 's/#.*//' parts.txt | tr -s ' \n' ' ')
 XBPS_ARCH=x86_64 xbps-install -Sy -r "$ROOT" -R "$SHOP" $PARTS
 xbps-query -r "$ROOT" -l > "$OUT/parts-received.txt"   # write down everything that arrived
-echo "Size with everything: $(du -sh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
+echo "Size with everything: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 3b: make it light"
 # Firmware: keep only what firmware-keep.txt names, remove the rest.
@@ -56,7 +56,9 @@ done
 rm -rf "${ROOT:?}"/usr/share/man "${ROOT:?}"/usr/share/doc "${ROOT:?}"/usr/share/info \
        "${ROOT:?}"/usr/share/locale "${ROOT:?}"/usr/include
 xbps-reconfigure -r "$ROOT" -fa          # finish setting up every part (remakes the starter pack, now smaller)
-echo "Size after making it light: $(du -sh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
+echo "Size after making it light: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
+echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
+du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 4: add GOLEM2.0's own files"
 # Busybox: point the names we use (init, getty, login, sh) at the one tiny toolbox.
@@ -99,7 +101,7 @@ mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 
 echo "== Step 7: make the system room, just big enough (what's inside + 15% + 64 MB)"
-USED=$(du -sm "$ROOT" | cut -f1)
+USED=$(du -xsm "$ROOT" | cut -f1)
 SYS=$(( USED * 115 / 100 + 64 ))
 mkfs.ext4 -q -m 0 -L GOLEMSYS -d "$ROOT" /tmp/system.img "${SYS}M"
 
