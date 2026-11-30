@@ -13,4 +13,4 @@ A bare-bone system for my laptops (Dell Latitude 3180, Asus TUF F15) that I can 
 4. Nothing is added unless I asked for it.
 
 ## Now
-Step 1: test-drive Void live on both laptops. Nothing installed, disks untouched.
+Step 1: install plain Void on the first laptop (Dell).
