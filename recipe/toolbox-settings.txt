@@ -1,4 +1,5 @@
 # Extra switches for the toolbox (needed to make the tools above work fully).
+CONFIG_BUSYBOX=y                   # the "busybox" command itself (lets us list the tools inside)
 CONFIG_ASH=y                       # "sh" is the ash shell
 CONFIG_SH_IS_ASH=y
 CONFIG_ASH_ECHO=y                  # the shell's built-in echo, printf and test ([ ])
