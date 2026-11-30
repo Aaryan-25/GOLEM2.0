@@ -1,0 +1,23 @@
+# Extra switches for the toolbox (needed to make the tools above work fully).
+CONFIG_ASH=y                       # "sh" is the ash shell
+CONFIG_SH_IS_ASH=y
+CONFIG_ASH_ECHO=y                  # the shell's built-in echo, printf and test ([ ])
+CONFIG_ASH_PRINTF=y
+CONFIG_ASH_TEST=y
+CONFIG_ASH_JOB_CONTROL=y           # Ctrl+C stops a program
+CONFIG_ASH_OPTIMIZE_FOR_SIZE=y
+CONFIG_FEATURE_EDITING=y           # arrow keys and history on the command line
+CONFIG_FEATURE_TAB_COMPLETION=y    # Tab finishes words for you
+CONFIG_FEATURE_SHADOWPASSWDS=y     # passwords live in /etc/shadow
+CONFIG_USE_BB_PWD_GRP=y            # read users and groups itself
+CONFIG_USE_BB_SHADOW=y
+CONFIG_USE_BB_CRYPT=y              # scramble passwords itself...
+CONFIG_USE_BB_CRYPT_SHA=y          # ...the strong way (SHA-512)
+CONFIG_FEATURE_DEFAULT_PASSWD_ALGO="sha512"
+CONFIG_FEATURE_USE_INITTAB=y       # init follows /etc/inittab
+CONFIG_FEATURE_IP_ADDRESS=y        # ip addr
+CONFIG_FEATURE_IP_LINK=y           # ip link
+CONFIG_FEATURE_IP_ROUTE=y          # ip route
+CONFIG_FEATURE_MOUNT_FLAGS=y       # mount -o remount,rw
+CONFIG_FEATURE_UMOUNT_ALL=y        # umount -a
+CONFIG_FEATURE_LS_COLOR=y          # colours in ls

@@ -12,7 +12,28 @@ mkdir -p "$ROOT" "$OUT"
 echo "== Step 1: get the cooking tools (used only here, never put in GOLEM2.0)"
 # GRUB's tool makes the boot menu file; the others make and fill the rooms.
 xbps-install -Syu xbps
-xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl
+xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers
+
+echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
+BB=busybox-1.37.0
+curl -sSfL -o /tmp/$BB.tar.bz2 https://busybox.net/downloads/$BB.tar.bz2
+echo "Toolbox source fingerprint: $(sha256sum /tmp/$BB.tar.bz2 | cut -d' ' -f1)"
+tar -xjf /tmp/$BB.tar.bz2 -C /tmp
+HERE=$(pwd); cd /tmp/$BB
+make -s allnoconfig                                    # start with every tool switched off
+for t in $(sed 's/#.*//' "$HERE/toolbox.txt"); do      # switch on each tool on the list
+    c=CONFIG_$(echo "$t" | tr 'a-z' 'A-Z')
+    sed -i "s/^# $c is not set/$c=y/" .config
+done
+sed 's/#.*//' "$HERE/toolbox-settings.txt" | while read -r line; do   # and the extra switches
+    [ -z "$line" ] && continue
+    c=${line%%=*}
+    sed -i "/^# $c is not set/d; /^$c=/d" .config; echo "$line" >> .config
+done
+yes "" | make -s oldconfig >/dev/null                  # fill in anything left with defaults
+make -s -j"$(nproc)"
+cp busybox /tmp/busybox; cd "$HERE"
+echo "The toolbox has: $(/tmp/busybox --list | tr '\n' ' ')"
 
 echo "== Step 2: prepare the system room"
 # Trust the shop's signature (so parts can't be swapped by someone else).
@@ -29,8 +50,8 @@ xbps-query -r "$ROOT" -l > "$OUT/parts-received.txt"   # write down everything t
 rm -rf "${ROOT:?}/var/cache/xbps"         # throw away the delivery boxes (parts are unpacked now)
 
 # Check the toolbox has every tool GOLEM2.0's scripts use; stop here if one is missing.
-NEED="init getty login sh mount mountpoint hostname reboot umount ip udhcpc killall pgrep sleep cat cut sort tail tr grep basename readlink chmod base64 stty date uname free dmesg"
-HAVE=$(chroot "$ROOT" /usr/bin/busybox --list)
+NEED=$(sed "s/#.*//" toolbox.txt)
+HAVE=$(/tmp/busybox --list)
 MISSING=""
 for t in $NEED; do echo "$HAVE" | grep -qx "$t" || MISSING="$MISSING $t"; done
 if [ -n "$MISSING" ]; then
@@ -72,10 +93,11 @@ echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
 du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 4: add GOLEM2.0's own files"
-# Busybox: point the names we use (init, getty, login, sh) at the one tiny toolbox.
+# The toolbox: put it in, and give its main tools their names (init, getty, login, sh, passwd).
 mkdir -p "$ROOT/usr/local/bin" "$ROOT/etc/golem"
-for name in busybox init getty login sh; do
-    ln -sf /usr/bin/busybox "$ROOT/usr/local/bin/$name"
+cp /tmp/busybox "$ROOT/usr/local/bin/busybox"
+for name in init getty login sh passwd; do
+    ln -sf busybox "$ROOT/usr/local/bin/$name"
 done
 cp files/inittab "$ROOT/etc/inittab"
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"

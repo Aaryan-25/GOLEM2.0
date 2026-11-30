@@ -1,0 +1,44 @@
+# GOLEM2.0's toolbox: the ONLY tools inside it. Built from BusyBox's source code.
+# One tool per line. To add a tool, add a line. To remove one, delete its line.
+
+# Starting, logging in, stopping
+init          # runs the startup (inittab)
+getty         # shows the login screen
+login         # checks your name and password
+passwd        # change your password
+reboot        # restart
+poweroff      # switch off
+sh            # the command line
+
+# Disks and the system
+mount
+umount
+mountpoint
+hostname
+dmesg         # the kernel's messages
+free          # memory in use
+uname         # which kernel is running
+date
+
+# Internet
+ip            # network cards and addresses
+udhcpc        # asks a network for an address
+
+# Programs
+killall
+pgrep
+sleep
+
+# Working with text and files (used by GOLEM2.0's own scripts)
+cat
+cut
+sort
+tail
+tr
+grep
+basename
+readlink
+chmod
+base64
+stty
+ls
