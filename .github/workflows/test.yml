@@ -1,0 +1,72 @@
+# The virtual laptop test: starts the newest pendrive file on a pretend computer
+# and checks it reaches the login screen. Runs only when you press "Run workflow".
+name: Test GOLEM2.0 on a virtual laptop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read      # to fetch the newest pendrive file from "Cook GOLEM2.0"
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the newest successful cook
+        id: cook
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+          echo "Testing the pendrive file from cook run $id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Download that pendrive file
+        uses: actions/download-artifact@v4
+        with:
+          name: golem2-pendrive
+          run-id: ${{ steps.cook.outputs.id }}
+          github-token: ${{ github.token }}
+
+      - name: Get the virtual laptop (QEMU), its UEFI firmware, and a text reader
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq qemu-system-x86 ovmf socat tesseract-ocr
+          unxz golem2.img.xz
+
+      - name: Start GOLEM2.0 like a pendrive on a laptop, take pictures of the screen
+        run: |
+          ACCEL=tcg; [ -w /dev/kvm ] && ACCEL=kvm || { sudo chmod 666 /dev/kvm 2>/dev/null && ACCEL=kvm; }
+          echo "Speed mode: $ACCEL"
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 -machine q35,accel=$ACCEL -m 2048 -smp 2 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -device qemu-xhci -drive if=none,id=pen,format=raw,file=golem2.img -device usb-storage,drive=pen \
+            -vga std -display none -serial file:kernel-messages.txt \
+            -monitor unix:mon.sock,server,nowait &
+          mkdir -p screens
+          for t in 20 40 60 90; do
+            sleep 20; [ $t = 90 ] && sleep 10
+            echo "screendump screens/screen-${t}s.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null
+            echo "Picture taken at ${t}s"
+          done
+          echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
+
+      - name: Check the last picture shows the login screen
+        run: |
+          tesseract screens/screen-90s.png screen-text >/dev/null 2>&1
+          echo "== What the screen says:"; cat screen-text.txt
+          echo "== Last kernel messages:"; tail -n 40 kernel-messages.txt
+          if grep -qi "login" screen-text.txt; then echo "PASS: GOLEM2.0 reached the login screen."
+          else echo "FAIL: no login screen."; exit 1; fi
+
+      - name: Keep the pictures and messages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-laptop-test
+          path: |
+            screens/
+            kernel-messages.txt
+            screen-text.txt
