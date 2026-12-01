@@ -113,6 +113,32 @@ done
 xbps-remove -r "$ROOT" -Fy $OFF >/dev/null
 rm -rf "${ROOT:?}"/etc/dracut.conf.d "${ROOT:?}"/usr/lib/dracut
 echo "Starter-pack maker taken off:$OFF ($BEFORE -> $(du -xsm "$ROOT" | cut -f1) MB)" | tee -a "$OUT/parts-received.txt"
+# Four small cuts (Keeper, 2 Dec 2026). Each prints its before -> after size in MB.
+mb() { du -xsm "$@" 2>/dev/null | tail -n1 | cut -f1; }
+# 1. Sound settings (ALSA): sound is off and nothing on GOLEM2.0 can play sound (no sound library is even here).
+echo "Sound settings: $(mb "$ROOT/usr/share/alsa") MB, from:" | tee -a "$OUT/parts-received.txt"
+why alsa-ucm-conf "  " | sort -u | tee -a "$OUT/parts-received.txt"; why alsa-firmware "  " | sort -u | tee -a "$OUT/parts-received.txt"
+rm -rf "${ROOT:?}"/usr/share/alsa
+# 2. Text converters (gconv): keep only the common ones (UTF-16/32/7, Western European); plain text (UTF-8)
+#    is built into the C library. The converter index (.cache) goes too, so the C library reads the plain
+#    list and simply says "can't convert" for a removed one, instead of failing to find it.
+G="$ROOT/usr/lib/gconv"; B=$(mb "$G")
+for f in "$G"/*.so; do case "${f##*/}" in UTF-16.so|UTF-32.so|UTF-7.so|ISO8859-1.so|ISO8859-15.so|CP1252.so) ;; *) rm -f "$f" ;; esac; done
+rm -f "$G/gconv-modules.cache"
+echo "Text converters: $B -> $(mb "$G") MB" | tee -a "$OUT/parts-received.txt"
+# 3. Hardware name list (hwdb): drop the parts not useful here (network-card maker names by MAC, ACPI and
+#    Bluetooth maker names, SDIO/Hyper-V lists), remake the list, then drop its sources (only needed to remake it).
+#    Kept: PCI and USB names (the part list uses them), keyboard, touchpad and sensor fixes.
+HW="$ROOT/usr/lib/udev/hwdb.d"; B=$(( $(mb "$HW") + $(mb "$ROOT/etc/udev") ))
+rm -f "$HW"/20-OUI.hwdb "$HW"/20-acpi-vendor.hwdb "$HW"/20-bluetooth-vendor-product.hwdb "$HW"/20-sdio-*.hwdb "$HW"/20-vmbus-class.hwdb
+chroot "$ROOT" /usr/bin/udevadm hwdb --update
+echo "Hardware name list kept from: $(ls "$HW" | tr '\n' ' ')" | tee -a "$OUT/parts-received.txt"
+rm -rf "${HW:?}"
+echo "Hardware name list: $B -> $(mb "$ROOT/etc/udev") MB" | tee -a "$OUT/parts-received.txt"
+# 4. The parts shop's own records (/var/db/xbps): GOLEM2.0 has no parts shop (it updates as a whole room),
+#    so these are never read. The same list is kept outside, in parts-received.txt.
+echo "Parts-shop records: $(mb "$ROOT/var/db/xbps") MB, removed" | tee -a "$OUT/parts-received.txt"
+rm -rf "${ROOT:?}"/var/db/xbps "${ROOT:?}"/var/cache/xbps
 echo "Size after making it light: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
 du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"
@@ -170,9 +196,9 @@ grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/gr
 mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 65536
 mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
-# The letterbox (32 GB): a normal room Windows can open. Holds the boot diary, takes your token file,
-# and (soon) carries the Golem Key app. Made empty here, so it packs to almost nothing in the download.
-mkfs.vfat -F 32 -C -n GOLEMBOX /tmp/box.img 33554432
+# The letterbox (32 MB here): a normal room Windows can open. Holds the boot diary, and takes your token file.
+# The first start turns it into the 32 GB exFAT letterbox (see files/start); this small one is FAT32 so the cook can write it.
+mkfs.vfat -C -n GOLEMBOX /tmp/box.img 32768
 printf 'This is GOLEM2.0s letterbox.\r\n- GOLEM-DIARY.TXT: what GOLEM2.0 found on its last start.\r\n- To give GOLEM2.0 your GitHub token: save it here as github-token.txt.\r\n  On the next start it is moved somewhere safe and deleted from here.\r\n' > /tmp/readme.txt
 mcopy -i /tmp/box.img /tmp/readme.txt ::/README.TXT
 
@@ -185,17 +211,17 @@ cp /tmp/system.img "$OUT/system.img"       # also kept alone: this is what "upda
 
 echo "== Step 8: the pendrive file: start room + system room A + empty room B + letterbox"
 # (Your data room is made on the pendrive itself, on the first start.)
-truncate -s 34883M "$OUT/golem2.img"           # 2113 MB of rooms + 32 GB letterbox + 2 MB for the table's backup
+truncate -s 2147M "$OUT/golem2.img"
 sfdisk -q "$OUT/golem2.img" <<EOF
 label: gpt
 start=1MiB,    size=64MiB,   type=uefi,  name=golem-start
 start=65MiB,   size=1024MiB, type=linux, name=golem-a
 start=1089MiB, size=1024MiB, type=linux, name=golem-b
-start=2113MiB, size=32768MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
+start=2113MiB, size=32MiB,   type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
 EOF
 dd if=/tmp/start.img  of="$OUT/golem2.img" bs=1M seek=1  conv=notrunc status=none
 dd if=/tmp/system.img of="$OUT/golem2.img" bs=1M seek=65 conv=notrunc status=none
-dd if=/tmp/box.img    of="$OUT/golem2.img" bs=1M seek=2113 conv=notrunc,sparse status=none
+dd if=/tmp/box.img    of="$OUT/golem2.img" bs=1M seek=2113 conv=notrunc status=none
 
 echo "== Step 9: squeeze it for download"
 xz -T0 -6 "$OUT/golem2.img"

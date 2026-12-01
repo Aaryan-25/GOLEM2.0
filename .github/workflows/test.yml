@@ -67,11 +67,15 @@ jobs:
 
       - name: Check the letterbox, like you would in Windows afterwards
         run: |
-          echo "Letterbox after start:"; mdir -i out/golem2.img@@2113M ::/
-          if mdir -i out/golem2.img@@2113M ::/github-token.txt >/dev/null 2>&1; then
+          # The first start made the letterbox exFAT (PLAN 1.2a), so it's opened like Windows would: mounted.
+          sudo mkdir -p /mnt/box
+          sudo mount -o loop,ro,offset=$((2113*1048576)) -t exfat out/golem2.img /mnt/box
+          echo "Letterbox after start:"; ls -la /mnt/box
+          if [ -e /mnt/box/github-token.txt ]; then
             echo "FAIL: the token file is still in the letterbox"; exit 1; fi
-          mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | head -n 3
-          mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | grep -q "GOLEM2.0 boot diary" || { echo "FAIL: no diary in the letterbox"; exit 1; }
+          head -n 3 /mnt/box/GOLEM-DIARY.TXT
+          grep -q "GOLEM2.0 boot diary" /mnt/box/GOLEM-DIARY.TXT || { echo "FAIL: no diary in the letterbox"; exit 1; }
+          sudo umount /mnt/box
           echo "OK: the token was taken and deleted, and the diary is readable in the letterbox"
 
       - name: Keep what the virtual laptop showed

@@ -2,7 +2,8 @@
 
 Ideas wait here. Nothing here gets built until I move it into the plan myself.
 
-- **Black-and-white filter**: a switch that turns any colour on screen into black and white.
-  The idea behind it: everything can look great in just two colours, black and white.
 - **Raspberry Pi flavour**: GOLEM2.0 cooked for ARM, on its own card or pendrive
-  (a Pi has a different processor and starts differently from a laptop).
+  (a Pi has a different processor and starts differently from a laptop). Much later: after the Lantern, the Mask and Echo (2 Dec 2026).
+- **MEMORIES as the apps drawer**: a place listing my apps, called MEMORIES (the name was freed when the MEMORIES settings tab was removed, 2 Dec 2026). Apps aren't needed for now; later maybe through Wine or something similar (to think about then, 2 Dec 2026).
+- **Windows cages**: a cage with Windows inside, for Windows viruses (20+ GB, needs a Windows licence). Linux cages come first (2 Dec 2026).
+

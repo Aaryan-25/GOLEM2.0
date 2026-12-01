@@ -23,12 +23,26 @@ $bb hostname golem
 
 # Your data room: your own files live here (at /home), and updates never touch it.
 # On the very first start it doesn't exist yet, so it's made from the pendrive's free space.
+# Just before that, the small letterbox grows into the big one (32 GB, exFAT) for the Golem Key app.
 if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
     part=$($bb readlink -f /dev/disk/by-partlabel/golem-start)                 # e.g. /dev/sdb1
     disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${part##*/}/..")")   # e.g. /dev/sdb
     if [ -b "$disk" ]; then
-        echo "GOLEM2.0: making your data room (first start only)..."
+        echo "GOLEM2.0: growing the letterbox and making your data room (first start only)..."
         /usr/bin/sfdisk -q --no-reread --relocate gpt-bak-std "$disk"          # use the whole pendrive
+        # Letterbox: 32 GB, or half the free space on a smaller pendrive. Its few files
+        # (README, your token file) wait in memory while it's remade as exFAT.
+        box=$($bb readlink -f /dev/disk/by-partlabel/golem-box); box=${box##*/}
+        start=$($bb cat "/sys/class/block/$box/start"); total=$($bb cat "/sys/class/block/${disk##*/}/size")
+        free=$(( (total - start - 2048) / 2048 ))                                 # in MB, after the letterbox's start
+        size=32768; [ $(( free / 2 )) -lt $size ] && size=$(( free / 2 ))
+        $bb mkdir -p /run/oldbox /run/boxfiles
+        $bb mount -t vfat "/dev/$box" /run/oldbox && $bb cp -a /run/oldbox/. /run/boxfiles/ && $bb umount /run/oldbox
+        echo ",${size}M" | /usr/bin/sfdisk -q --no-reread -N 4 "$disk"
+        /usr/bin/partx -u "$disk" 2>/dev/null; /usr/bin/udevadm settle
+        /usr/bin/mkfs.exfat -q -L GOLEMBOX "/dev/$box" >/dev/null
+        $bb mount -t exfat "/dev/$box" /run/oldbox && $bb cp -a /run/boxfiles/. /run/oldbox/ && $bb umount /run/oldbox
+        $bb rm -rf /run/boxfiles
         echo ",,L" | /usr/bin/sfdisk -q --no-reread --append "$disk"           # new room in the free space
         /usr/bin/sfdisk -q --no-reread --part-label "$disk" 5 golem-data
         /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle
@@ -45,7 +59,7 @@ fi
 #  1. If you put github-token.txt in it, move the token to where only admin can read it,
 #     then delete the file from the letterbox.
 #  2. Write the boot diary (GOLEM-DIARY.TXT) there, so you can read it from Windows.
-if $bb mount -t vfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null; then
+if $bb mount -t exfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null || $bb mount -t vfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null; then
     note="No new token."
     for f in /mnt/github-token*; do
         [ -f "$f" ] || continue

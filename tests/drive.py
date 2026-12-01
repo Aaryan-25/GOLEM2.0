@@ -63,10 +63,11 @@ send("[ ! -e /usr/bin/dracut ] && [ ! -d /usr/lib/dracut ] && [ -e /boot/initram
 wait("NODRACUT-42", timeout=30); wait("$ ")
 ok("the starter-pack maker (dracut) is off the system; the starter pack itself is there")
 
-# PLAN 1.2 step (a): the letterbox is 32 GB (67108864 sectors of 512 bytes), room for the Golem Key app.
-send("cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size")
-wait("67108864", timeout=30); wait("$ ")
-ok("the letterbox (GOLEMBOX) is 32 GB")
+# PLAN 1.2 step (a): the first start grew the letterbox and made it exFAT. The test's pretend
+# pendrive is 8 GB, so it gets half the free space (about 3 GB) instead of 32 GB; check it's over 2 GB.
+send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size); [ $n -gt 4194304 ] && mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && ls /mnt/README.TXT && echo BIGBOX-$((40+2)); umount /mnt'")
+wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
+ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, and kept its README")
 
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
@@ -90,7 +91,10 @@ ok("the part list was made (laptop, PCI parts with IDs and drivers), readable by
 send("doas sh -c \"grep -q '== Serial numbers:' /tmp/parts.txt && grep -qiE 'address=([0-9a-f]{2}:){5}[0-9a-f]{2}' /tmp/parts.txt && echo SERIALS-\\$((40+2))\"")
 wait("SERIALS-42", timeout=30, password="arise"); wait("$ ")
 ok("the part list includes serial numbers and the network address (MAC), as chosen")
-send("doas sh -c 'mount -t vfat /dev/disk/by-partlabel/golem-box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
+send("doas sh -c \"grep -qiE 'Red Hat|Virtio' /tmp/parts.txt && echo NAMES-\\$((40+2))\"")
+wait("NAMES-42", timeout=30, password="arise"); wait("$ ")
+ok("the part list shows part names (the trimmed hardware name list still works)")
+send("doas sh -c 'mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
 wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
 
