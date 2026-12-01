@@ -23,3 +23,4 @@ CONFIG_FEATURE_MOUNT_FLAGS=y       # mount -o remount,rw
 CONFIG_FEATURE_UMOUNT_ALL=y        # umount -a
 CONFIG_FEATURE_LS_COLOR=y          # colours in ls
 CONFIG_FEATURE_READLINK_FOLLOW=y   # readlink -f (finds where a disk name really points)
+CONFIG_FEATURE_SH_MATH=y           # the command line can do sums, $((1+1)) (the report tool needs it)
