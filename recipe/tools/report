@@ -4,6 +4,8 @@
 # Use:  doas report setup     type your GitHub token once (stored so only admin can read it)
 #       doas report           send a report
 #       doas report FILE      send a report with FILE added at the end (used by "task")
+#       report parts          send this laptop's part list, serials and MACs included (done by itself the first time
+#                             GOLEM2.0 goes online after a start; see udhcpc.script)
 bb=/usr/local/bin/busybox
 . /etc/golem/github.conf
 TOKEN_FILE=/etc/golem/github-token
@@ -13,6 +15,88 @@ if [ "$1" = setup ]; then
     $bb stty -echo; read -r t; $bb stty echo; echo
     printf '%s' "$t" > "$TOKEN_FILE"; $bb chmod 600 "$TOKEN_FILE"
     echo "Saved. Now 'doas report' can send."; exit 0
+fi
+
+if [ "$1" = parts ]; then
+    # The part list: every part inside this laptop, with its ID numbers and its driver,
+    # so the right drivers can be chosen for it. Serial numbers and network addresses (MAC)
+    # are included (your choice, 1 Dec 2026); your files and names are not.
+    umask 077                 # everything this makes is readable by admin only (it has serials)
+    list=/tmp/parts.txt
+    dmi() { $bb cat "/sys/class/dmi/id/$1" 2>/dev/null; }
+    {
+        echo "== Laptop: $(dmi sys_vendor) $(dmi product_name) $(dmi product_version)"
+        echo "== Board: $(dmi board_vendor) $(dmi board_name)   BIOS: $(dmi bios_vendor) $(dmi bios_version)"
+        echo "== Serial numbers: laptop $(dmi product_serial)   board $(dmi board_serial)   case $(dmi chassis_serial)   ID $(dmi product_uuid)"
+        echo "== Processor: $($bb grep -m1 'model name' /proc/cpuinfo | $bb cut -d: -f2-) ($($bb grep -c ^processor /proc/cpuinfo) threads)"
+        echo "== Memory: $($bb grep MemTotal /proc/meminfo | $bb tr -s ' ' | $bb cut -d' ' -f2) kB"
+        echo "== Inside parts (PCI): slot, kind, vendor:device, sub-vendor:sub-device, driver, name"
+        for d in /sys/bus/pci/devices/*; do
+            drv=$($bb basename "$($bb readlink "$d/driver" 2>/dev/null)" 2>/dev/null)
+            nm=$(/usr/bin/udevadm info -q property -p "$d" 2>/dev/null | $bb grep FROM_DATABASE | $bb cut -d= -f2 | $bb tr '\n' ' ')
+            echo "${d##*/} $($bb cat "$d/class") $($bb cat "$d/vendor"):$($bb cat "$d/device") $($bb cat "$d/subsystem_vendor"):$($bb cat "$d/subsystem_device") ${drv:-NO-DRIVER} $nm"
+        done
+        echo "== Plugged-in parts (USB): vendor:product, maker, name, drivers"
+        for d in /sys/bus/usb/devices/*; do
+            [ -f "$d/idVendor" ] || continue
+            drv=""; for i in "$d"/*:*/driver; do [ -e "$i" ] && drv="$drv $($bb basename "$($bb readlink "$i")")"; done
+            echo "$($bb cat "$d/idVendor"):$($bb cat "$d/idProduct") $($bb cat "$d/manufacturer" 2>/dev/null) / $($bb cat "$d/product" 2>/dev/null) /${drv:- NO-DRIVER} serial=$($bb cat "$d/serial" 2>/dev/null)"
+        done
+        echo "== Keyboard, touchpad and other input"
+        $bb grep '^N: Name=' /proc/bus/input/devices | $bb cut -d= -f2-
+        echo "== Network cards: name, driver, Wi-Fi?, address (MAC)"
+        for n in /sys/class/net/*; do
+            [ "${n##*/}" = lo ] && continue
+            w=no; [ -d "$n/wireless" ] && w=yes
+            echo "${n##*/} $($bb basename "$($bb readlink "$n/device/driver" 2>/dev/null)" 2>/dev/null) wifi=$w address=$($bb cat "$n/address")"
+        done
+        echo "== Graphics: card, driver"
+        for c in /sys/class/drm/card?; do
+            [ -e "$c" ] && echo "${c##*/} $($bb basename "$($bb readlink "$c/device/driver" 2>/dev/null)" 2>/dev/null)"
+        done
+        echo "== Disks: name, size, model, serial"
+        for b in /sys/block/*; do
+            case "${b##*/}" in loop*|ram*|zram*) continue ;; esac
+            echo "${b##*/} $(( $($bb cat "$b/size") / 2048 )) MB $($bb cat "$b/device/model" 2>/dev/null) serial=$($bb cat "$b/device/serial" 2>/dev/null)"
+        done
+        echo "== Firmware the kernel asked for (missing ones show as failed)"
+        $bb dmesg | $bb grep -i firmware | $bb cut -d']' -f2-
+        echo "== Drivers loaded"
+        $bb cut -d' ' -f1 /proc/modules | $bb sort | $bb tr '\n' ' '; echo
+    } > "$list" 2>/dev/null
+
+    # One file per laptop in golem-reports, named after the laptop (e.g. Dell-Inc-Latitude-3180).
+    laptop=$(echo "$(dmi sys_vendor) $(dmi product_name)" | $bb tr -cs 'A-Za-z0-9\n' '-' | $bb tr -d '\n')
+    laptop=${laptop%-}; laptop=${laptop:-unknown-laptop}
+    # Remember (in the data room, so updates keep it) what was sent, to send again only if parts change.
+    $bb mkdir -p /home/.parts-sent
+    seal=$($bb sha256sum "$list" | $bb cut -d' ' -f1)
+    if [ "$2" = auto ] && [ "$($bb cat "/home/.parts-sent/$laptop" 2>/dev/null)" = "$seal" ]; then
+        result="part list already sent earlier, nothing changed (parts/$laptop.txt)"
+    elif [ ! -s "$TOKEN_FILE" ]; then
+        result="part list NOT sent: no token yet"
+    else
+        # GitHub needs the old file's ID to replace it (empty the very first time).
+        tok=$($bb cat "$TOKEN_FILE"); url="https://api.github.com/repos/$REPO/contents/parts/$laptop.txt"
+        old=$(curl -s -H "Authorization: Bearer $tok" "$url" | $bb grep -o -m1 '"sha": *"[0-9a-f]*"' | $bb cut -d'"' -f4)
+        { printf '{"message":"part list %s","content":"' "$laptop"
+          { echo "== GOLEM2.0 part list, sent $($bb date) by version $($bb cat /etc/golem/version)"; $bb cat "$list"; } | $bb base64 -w 0
+          printf '"'; [ -n "$old" ] && printf ',"sha":"%s"' "$old"; printf '}'; } > /tmp/parts.json
+        code=$(curl -s -o /tmp/parts.answer -w '%{http_code}' -X PUT -H "Authorization: Bearer $tok" --data @/tmp/parts.json "$url")
+        if [ "$code" = 200 ] || [ "$code" = 201 ]; then
+            echo "$seal" > "/home/.parts-sent/$laptop"; result="part list sent (parts/$laptop.txt)"
+        else
+            result="part list NOT sent: GitHub said $code"
+        fi
+    fi
+    # Note it in the boot diary in the letterbox, so you can read it from Windows too.
+    $bb mkdir -p /run/golembox
+    if $bb mount -t vfat /dev/disk/by-partlabel/golem-box /run/golembox 2>/dev/null; then
+        echo "== $($bb date): $result" >> /run/golembox/GOLEM-DIARY.TXT
+        $bb umount /run/golembox
+    fi
+    echo "$result" > /run/parts-result; $bb chmod 644 /run/parts-result; echo "$result"
+    exit 0
 fi
 [ -s "$TOKEN_FILE" ] || { echo "No token yet. First run: doas report setup"; exit 1; }
 
