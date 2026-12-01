@@ -70,3 +70,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Keep bash, coreutils, grep, sed and find** (Void's fuller everyday commands) next to our toolbox.
 - **No publishing for now**: many things must work out before a proper build. The Keeper cooks, tests and merges as usual, but publishes a version (what `doas update` offers) only when I say the build is ready. (Replaces a yes given earlier the same night.)
 - **No night shifts.** Chats keep their normal pace (the Keeper: one job per session, then "next").
+- **No flashing until the proper build.** Until then the Builder works only with the virtual laptop and GitHub's Windows computer, and works out my laptops' parts from their model names. The real part lists (step 1.1) arrive after the first flash of the proper build.

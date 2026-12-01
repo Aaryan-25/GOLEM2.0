@@ -77,6 +77,6 @@ Working:
 
 ## Waiting on me (Aaryan)
 Each chat that needs me adds a line here: which chat, what, how long it takes.
-- ⏳ Flash v32 (or newer) once, test on the Dell (never tried on the real Dell yet): Wi-Fi, the panel, `doas update` (from Releases: golem2.img.xz)
-- ⏳ Once step 1.1 is built: start the Dell and the Asus from the pendrive (boot menu) once each and go online; the part list sends itself (about 5 minutes each; needs the token)
-- ⏳ Make the GitHub token for golem-reports and drop it into GOLEMBOX
+- ⏳ Tell the Council the exact model names of the Dell and the Asus (written on the sticker underneath, or Windows: Settings → System → About), so the Builder can work out their parts without flashing (1 minute)
+- 💤 When the proper build is ready (not before): flash it, start the Dell and the Asus from the pendrive once each and go online (the part lists send themselves), then try the Golem Key app in Windows
+- 💤 Make the GitHub token for golem-reports (only needed from the proper build on)
