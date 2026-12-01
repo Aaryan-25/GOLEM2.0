@@ -10,10 +10,16 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 - ✅ `doas update` into the other room, keeps password / Wi-Fi / token
 - ✅ Data room (made on the first start), letterbox (GOLEMBOX) with boot diary and token pickup
 - ✅ Control Panel: tabs, first pages, sand page changes, drift, the light, 5 animation levels
-- ✅ Real Dell: an earlier version started and logged in (v32 not yet flashed)
 
 ## Builder: the order (one at a time; the Council and I can change it)
-1. ⏳ **Three versions**: golem-dell (installed on the Dell), golem-asus (installed on the Asus: Intel + NVIDIA, its keyboard and Wi-Fi from the Asus boot diary), Golem Key (an app inside friends' Windows + a bootable/installable part). Includes installing onto a PC (SPELL → Install) and driver workarounds (driver packs from Void's shop, class drivers kept always, non-free shop for NVIDIA, phone key, USB Wi-Fi stick).
+1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
+   1. ⏳ **Hardware reporter**: a tiny Windows helper (PowerShell, already in Windows, nothing to install) that sends a laptop's exact part list to golem-reports. Replaces "send the Asus boot diary".
+   2. 💤 **Golem Key app**: runs GOLEM2.0 inside Windows (a virtual machine), fetches tested versions, sends reports. Uses pretend hardware, so real drivers are still tested by starting from the pendrive.
+   3. 💤 **One recipe, three flavours**: build.sh cooks "dell", "asus" or "key", each with its own short lists, made from the real part lists.
+   4. 💤 **golem-dell and golem-asus** (Asus: Intel + NVIDIA from Void's non-free shop, its keyboard and Wi-Fi).
+   5. 💤 **Install onto a PC** (SPELL → Install, SPELL being the Control Panel's first tab, as in old Golem): tried **only on the virtual laptop** for now.
+   6. 💤 **Golem Key's bootable part**: the same pendrive also starts on any PC from the boot menu (mostly what the pendrive already does), next to the app.
+   Driver workarounds (driver packs from Void's shop, class drivers kept always, non-free shop for NVIDIA, phone key, USB Wi-Fi stick) go into steps 3 to 6 where they fit.
 2. 💤 **Finish the Control Panel**: tick-list of old Golem's pages, one tab at a time; Devices page (projector, webcam, printer…); carved letters, opening animation, sounds later.
 3. 💤 **Lantern**: the only door to the outside, including USB ports. Lit/dark switch, live connections, per-app permissions, blocklist, **the Asus as my cloud** (sync; waiting room on the pendrive), phone access (Tailscale), online AI.
 4. 💤 **Mask**: truth log, integrity check (the anti-virus core), process watch, bareness audit.
@@ -49,6 +55,6 @@ Working:
 
 ## Waiting on me (Aaryan)
 Each chat that needs me adds a line here: which chat, what, how long it takes.
-- ⏳ Flash v32 (or newer) once, test on the Dell: Wi-Fi, the panel, `doas update` (from Releases: golem2.img.xz)
-- ⏳ Start the Asus from the pendrive once, and send the boot diary from GOLEMBOX
+- ⏳ Flash v32 (or newer) once, test on the Dell (never tried on the real Dell yet): Wi-Fi, the panel, `doas update` (from Releases: golem2.img.xz)
+- ⏳ Run the hardware reporter in Windows on the Dell and on the Asus, once the Builder has made it (about 5 minutes each; needs the token)
 - ⏳ Make the GitHub token for golem-reports and drop it into GOLEMBOX
