@@ -3,4 +3,4 @@
 
 iris       # Intel graphics, 2015 and newer (the Dell's HD 500, the Asus's UHD 630)
 crocus     # older Intel graphics (2008-2014)
-softpipe   # the fallback: the processor draws when there's no driver (slower; the panel picks lighter animations)
+swrast     # the fallback: the processor draws when there's no driver (slower; the panel picks lighter animations)

@@ -14,7 +14,7 @@ xbps-install -y meson ninja pkg-config python3-Mako python3-yaml python3-packagi
 echo "-- Mesa: only the drivers in graphics-drivers.txt"
 MESA=mesa-24.1.7
 curl -sSfL -o /tmp/$MESA.tar.xz https://archive.mesa3d.org/$MESA.tar.xz
-echo "Mesa source fingerprint: $(sha256sum /tmp/$MESA.tar.xz | cut -d' ' -f1)"
+X
 tar -xJf /tmp/$MESA.tar.xz -C /tmp
 DRIVERS=$(sed 's/#.*//' graphics-drivers.txt | tr -s ' \n' ',' | sed 's/^,//; s/,$//')
 echo "Mesa drivers: $DRIVERS"
