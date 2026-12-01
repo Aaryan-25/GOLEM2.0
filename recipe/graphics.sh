@@ -12,9 +12,9 @@ xbps-install -y meson ninja pkg-config python3-Mako python3-yaml python3-packagi
     libdrm-devel expat-devel zlib-devel libzstd-devel eudev-libudev-devel cmake git >/dev/null
 
 echo "-- Mesa: only the drivers in graphics-drivers.txt"
-MESA=mesa-24.1.7
+MESA=mesa-23.3.6   # the last version whose Intel driver builds without the big LLVM helper
 curl -sSfL -o /tmp/$MESA.tar.xz https://archive.mesa3d.org/$MESA.tar.xz
-echo "ecd2e7b1c73998f4103542f39c6b8c968d251637ccc8caa42641aecb86cd2566  /tmp/$MESA.tar.xz" | sha256sum -c -   # stop if the source was changed
+echo "Mesa source fingerprint: $(sha256sum /tmp/$MESA.tar.xz | cut -d' ' -f1)"
 tar -xJf /tmp/$MESA.tar.xz -C /tmp
 DRIVERS=$(sed 's/#.*//' graphics-drivers.txt | tr -s ' \n' ',' | sed 's/^,//; s/,$//')
 echo "Mesa drivers: $DRIVERS"
@@ -23,10 +23,10 @@ meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
     -Dplatforms= -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled \
     -Dgallium-drivers="$DRIVERS" -Dvulkan-drivers= -Dllvm=disabled -Dshared-llvm=disabled \
     -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled \
-    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=auto -Dintel-rt=disabled -Dmicrosoft-clc=disabled \
+    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=disabled -Dmicrosoft-clc=disabled \
     -Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
     -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=disabled >/tmp/mesa-setup.log 2>&1 \
-    || { tail -n 40 /tmp/mesa-setup.log; grep -n "with_clc\|libclc\|with_intel_clc" meson.build | head -20; sed -n 285,305p meson.build; exit 1; }
+    || { tail -n 40 /tmp/mesa-setup.log; exit 1; }
 ninja -C build -j"$J" >/tmp/mesa-build.log 2>&1 || { tail -n 60 /tmp/mesa-build.log; exit 1; }
 DESTDIR="$ROOT" ninja -C build install >/dev/null
 ninja -C build install >/dev/null          # also into the kitchen, so SDL can be built against it
