@@ -28,6 +28,7 @@ You ⇄ Council (decide what's next) → Builder (builds it, asks me along the w
 5. Claude never runs on my laptops; it reaches them only through GitHub (reports, tasks, updates).
 6. Anything that needs me goes into "Waiting on me" in PLAN.md (which chat, what, how long it takes me).
 7. New decisions go into DECISIONS.md with the date; keep your PLAN.md items up to date.
+8. **The Builder keeps the Council aware**: after every small step it pushes its `builder` branch (even half-done) and updates its line in PLAN.md on that branch (e.g. "🔨 now: …, step 2 of 4"). The Council reads it from there.
 
 ## Keeping it manageable
 - I mostly talk to the **Council**; it tells me when the Builder needs me.

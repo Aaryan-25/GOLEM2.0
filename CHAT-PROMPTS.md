@@ -37,6 +37,7 @@ Your job: build new things for GOLEM2.0, ONE AT A TIME, in the order under "Buil
 - Every new thing must stay bare (only what I asked for), fast on every device, and hidden-free (every file in MAP.md, every download fingerprinted).
 - Add a test for what you build (in tests/) so the Keeper can check it.
 - You reach my laptops only through GitHub (reports, tasks, updates), never directly.
+Keep the Council aware: after every small step, push your builder branch (even half-done) and update your line in PLAN.md there (e.g. "🔨 now: …, step 2 of 4").
 Branch: builder. When something is ready, ask me, then open a pull request; the Keeper tests it and merges it if it passes. Update your item in PLAN.md and write my decisions into DECISIONS.md with the date.
 ```
 
