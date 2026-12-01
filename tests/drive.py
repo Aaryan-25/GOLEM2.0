@@ -107,8 +107,15 @@ def screen_text(name):
     subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
     return open(f"{name}.txt").read()
 
-for lvl, lvl_name in [(4, "Auto"), (0, "Ultra light"), (1, "Light"), (2, "Mid"), (3, "Full")]:
-    send(f"doas sh -c 'echo animations={lvl} > /etc/golem/panel.conf; panel 2>/tmp/panel.log &'")
+# Every page of the template shows rows in the right shape, with no errors (item 2).
+send("doas /usr/local/lib/golem/pages check")
+if wait("ALL PAGES OK", "BAD PAGE", timeout=120, password="arise") != "ALL PAGES OK":
+    wait("$ "); fail("a Control Panel page printed something that isn't a row")
+wait("$ ")
+ok("every Control Panel page shows its rows cleanly")
+
+for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light", "Light"), ("mid", "Mid"), ("full", "Full")]:
+    send(f"doas sh -c 'sed -i /^animations=/d /etc/golem/settings.conf 2>/dev/null; echo animations={lvl} >> /etc/golem/settings.conf; panel 2>/tmp/panel.log &'")
     wait("$ ", password="arise"); time.sleep(8)
     shown = screen_text(f"panel-{lvl}-start")
     if "SPELL" not in shown or "Update" not in shown:
@@ -120,6 +127,29 @@ for lvl, lvl_name in [(4, "Auto"), (0, "Ultra light"), (1, "Light"), (2, "Mid"),
     mon("sendkey esc"); time.sleep(2)
     send("cat /tmp/panel.log; pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
     ok(f"Control Panel works with animations: {lvl_name} (opens, tabs switch with sand, Esc closes)")
+
+# F finds anything; a red alert covers the panel until Space x3 (whole-panel choices, 2 Dec).
+send("doas sh -c 'panel 2>/tmp/panel.log &'"); wait("$ ", password="arise"); time.sleep(8)
+mon("sendkey f"); time.sleep(0.5)
+for k in "batt": mon(f"sendkey {k}"); time.sleep(0.2)
+time.sleep(1); shown = screen_text("panel-find")
+if "Battery" not in shown:
+    print(shown); fail("F (find) didn't list the Battery page")
+mon("sendkey ret"); time.sleep(3); shown = screen_text("panel-found")
+if "Battery" not in shown or "WEAVE" not in shown:
+    print(shown); fail("Enter in find didn't jump to WEAVE > Battery")
+ok("F finds a page by a word and Enter jumps there")
+send("doas golem-watch alert 'Test alert'"); wait("$ ", password="arise"); time.sleep(3)
+shown = screen_text("panel-alert")
+if "ALERT" not in shown:
+    print(shown); fail("the red alert didn't cover the panel")
+for _ in range(3): mon("sendkey spc"); time.sleep(0.4)
+time.sleep(2); shown = screen_text("panel-after-alert")
+if "ALERT" in shown:
+    print(shown); fail("the red alert didn't go away after Space x3")
+ok("a red alert covers the panel and Space x3 dismisses it")
+mon("sendkey esc"); time.sleep(2)
+send("pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 
 if FIRST:
     ok("no tested version on GitHub yet, so the update part is skipped this time")

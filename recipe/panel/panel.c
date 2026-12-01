@@ -3,12 +3,15 @@
  *
  *   Q / E      previous / next tab        Up / Down   move
  *   Enter      choose                     Esc         back (or leave the panel)
+ *   F          find anything (type a word, Enter jumps to the page)
  *
- * Tabs: SPELL (system) - WEAVE (controls) - MIMIC (look) - MEMORIES (Claude, logs) - TRUE NAME (about)
- * Look: black and white. Caladea letters. Pages change through sand; things drift; a light marks your choice.
- * Animation levels: Ultra light (none) / Light / Mid / Full / Auto (the panel measures the computer and picks).
- * The panel does nothing by itself: every action runs one of GOLEM2.0's tools (wifi, phone, update,
- * report, task, reboot, poweroff) and shows you what that tool said.
+ * Tabs: SPELL (the system) - WEAVE (connections and devices) - MIMIC (the look) - TRUE NAME (about)
+ * Every page is drawn from ONE template: a list of rows (label, value, help) plus choices.
+ * The pages themselves live in /usr/local/lib/golem/pages (a shell file); this program only draws
+ * them and runs the choice you pick. 📝 based on old Golem: panel/panel.py.
+ * Look: black and white (or white and black), Caladea letters, sand between pages, drift, a light on
+ * your choice. Settings are in /etc/golem/settings.conf and apply at once.
+ * Red alert: when /run/golem/alert appears (golem-watch), it covers the panel until Space is pressed 3 times.
  */
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -16,22 +19,24 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <ctype.h>
+#include <sys/wait.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 
-#define CONF "/etc/golem/panel.conf"
 #define FONT_REG "/usr/local/share/golem/Caladea-Regular.ttf"
 #define FONT_BOLD "/usr/local/share/golem/Caladea-Bold.ttf"
 
 /* ---------- Animation levels ---------- */
 enum { ULTRA, LIGHT, MID, FULL, AUTO };
-static const char *LEVEL_NAME[] = {"Ultra light", "Light", "Mid", "Full", "Auto"};
+static const char *LEVEL_NAME[] = {"ultra-light", "light", "mid", "full", "auto"};
 static const int GRAINS[] = {0, 1200, 4000, 10000};      /* sand grains per page change */
 static const float DRIFT[] = {0, 1.0f, 2.0f, 3.0f};       /* how far things float, in pixels */
 static int chosen = AUTO, level = MID;
 
 /* ---------- Screen and letters ---------- */
 static SDL_Window *win;
+static Uint8 ink = 255, paper = 0;        /* white-on-black, or black-on-white (the Face) */
 static SDL_Renderer *ren;
 static int W, H;
 
@@ -63,7 +68,7 @@ static float text_width(Font *f, const char *s) {
 
 /* Draws text with its top-left at (x, y). */
 static void text(Font *f, const char *s, float x, float y, float alpha) {
-    SDL_SetTextureAlphaModFloat(f->tex, alpha);
+    SDL_SetTextureAlphaModFloat(f->tex, alpha); SDL_SetTextureColorMod(f->tex, ink, ink, ink);
     float px = x, py = y + f->size * 0.8f;
     for (; *s; s++) {
         if (*s < 32 || *s >= 128) continue;
@@ -75,109 +80,132 @@ static void text(Font *f, const char *s, float x, float y, float alpha) {
     }
 }
 
-/* ---------- Tabs and pages ---------- */
-static const char *TABS[] = {"SPELL", "WEAVE", "MIMIC", "MEMORIES", "TRUE NAME"};
-enum { P_UPDATE, P_POWER, P_INSTALL, P_WIFI, P_PHONE, P_KEYS, P_ANIM, P_LOOK,
-       P_CLAUDE, P_TRUTH, P_ABOUT, P_ZONES, NPAGES };
-typedef struct { int tab; const char *name; int ready; } Page;
-static Page PAGES[NPAGES] = {
-    {0, "Update", 1}, {0, "Power", 1}, {0, "Install onto this PC", 0},
-    {1, "Wi-Fi", 1}, {1, "Phone key", 1}, {1, "Keys", 0},
-    {2, "Animations", 1}, {2, "Faces and colours", 0},
-    {3, "Send to Claude", 1}, {3, "Truth log", 0},
-    {4, "About", 1}, {4, "Zones", 0},
-};
-
-/* What the right side shows: a few lines of text (a tool's answer) and a list of choices. */
-#define MAXL 40
-static char lines[MAXL][160];
-static int nlines;
-static char items[MAXL][96];
-static int nitems, sel_item;
-static int tab, sel_page, focus_right;     /* focus_right: moving inside the page instead of the page list */
-static char input[128];                     /* typing (the Wi-Fi password) */
-static int typing;
-static char typing_for[96];
-
-static void say(const char *s) { if (nlines < MAXL) snprintf(lines[nlines++], 160, "%s", s); }
-static void item(const char *s) { if (nitems < MAXL) snprintf(items[nitems++], 96, "%s", s); }
-
-/* Runs one of GOLEM2.0's tools and puts what it said on the page. */
-static void draw_all(void);
-static void run(const char *cmd, int keep_items) {
-    nlines = 0; say("Working..."); draw_all(); SDL_RenderPresent(ren);
-    nlines = 0;
-    if (!keep_items) nitems = 0;
-    FILE *p = popen(cmd, "r");
-    char buf[160];
-    while (p && fgets(buf, sizeof buf, p)) { buf[strcspn(buf, "\n")] = 0; say(buf); }
-    if (p) pclose(p);
-    if (!nlines) say("(done)");
+/* ---------- Settings ---------- */
+#define SETTINGS "/etc/golem/settings.conf"
+#define PAGES_SH "/usr/local/lib/golem/pages"
+static char face[32] = "white-on-black", textsize[16] = "normal", night[16] = "off", bw[8] = "off";
+static void setting(const char *key, char *out, size_t n) {
+    FILE *f = fopen(SETTINGS, "r"); char line[160]; size_t k = strlen(key);
+    while (f && fgets(line, sizeof line, f))
+        if (!strncmp(line, key, k) && line[k] == '=') { line[strcspn(line, "\n")] = 0; snprintf(out, n, "%s", line + k + 1); }
+    if (f) fclose(f);
 }
 
-static int page_ids[NPAGES], npage_ids;
+/* ---------- Tabs and pages (read from the pages file) ---------- */
+static const char *TABS[] = {"SPELL", "WEAVE", "MIMIC", "TRUE NAME"};
+#define NTABS 4
+#define MAXP 48
+typedef struct { int tab; char name[48], id[24], words[96]; } Page;
+static Page PAGES[MAXP];
+static int NPAGES;
+
+/* One row of a page: KIND|label|value|action|help */
+enum { K_ROW, K_ASK, K_SECRET, K_SURE, K_TEXT };
+typedef struct { int kind; char label[96], value[64], action[128], help[200]; } Row;
+#define MAXR 120
+static Row rows[MAXR];
+static int nrows, sel_item, top_item;
+#define MAXL 12
+static char lines[MAXL][160];               /* what the last choice said */
+static int nlines;
+static int tab, sel_page, focus_right;      /* focus_right: moving inside the page instead of the page list */
+static char input[128];                     /* typing (a password, a name, a time) */
+static int typing, sure_armed = -1, finding;
+static int found[MAXP], nfound;
+static char alert_msg[200]; static int alert_left;
+
+static void say(const char *s) { if (nlines < MAXL) snprintf(lines[nlines++], 160, "%s", s); }
+
+/* Runs the pages file with these words (no shell in between, so names with quotes are safe),
+   and calls back for every line it prints. Typed text goes in PANEL_INPUT. */
+static void pages_run(const char *a, const char *b, const char *c, void (*each)(char *)) {
+    int fd[2]; if (pipe(fd)) return;
+    pid_t pid = fork();
+    if (pid == 0) {
+        dup2(fd[1], 1); dup2(fd[1], 2); close(fd[0]); close(fd[1]);
+        setenv("PANEL_INPUT", input, 1);
+        execl(PAGES_SH, "pages", a, b, c, (char *)NULL); _exit(127);
+    }
+    close(fd[1]);
+    FILE *p = fdopen(fd[0], "r"); char buf[512];
+    while (p && fgets(buf, sizeof buf, p)) { buf[strcspn(buf, "\n")] = 0; each(buf); }
+    if (p) fclose(p);
+    waitpid(pid, NULL, 0);
+}
+static void add_page(char *l) {
+    if (NPAGES >= MAXP) return;
+    Page *p = &PAGES[NPAGES]; char *f[4] = {0}; int n = 0;
+    for (char *t = strtok(l, "|"); t && n < 4; t = strtok(NULL, "|")) f[n++] = t;
+    if (n < 3) return;
+    p->tab = -1; for (int i = 0; i < NTABS; i++) if (!strcmp(f[0], TABS[i])) p->tab = i;
+    if (p->tab < 0) return;
+    snprintf(p->name, 48, "%s", f[1]); snprintf(p->id, 24, "%s", f[2]); snprintf(p->words, 96, "%s", n > 3 ? f[3] : "");
+    NPAGES++;
+}
+static void add_row(char *l) {
+    if (nrows >= MAXR) return;
+    char *f[5] = {0}; char *s = l;
+    for (int n = 0; n < 5 && s; n++) {               /* the help (last field) may hold "|" itself */
+        f[n] = s; char *bar = n < 4 ? strchr(s, '|') : NULL;
+        if (bar) { *bar = 0; s = bar + 1; } else s = NULL;
+    }
+    Row *r = &rows[nrows]; memset(r, 0, sizeof *r);
+    r->kind = !strcmp(f[0], "ask") ? K_ASK : !strcmp(f[0], "secret") ? K_SECRET : !strcmp(f[0], "sure") ? K_SURE
+            : !strcmp(f[0], "text") ? K_TEXT : K_ROW;
+    snprintf(r->label, 96, "%s", f[1] ? f[1] : ""); snprintf(r->value, 64, "%s", f[2] ? f[2] : "");
+    snprintf(r->action, 128, "%s", f[3] ? f[3] : ""); snprintf(r->help, 200, "%s", f[4] ? f[4] : "");
+    nrows++;
+}
+static int look_changed;
+static void add_line(char *l) { if (!strcmp(l, "LOOK")) look_changed = 1; else say(l); }
+
+static int page_ids[MAXP], npage_ids;
 static void list_pages(void) {
     npage_ids = 0;
     for (int i = 0; i < NPAGES; i++) if (PAGES[i].tab == tab) page_ids[npage_ids++] = i;
 }
-
-static void save_conf(void) {
-    FILE *f = fopen(CONF, "w");
-    if (f) { fprintf(f, "animations=%d\n", chosen); fclose(f); }
-}
+static int selectable(int i) { return i >= 0 && i < nrows && rows[i].kind != K_TEXT; }
+static void first_selectable(void) { sel_item = 0; while (sel_item < nrows && !selectable(sel_item)) sel_item++; if (sel_item >= nrows) sel_item = 0; }
 
 /* Fills the right side for the page you're on. */
 static void open_page(void) {
-    int p = page_ids[sel_page];
-    nlines = nitems = sel_item = 0; typing = 0;
-    if (!PAGES[p].ready) { say("Later."); say("This page comes back when we build it together."); return; }
-    switch (p) {
-    case P_WIFI: say("Choose Scan to see the networks around you."); item("Scan"); item("Disconnect"); break;
-    case P_PHONE: say("Plug in your phone, turn on USB tethering, then choose Connect."); item("Connect through the phone"); break;
-    case P_UPDATE: say("Updates go into the room you're not using; yours stays safe."); item("Check for a new version"); break;
-    case P_POWER: item("Restart"); item("Switch off"); break;
-    case P_CLAUDE: item("Send a report"); item("Show Claude's task"); break;
-    case P_ANIM:
-        say("How much movement. Auto measures this computer and picks.");
-        for (int i = 0; i < 5; i++) {
-            char s[64]; snprintf(s, 64, "%s%s", LEVEL_NAME[i == 4 ? 4 : i], chosen == i ? "   (chosen)" : "");
-            item(s);
-        }
-        break;
-    case P_ABOUT: run("echo \"Version: $(cat /etc/golem/version)\"; "
-                      "grep -o 'golem-[ab]' /proc/cmdline | sed 's/golem-/Room: /'; "
-                      "echo \"Data room: $(df -h --output=avail /home | tail -n1 | tr -d ' ') free of $(df -h --output=size /home | tail -n1 | tr -d ' ')\"; "
-                      "[ -s /etc/golem/github-token ] && echo 'GitHub token: set' || echo 'GitHub token: not set'", 0);
-        {   char s[96]; snprintf(s, 96, "Animations now: %s", LEVEL_NAME[level]); say(s); }
-        break;
+    nrows = 0; typing = 0; sure_armed = -1; top_item = 0;
+    if (npage_ids) pages_run(PAGES[page_ids[sel_page]].id, "show", "", add_row);
+    first_selectable();
+}
+static void load_look(void);
+static void draw_all(void);
+/* Runs the choice on the selected row, shows what it said, and refreshes the page. */
+static void act(void) {
+    Row *r = &rows[sel_item]; char action[128]; snprintf(action, 128, "%s", r->action);
+    nlines = 0; say("Working..."); draw_all(); SDL_RenderPresent(ren);
+    nlines = 0; look_changed = 0;
+    pages_run(PAGES[page_ids[sel_page]].id, "do", action, add_line);
+    memset(input, 0, sizeof input);
+    int keep = sel_item; open_page(); if (selectable(keep)) sel_item = keep;
+    if (look_changed) load_look();
+}
+static void choose(void) {
+    if (!selectable(sel_item)) return;
+    Row *r = &rows[sel_item];
+    if (r->kind == K_ASK || r->kind == K_SECRET) { typing = 1; input[0] = 0; SDL_StartTextInput(win); return; }
+    if (r->kind == K_SURE && sure_armed != sel_item) { sure_armed = sel_item; nlines = 0; say("Press Enter again to be sure (Esc: no)."); return; }
+    sure_armed = -1; act();
+}
+/* F: find pages by name, by words and by the rows they show. */
+static void find(void) {
+    nfound = 0; if (!*input) return;
+    char q[128]; for (int i = 0; input[i] && i < 127; i++) { q[i] = tolower((unsigned char)input[i]); q[i + 1] = 0; }
+    for (int i = 0; i < NPAGES && nfound < 12; i++) {
+        char hay[160]; snprintf(hay, 160, "%s %s %s", PAGES[i].name, PAGES[i].words, TABS[PAGES[i].tab]);
+        for (char *c = hay; *c; c++) *c = tolower((unsigned char)*c);
+        if (strstr(hay, q)) found[nfound++] = i;
     }
 }
-
-/* What Enter does on a choice. */
-static void choose(void) {
-    int p = page_ids[sel_page];
-    const char *it = items[sel_item];
-    if (p == P_WIFI) {
-        if (!strcmp(it, "Scan")) {
-            run("wifi list | tail -n +2", 0);
-            int n = nlines; char names[MAXL][96];
-            for (int i = 0; i < n; i++) snprintf(names[i], 96, "%s", lines[i]);
-            nitems = 0; item("Scan"); item("Disconnect");
-            nlines = 0; say(n ? "Choose a network, then type its password." : "No networks found.");
-            for (int i = 0; i < n; i++) if (names[i][0]) item(names[i]);
-        } else if (!strcmp(it, "Disconnect")) run("wifi off", 1);
-        else { typing = 1; input[0] = 0; snprintf(typing_for, 96, "%s", it); SDL_StartTextInput(win); }
-    } else if (p == P_PHONE) run("phone", 1);
-    else if (p == P_UPDATE) {
-        if (!strcmp(it, "Install it")) run("update yes", 0);
-        else { run("update check", 0); nitems = 0; item("Check for a new version");
-               for (int i = 0; i < nlines; i++) if (strstr(lines[i], "Newest tested") && !strstr(lines[i], "up to date")) { item("Install it"); break; } }
-    } else if (p == P_POWER) run(sel_item == 0 ? "reboot" : "poweroff", 1);
-    else if (p == P_CLAUDE) {
-        if (!strcmp(it, "Send a report")) run("report", 1);
-        else if (!strcmp(it, "Show Claude's task")) { run("task show", 0); nitems = 0; item("Send a report"); item("Show Claude's task"); item("Run it"); }
-        else if (!strcmp(it, "Run it")) run("task yes", 1);
-    } else if (p == P_ANIM) { chosen = sel_item == 4 ? AUTO : sel_item; save_conf(); SDL_Quit(); execl("/proc/self/exe", "panel", NULL); }
+static void jump(int page) {
+    tab = PAGES[page].tab; list_pages();
+    for (int i = 0; i < npage_ids; i++) if (page_ids[i] == page) sel_page = i;
+    focus_right = 0; nlines = 0; open_page();
 }
 
 /* ---------- Sand, drift and the light ---------- */
@@ -214,58 +242,61 @@ static void sand_from_content(void) {
 static float ease(float t) { return t < 0 ? 0 : t > 1 ? 1 : 1 - (1 - t) * (1 - t) * (1 - t); }
 
 /* ---------- Drawing ---------- */
+static void fill(float x, float y, float w, float h, float a) {
+    SDL_SetRenderDrawColor(ren, ink, ink, ink, (Uint8)(a * 255)); SDL_FRect r = {x, y, w, h}; SDL_RenderFillRect(ren, &r);
+}
 static void draw_content(float ox, float oy) {
-    float y = content.y + oy;
-    for (int i = 0; i < nlines; i++) { text(&f_small, lines[i], content.x + ox, y, 0.85f); y += f_small.size * 1.3f; }
-    y += 12;
-    for (int i = 0; i < nitems; i++) {
+    float y = content.y + oy, lh = f_small.size * 1.45f, vx = content.x + content.w * 0.62f;
+    int fit = (int)((content.h * 0.72f) / lh);
+    if (sel_item < top_item) top_item = sel_item;
+    if (sel_item >= top_item + fit) top_item = sel_item - fit + 1;
+    for (int i = top_item; i < nrows && i < top_item + fit; i++) {
+        Row *r = &rows[i];
         if (focus_right && i == sel_item) {
             float pulse = level >= MID ? 0.10f + 0.06f * sinf(SDL_GetTicks() / 300.0f) : 0.14f;
-            SDL_SetRenderDrawColor(ren, 255, 255, 255, (Uint8)(pulse * 255));
-            SDL_FRect r = {content.x + ox - 10, y - 4, content.w - 20, f_small.size * 1.3f + 4};
-            SDL_RenderFillRect(ren, &r);
+            fill(content.x + ox - 10, y - 4, content.w - 20, lh, pulse);
         }
-        text(&f_small, items[i], content.x + ox, y, 1);
-        y += f_small.size * 1.5f;
+        text(&f_small, r->label, content.x + ox, y, r->kind == K_TEXT ? 0.7f : 1);
+        if (*r->value) text(&f_small, r->value, vx + ox, y, 0.8f);
+        y += lh;
     }
+    y += 10;
     if (typing) {
-        char shown[160], dots[128] = {0};
+        char shown[200], dots[128] = {0};
         for (size_t i = 0; i < strlen(input) && i < 120; i++) dots[i] = '*';
-        snprintf(shown, 160, "Password for %s:  %s_", typing_for, dots);
-        text(&f_small, shown, content.x + ox, y + 20, 1);
+        snprintf(shown, 200, "%s:  %s_", rows[sel_item].label, rows[sel_item].kind == K_SECRET ? dots : input);
+        text(&f_small, shown, content.x + ox, y, 1); y += lh;
     }
+    for (int i = 0; i < nlines; i++) { text(&f_small, lines[i], content.x + ox, y, 0.85f); y += f_small.size * 1.3f; }
+    if (focus_right && selectable(sel_item) && *rows[sel_item].help)          /* what the chosen row does */
+        text(&f_small, rows[sel_item].help, content.x + ox, content.y + content.h - f_small.size * 1.5f + oy, 0.55f);
+    else if (!focus_right && nrows && rows[0].kind == K_TEXT && *rows[0].help)
+        text(&f_small, rows[0].help, content.x + ox, content.y + content.h - f_small.size * 1.5f + oy, 0.55f);
 }
 
 static void draw_all(void) {
     float t = SDL_GetTicks() / 1000.0f;
     float ox = DRIFT[level] * sinf(t * 0.7f), oy = DRIFT[level] * cosf(t * 0.5f);
-    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren);
+    SDL_SetRenderDrawColor(ren, paper, paper, paper, 255); SDL_RenderClear(ren);
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
 
     /* Tabs on top */
-    float total = 0, gap = W * 0.04f;
-    for (int i = 0; i < 5; i++) total += text_width(&f_tab, TABS[i]) + (i ? gap : 0);
+    float total = 0, gap = W * 0.05f;
+    for (int i = 0; i < NTABS; i++) total += text_width(&f_tab, TABS[i]) + (i ? gap : 0);
     float x = (W - total) / 2;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < NTABS; i++) {
         text(&f_tab, TABS[i], x + ox, H * 0.06f + oy, i == tab ? 1 : 0.35f);
-        if (i == tab) { SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
-                        SDL_FRect u = {x + ox, H * 0.06f + oy + f_tab.size * 1.1f, text_width(&f_tab, TABS[i]), 2}; SDL_RenderFillRect(ren, &u); }
+        if (i == tab) fill(x + ox, H * 0.06f + oy + f_tab.size * 1.1f, text_width(&f_tab, TABS[i]), 2, 1);
         x += text_width(&f_tab, TABS[i]) + gap;
     }
     /* Pages on the left */
     float y = H * 0.2f;
     for (int i = 0; i < npage_ids; i++) {
-        Page *p = &PAGES[page_ids[i]];
-        if (i == sel_page && !focus_right) {
-            float pulse = level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f;
-            SDL_SetRenderDrawColor(ren, 255, 255, 255, (Uint8)(pulse * 255));
-            SDL_FRect r = {W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4}; SDL_RenderFillRect(ren, &r);
-        }
-        text(&f_big, p->name, W * 0.05f + ox, y + oy, p->ready ? (i == sel_page ? 1 : 0.7f) : 0.3f);
-        y += f_big.size * 1.6f;
+        if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);
+        text(&f_big, PAGES[page_ids[i]].name, W * 0.05f + ox, y + oy, i == sel_page ? 1 : 0.7f);
+        y += f_big.size * 1.45f;
     }
-    SDL_SetRenderDrawColor(ren, 255, 255, 255, 60);
-    SDL_FRect line = {W * 0.33f, H * 0.2f, 1, H * 0.7f}; SDL_RenderFillRect(ren, &line);
+    fill(W * 0.33f, H * 0.2f, 1, H * 0.7f, 0.25f);
 
     /* The right side, gathering out of sand after a page change */
     float since = (SDL_GetTicks() - change_at) / 1000.0f;
@@ -276,16 +307,43 @@ static void draw_all(void) {
             pts[i].x = grains[i].x + (grains[i].tx - grains[i].x) * k + ox;
             pts[i].y = grains[i].y + (grains[i].ty - grains[i].y) * k + oy;
         }
-        SDL_SetRenderDrawColor(ren, 255, 255, 255, 220);
+        SDL_SetRenderDrawColor(ren, ink, ink, ink, 220);
         SDL_RenderPoints(ren, pts, ngrains); free(pts);
-        if (since > 0.8f) {                          /* the real letters fade in under the settling sand */
-            SDL_SetRenderDrawColor(ren, 0, 0, 0, 0);
-            draw_content(ox, oy);
-        }
+        if (since > 0.8f) draw_content(ox, oy);      /* the real letters fade in under the settling sand */
     } else draw_content(ox, oy);
 
-    text(&f_small, "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back",
-         W * 0.05f, H * 0.94f, 0.3f);
+    if (finding) {                                   /* F: find anything */
+        fill(0, 0, W, H, 0); SDL_SetRenderDrawColor(ren, paper, paper, paper, 235); SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
+        char q[200]; snprintf(q, 200, "Find:  %s_", input); text(&f_big, q, W * 0.2f, H * 0.2f, 1);
+        float fy = H * 0.3f;
+        for (int i = 0; i < nfound; i++) {
+            char s2[120]; snprintf(s2, 120, "%s  >  %s", TABS[PAGES[found[i]].tab], PAGES[found[i]].name);
+            if (i == sel_item) fill(W * 0.2f - 12, fy - 6, W * 0.6f, f_big.size * 1.3f + 4, 0.15f);
+            text(&f_big, s2, W * 0.2f, fy, 1); fy += f_big.size * 1.45f;
+        }
+        if (*input && !nfound) text(&f_small, "Nothing found.", W * 0.2f, fy, 0.6f);
+    }
+    text(&f_small, finding ? "Type a word      Up / Down  move      Enter  go there      Esc  back"
+                           : "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back      F  find",
+         W * 0.05f, H * 0.94f, 0.35f);
+
+    /* Night light: a warm (or, with the black-and-white filter, grey) veil over everything */
+    if (strcmp(night, "off")) {
+        Uint8 a = !strcmp(night, "strong") ? 70 : 35;
+        if (!strcmp(bw, "on")) SDL_SetRenderDrawColor(ren, 0, 0, 0, a); else SDL_SetRenderDrawColor(ren, 255, 120, 20, a);
+        SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
+    }
+    /* Red alert: covers everything until Space is pressed 3 times */
+    if (alert_left > 0) {
+        if (!strcmp(bw, "on")) SDL_SetRenderDrawColor(ren, 40, 40, 40, 250); else SDL_SetRenderDrawColor(ren, 70, 4, 8, 250);
+        SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
+        Uint8 keep = ink; ink = 255;
+        text(&f_tab, "RED ALERT", (W - text_width(&f_tab, "RED ALERT")) / 2, H * 0.3f, 1);
+        text(&f_big, alert_msg, (W - text_width(&f_big, alert_msg)) / 2, H * 0.45f, 1);
+        char n[64]; snprintf(n, 64, "press SPACE  x%d", alert_left);
+        text(&f_small, n, (W - text_width(&f_small, n)) / 2, H * 0.6f, 0.8f);
+        ink = keep;
+    }
 }
 
 /* Draws the page once off-screen and turns it into sand (used on every page change). */
@@ -308,58 +366,95 @@ static int measure(void) {
     return ms < 8 ? FULL : ms < 16 ? MID : ms < 40 ? LIGHT : ULTRA;
 }
 
+/* Reads the look from the settings and applies it at once: Face, text size, night light, filter, animations. */
+static int measured = -1;
+void load_look(void) {
+    char anim[16] = "auto";
+    setting("face", face, sizeof face); setting("textsize", textsize, sizeof textsize);
+    setting("nightlight", night, sizeof night); setting("bw", bw, sizeof bw); setting("animations", anim, sizeof anim);
+    if (!strcmp(face, "black-on-white")) { ink = 0; paper = 255; } else { ink = 255; paper = 0; }
+    float k = !strcmp(textsize, "small") ? 0.85f : !strcmp(textsize, "big") ? 1.2f : !strcmp(textsize, "huge") ? 1.45f : 1;
+    Font *fs[] = {&f_small, &f_big, &f_tab};
+    for (int i = 0; i < 3; i++) if (fs[i]->tex) SDL_DestroyTexture(fs[i]->tex);
+    font_load(&f_small, FONT_REG, H / 36.0f * k);
+    font_load(&f_big, FONT_REG, H / 26.0f * k);
+    font_load(&f_tab, FONT_BOLD, H / 22.0f * k);
+    chosen = AUTO;
+    for (int i = 0; i < AUTO; i++) if (!strcmp(anim, LEVEL_NAME[i])) chosen = i;
+    if (chosen == AUTO && measured < 0) measured = measure();
+    level = chosen == AUTO ? measured : chosen;
+}
+
+/* golem-watch writes a red alert into /run/golem/alert; the panel shows it until Space x3. */
+static void check_alert(void) {
+    static Uint64 last; if (SDL_GetTicks() - last < 1000) return; last = SDL_GetTicks();
+    FILE *f = fopen("/run/golem/alert", "r"); if (!f) return;
+    char m[200] = {0}; if (fgets(m, sizeof m, f)) m[strcspn(m, "\n")] = 0; fclose(f);
+    if (alert_left <= 0 || strcmp(m, alert_msg)) { snprintf(alert_msg, sizeof alert_msg, "%s", m); alert_left = 3; }
+}
+
 int main(int argc, char **argv) {
-    FILE *cf = fopen(CONF, "r");
-    if (cf) { if (fscanf(cf, "animations=%d", &chosen) != 1) chosen = AUTO; fclose(cf); }
-    if (chosen < 0 || chosen > AUTO) chosen = AUTO;
+    (void)argc; (void)argv;
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "panel: can't open the screen: %s\n", SDL_GetError()); return 1; }
     win = SDL_CreateWindow("GOLEM2.0", 0, 0, SDL_WINDOW_FULLSCREEN);
     ren = win ? SDL_CreateRenderer(win, NULL) : NULL;
     if (!ren) { fprintf(stderr, "panel: can't draw: %s\n", SDL_GetError()); return 1; }
     SDL_SetRenderVSync(ren, 1);
     SDL_GetWindowSizeInPixels(win, &W, &H);
-    font_load(&f_small, FONT_REG, H / 36.0f);
-    font_load(&f_big, FONT_REG, H / 26.0f);
-    font_load(&f_tab, FONT_BOLD, H / 22.0f);
     grains = malloc(sizeof(Grain) * GRAINS[FULL]);
     content = (SDL_FRect){W * 0.36f, H * 0.2f, W * 0.6f, H * 0.7f};
+    pages_run("index", "", "", add_page);
+    if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
+    load_look();
     list_pages(); open_page();
-    level = chosen == AUTO ? measure() : chosen;
-    fprintf(stderr, "panel: drawing with %s, animations: %s\n", SDL_GetRendererName(ren), LEVEL_NAME[level]);
+    fprintf(stderr, "panel: drawing with %s, animations: %s, %d pages\n", SDL_GetRendererName(ren), LEVEL_NAME[level], NPAGES);
 
     draw_all(); SDL_RenderPresent(ren);
     for (int running = 1; running;) {
         SDL_Event e;
-        int got = level == ULTRA ? SDL_WaitEvent(&e) : SDL_PollEvent(&e);   /* Ultra light: draw only when you press a key */
+        int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 1000) : SDL_PollEvent(&e);   /* Ultra light: draw only when needed */
         while (got) {
             if (e.type == SDL_EVENT_QUIT) running = 0;
-            else if (e.type == SDL_EVENT_TEXT_INPUT && typing) {
+            else if (e.type == SDL_EVENT_TEXT_INPUT && (typing || finding)) {
                 if (strlen(input) + strlen(e.text.text) < sizeof input - 1) strcat(input, e.text.text);
+                if (finding) { find(); sel_item = 0; }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
                 SDL_Keycode k = e.key.key;
-                if (typing) {
-                    if (k == SDLK_RETURN) {
-                        typing = 0; SDL_StopTextInput(win);
-                        char cmd[400]; snprintf(cmd, sizeof cmd, "wifi '%s' '%s'", typing_for, input);
-                        memset(input, 0, sizeof input); run(cmd, 1);
-                    } else if (k == SDLK_BACKSPACE && *input) input[strlen(input) - 1] = 0;
+                if (alert_left > 0) {                                   /* a red alert takes every key */
+                    if (k == SDLK_SPACE && --alert_left == 0) remove("/run/golem/alert");
+                } else if (finding) {
+                    if (k == SDLK_ESCAPE) { finding = 0; SDL_StopTextInput(win); input[0] = 0; sel_item = 0; first_selectable(); }
+                    else if (k == SDLK_BACKSPACE && *input) { input[strlen(input) - 1] = 0; find(); sel_item = 0; }
+                    else if ((k == SDLK_UP || k == SDLK_DOWN) && nfound) sel_item = (sel_item + (k == SDLK_DOWN ? 1 : nfound - 1)) % nfound;
+                    else if (k == SDLK_RETURN && nfound) { int p = found[sel_item]; finding = 0; SDL_StopTextInput(win); input[0] = 0; jump(p); page_changed(); }
+                } else if (typing) {
+                    if (k == SDLK_RETURN) { typing = 0; SDL_StopTextInput(win); act(); }
+                    else if (k == SDLK_BACKSPACE && *input) input[strlen(input) - 1] = 0;
                     else if (k == SDLK_ESCAPE) { typing = 0; SDL_StopTextInput(win); memset(input, 0, sizeof input); }
+                } else if (k == SDLK_F) {
+                    finding = 1; input[0] = 0; nfound = 0; sel_item = 0; SDL_StartTextInput(win);
                 } else if (k == SDLK_Q || k == SDLK_E) {
-                    tab = (tab + (k == SDLK_E ? 1 : 4)) % 5; sel_page = 0; focus_right = 0;
+                    tab = (tab + (k == SDLK_E ? 1 : NTABS - 1)) % NTABS; sel_page = 0; focus_right = 0; nlines = 0;
                     list_pages(); open_page(); page_changed();
                 } else if (k == SDLK_UP || k == SDLK_DOWN) {
                     int d = k == SDLK_DOWN ? 1 : -1;
-                    if (focus_right) { if (nitems) sel_item = (sel_item + d + nitems) % nitems; }
-                    else { sel_page = (sel_page + d + npage_ids) % npage_ids; open_page(); page_changed(); }
+                    sure_armed = -1;
+                    if (focus_right) {
+                        int i = sel_item;
+                        for (int n = 0; n < nrows; n++) { i = (i + d + nrows) % nrows; if (selectable(i)) break; }
+                        if (selectable(i)) sel_item = i;
+                    } else if (npage_ids) { sel_page = (sel_page + d + npage_ids) % npage_ids; nlines = 0; open_page(); page_changed(); }
                 } else if (k == SDLK_RETURN || k == SDLK_RIGHT) {
-                    if (!focus_right) { if (nitems) { focus_right = 1; sel_item = 0; } }
+                    if (!focus_right) { if (selectable(sel_item)) focus_right = 1; }
                     else if (k == SDLK_RETURN) choose();
                 } else if (k == SDLK_ESCAPE || k == SDLK_LEFT) {
-                    if (focus_right) focus_right = 0; else if (k == SDLK_ESCAPE) running = 0;
+                    if (sure_armed >= 0) { sure_armed = -1; nlines = 0; }
+                    else if (focus_right) focus_right = 0; else if (k == SDLK_ESCAPE) running = 0;
                 }
             }
             got = SDL_PollEvent(&e);
         }
+        check_alert();
         draw_all();
         SDL_RenderPresent(ren);
     }

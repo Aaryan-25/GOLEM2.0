@@ -110,3 +110,13 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: MSYS2's downloads are checked by a chain: MSYS2's keys pinned at one exact version (and its fingerprint) → the shop's signed list → each package's fingerprint; every package used is listed in engine-received.txt.
 - 📝 decided by itself: the Windows test (tests/key-test.ps1) runs after the virtual laptop test, on the app exactly as that first start left it.
 - ❓ for the Council: closing the window (see PLAN 1.2): for now the close button does nothing and GOLEM2.0 is closed from inside (proper shutdown, then the app ends).
+
+## 2 Dec 2026, night (Builder): 📝 decided by itself, the Control Panel (PLAN item 2)
+- 📝 decided by itself: one template: every page is a shell function in recipe/panel/pages listing rows (label, value, help) and choices (Enter / type / hidden / Enter twice); panel.c draws them. 📝 based on old Golem: panel/panel.py.
+- 📝 decided by itself: settings in /etc/golem/settings.conf (replaces panel.conf), kept by updates; the panel opens with your password once, so changes apply at once.
+- 📝 decided by itself: lock = the text screens' session ends and the login asks the password again; dim and lock times on the Power page. 📝 based on old Golem: settings/session_apply.py.
+- 📝 decided by itself: red alert covers the panel (Space x3) and shows on the text screen; limits on MIMIC > Red alert. 📝 based on old Golem: settings/alert.py.
+- 📝 decided by itself: the filter and night light also tint the text screens; text size is the panel's.
+- 📝 decided by itself: Keyboard light: levels for now (the red-alert pulse later). 📝 based on old Golem: keylight/keylight.py.
+- 📝 decided by itself: "Later" pages with their reason: Install (1.5), Truth log (Mask), Keys (item 6), Touchpad, Printer.
+- ❓ for the Council: Drivers page, how to get missing drivers (no parts-shop tool on board): bring xbps back / download and check signatures itself / wait for the flavours.

@@ -111,3 +111,11 @@ if $bb mount -t exfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null || $bb m
     } > /mnt/GOLEM-DIARY.TXT 2>&1
     $bb umount /mnt
 fi
+
+# Your Control Panel settings that live outside it: key repeat, the text screens' look,
+# the battery's charge limit and the keyboard light (settings.conf; the panel's pages change them).
+/usr/local/bin/golem-input boot 2>/dev/null
+lim=$($bb grep '^charge_limit=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)
+[ -n "$lim" ] && for b in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -f "$b" ] && echo "$lim" > "$b"; done
+kl=$($bb grep '^keylight=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)
+[ -n "$kl" ] && for l in /sys/class/leds/*kbd_backlight*/brightness; do [ -f "$l" ] && echo "$kl" > "$l"; done

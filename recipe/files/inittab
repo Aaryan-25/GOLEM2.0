@@ -9,6 +9,10 @@ tty1::respawn:/usr/local/bin/getty -l /usr/local/bin/login 38400 tty1
 # 2b. A login on the text port too, only if the computer has one (the virtual test laptop does).
 ::respawn:/etc/golem/serial-login
 
+# 2c. The Control Panel's helpers: idle (dim, lock) and the red alert (battery, pendrive, USB).
+::respawn:/usr/local/bin/golem-input idle
+::respawn:/usr/local/bin/golem-watch
+
 # 3. Ctrl+Alt+Del restarts the computer.
 ::ctrlaltdel:/usr/local/bin/busybox reboot
 

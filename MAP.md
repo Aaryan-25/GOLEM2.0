@@ -24,10 +24,13 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | drivers-remove.txt | Kernel driver folders removed (delete a line to bring one back) |
 | graphics.sh | Builds our own Mesa (graphics-drivers.txt), SDL, the font and the Control Panel |
 | graphics-drivers.txt | The only graphics drivers built: Intel (iris, crocus) + the fallback (swrast) |
-| panel/panel.c | The Control Panel (C + SDL) |
+| panel/panel.c | The Control Panel (C + SDL): draws every page from ONE template (rows of label, value, help + choices), F finds, typing, Enter twice for risky ones, the look (Face, text size, night light, filter, animations) at once, red alert overlay |
+| panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
+| panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
+| panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
 | files/grub.cfg | The boot menu: finds the pendrive, starts room A or B (golem/room.cfg in the start room decides which) |
 | files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
-| files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), Ctrl+Alt+Del, safe shutdown |
+| files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), the panel's helpers (golem-input idle, golem-watch), Ctrl+Alt+Del, safe shutdown |
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
@@ -54,14 +57,16 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, panel | Our tools and the Control Panel |
+| /usr/local/bin/wifi, phone, report, task, update, save, panel, golem-input, golem-watch |
+| /usr/local/lib/golem/pages | The Control Panel's pages | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
 | /usr/local/share/golem/ | The Caladea font |
 | /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |
 | /etc/golem/start, serial-login, udhcpc.script, github.conf | From recipe/files/ |
 | /etc/golem/version | Which version this is |
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
-| /etc/golem/github-token, wifi.conf, panel.conf | Your token, Wi-Fi network and panel choices (admin-only; kept by updates) |
+| /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
+| /run/golem/alert, alerts.log | The red alert showing now, and this start's alerts (gone at power-off) |
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
 | /home/.update/history.txt | Every update: from which version and room to which |
 | /home/.parts-sent/LAPTOP | The fingerprint of the part list last sent for each laptop (so it's sent again only if parts change) |
