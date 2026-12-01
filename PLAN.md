@@ -33,13 +33,22 @@ One job per session, then report here and stop until Aaryan says "next". Bundle 
 Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about 200 MB without losing anything I use):
 - ✅ Remove the language data (ICU, 32 MB) and find which part pulls it in (1 Dec, see report below)
 - ✅ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking) (1 Dec, see report below)
-- ⏳ Remove sound settings (ALSA, 9 MB) while sound is off; orphaned parts-shop records (7 MB); most text converters (gconv, 9 MB); trim the hardware name list (hwdb, 18 MB); curl's extras
+- ✅ Remove sound settings (ALSA, 9 MB) while sound is off; orphaned parts-shop records (7 MB); most text converters (gconv, 9 MB); trim the hardware name list (hwdb, 18 MB) (2 Dec, see report below)
+- ⏳ curl's extras (about 3 MB: SSH, Asian-name and other add-ons curl is built with). They can't be taken off a ready-made curl, only by cooking our own curl, so this waits until it's worth it
 - ⏳ Trim kernel drivers no laptop of mine uses (about 40 of 94 MB)
 - ⏳ Pin SDL, stb and the Caladea font by fingerprint
 - ⏳ List and explain (or remove) every Void file we didn't write that changes behaviour: hardware-waker rules, login scripts, PAM settings
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **2 Dec 2026: four small cuts.**
+  - Sound settings (ALSA) removed: 9 MB. They came with the kernel part (linux-base → sof-firmware/alsa-firmware); no sound library is even on GOLEM2.0, so nothing read them.
+  - Text converters (gconv): 9 → 1 MB. Kept UTF-16/32/7 and Western European; plain text (UTF-8) is built in.
+  - Hardware name list (hwdb): 18 → 6 MB. Dropped network-card maker names, ACPI/Bluetooth maker names and SDIO/Hyper-V lists, and the list's sources (only used to remake it). Kept PCI/USB part names (the part list uses them) and keyboard, touchpad and sensor fixes.
+  - Parts-shop records removed: 7 MB. GOLEM2.0 has no parts shop (it updates as a whole room); the same list stays outside in parts-received.txt.
+  - Not done: curl's extras. They're built into curl itself, so only cooking our own curl removes them (about 3 MB); left as its own item.
+  - Numbers: system room **317 → 283 MB** (−34 MB); download 180 → 174 MB. Since 1 Dec: 353 → 283 MB.
+  - Tests: cook passed; virtual laptop test passed everything, plus a new check that the part list still shows part names. Merged into main; nothing published (v32 still offered).
 - **1 Dec 2026: starter-pack maker (dracut) taken off the finished system.**
   - What changed: the starter pack is made while cooking; right after that, the recipe takes off dracut and four helpers only it uses (cpio, kpartx, device-mapper, libaio), plus its settings and modules folder. A helper stays if anything else needs it, and the cook log says so (none did this time).
   - What stays, on purpose: util-linux (your data room is made with its `sfdisk`/`partx`), so the ICU libraries it pulls in stay too (their 32 MB data is already gone). bash, coreutils, grep, sed and find also stay: dracut used them, but they are everyday commands you might type, so taking them off would need your yes.

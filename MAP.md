@@ -16,7 +16,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 ## 2. The recipe (recipe/)
 | File | What it does |
 |---|---|
-| **build.sh** | The recipe (also takes the starter-pack maker dracut off once the starter pack is made, removes ICU's language data and writes who pulls it in into parts-received.txt), in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
+| **build.sh** | The recipe (also takes the starter-pack maker dracut off once the starter pack is made; removes ICU's language data, sound settings, most text converters, the parts-shop records and the unneeded parts of the hardware name list, printing each before/after size and writes who pulls it in into parts-received.txt), in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
 | **parts.txt** | The strict list of parts asked from Void's shop (their helpers are listed in parts-received.txt after each cook) |
 | toolbox.txt, toolbox-settings.txt | Our toolbox (BusyBox from source): only these tools, with these switches |
 | firmware-keep.txt | The only firmware kept (Dell graphics, Intel and Realtek Wi-Fi) |
