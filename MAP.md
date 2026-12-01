@@ -10,13 +10,13 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | CHAT-PROMPTS.md | The prompt that starts each chat |
 | .gitignore | Files the computer makes by itself, kept out of the repo |
 | **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen; uploads the pendrive file, the system room and the parts list |
-| **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox; if everything passes, publishes it as a tested version (what `doas update` offers) |
+| **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox; uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
 | tests/drive.py | The pretend person: types on the text port and checks every answer |
 
 ## 2. The recipe (recipe/)
 | File | What it does |
 |---|---|
-| **build.sh** | The recipe, in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
+| **build.sh** | The recipe (also removes ICU's language data and writes who pulls it in into parts-received.txt), in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
 | **parts.txt** | The strict list of parts asked from Void's shop (their helpers are listed in parts-received.txt after each cook) |
 | toolbox.txt, toolbox-settings.txt | Our toolbox (BusyBox from source): only these tools, with these switches |
 | firmware-keep.txt | The only firmware kept (Dell graphics, Intel and Realtek Wi-Fi) |

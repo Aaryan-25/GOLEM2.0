@@ -24,13 +24,22 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 One job per session, then report here and stop until Aaryan says "next". Bundle tests.
 
 Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about 200 MB without losing anything I use):
-- ⏳ Remove the language data (ICU, 32 MB) and find which part pulls it in
+- ✅ Remove the language data (ICU, 32 MB) and find which part pulls it in (1 Dec, see report below)
 - ⏳ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking)
 - ⏳ Remove sound settings (ALSA, 9 MB) while sound is off; orphaned parts-shop records (7 MB); most text converters (gconv, 9 MB); trim the hardware name list (hwdb, 18 MB); curl's extras
 - ⏳ Trim kernel drivers no laptop of mine uses (about 40 of 94 MB)
 - ⏳ Pin SDL, stb and the Caladea font by fingerprint
 - ⏳ List and explain (or remove) every Void file we didn't write that changes behaviour: hardware-waker rules, login scripts, PAM settings
 - ⏳ Tidy build.sh; keep MAP.md complete
+
+Reports (newest first):
+- **1 Dec 2026: language data (ICU) removed.**
+  - Who pulled it in: the kernel part → linux-base → dracut (the starter-pack maker) → util-linux → liblastlog2 → sqlite → ICU. util-linux must stay (the start script uses its `sfdisk` and `partx` to make your data room). No program of ours uses sqlite; only liblastlog2 (a login-history helper we don't use) does. The cook now prints this chain into parts-received.txt every time.
+  - What changed: the recipe deletes ICU's 32 MB data file. Its small libraries stay, so every program still starts. (Taking dracut off the finished system, the next item, may remove this whole chain.)
+  - Numbers: system room **353 → 322 MB** (−31 MB); after "make it light" 323 → 292 MB; pendrive download 189 → 181 MB.
+  - Tests: cook passed; virtual laptop test passed everything (login, doas, data room, token, online, panel at all 5 animation levels, password change, update into room B, restart from room B, letterbox).
+  - Also fixed in the tests: testing a branch other than main now uses that branch's own cook, and **never publishes** a version. Before, any test that passed could publish whatever was cooked last, even from a side branch. Testing main works exactly as before.
+  - Merged into main. Nothing published: v32 is still what `doas update` offers.
 
 Faster, with numbers:
 - ⏳ Measure on every start: boot time, memory, panel drawing speed (into the diary and reports); then improve, before/after
