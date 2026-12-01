@@ -16,7 +16,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 ## 2. The recipe (recipe/)
 | File | What it does |
 |---|---|
-| **build.sh** | The recipe (also removes ICU's language data and writes who pulls it in into parts-received.txt), in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
+| **build.sh** | The recipe (also takes the starter-pack maker dracut off once the starter pack is made, removes ICU's language data and writes who pulls it in into parts-received.txt), in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
 | **parts.txt** | The strict list of parts asked from Void's shop (their helpers are listed in parts-received.txt after each cook) |
 | toolbox.txt, toolbox-settings.txt | Our toolbox (BusyBox from source): only these tools, with these switches |
 | firmware-keep.txt | The only firmware kept (Dell graphics, Intel and Realtek Wi-Fi) |
@@ -25,7 +25,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | graphics-drivers.txt | The only graphics drivers built: Intel (iris, crocus) + the fallback (swrast) |
 | panel/panel.c | The Control Panel (C + SDL) |
 | files/grub.cfg | The boot menu: finds the pendrive, starts room A or B (golem/room.cfg in the start room decides which) |
-| files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives) |
+| files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
 | files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), Ctrl+Alt+Del, safe shutdown |
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |

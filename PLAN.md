@@ -31,7 +31,7 @@ One job per session, then report here and stop until Aaryan says "next". Bundle 
 
 Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about 200 MB without losing anything I use):
 - ✅ Remove the language data (ICU, 32 MB) and find which part pulls it in (1 Dec, see report below)
-- ⏳ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking)
+- ✅ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking) (1 Dec, see report below)
 - ⏳ Remove sound settings (ALSA, 9 MB) while sound is off; orphaned parts-shop records (7 MB); most text converters (gconv, 9 MB); trim the hardware name list (hwdb, 18 MB); curl's extras
 - ⏳ Trim kernel drivers no laptop of mine uses (about 40 of 94 MB)
 - ⏳ Pin SDL, stb and the Caladea font by fingerprint
@@ -39,6 +39,11 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **1 Dec 2026: starter-pack maker (dracut) taken off the finished system.**
+  - What changed: the starter pack is made while cooking; right after that, the recipe takes off dracut and four helpers only it uses (cpio, kpartx, device-mapper, libaio), plus its settings and modules folder. A helper stays if anything else needs it, and the cook log says so (none did this time).
+  - What stays, on purpose: util-linux (your data room is made with its `sfdisk`/`partx`), so the ICU libraries it pulls in stay too (their 32 MB data is already gone). bash, coreutils, grep, sed and find also stay: dracut used them, but they are everyday commands you might type, so taking them off would need your yes.
+  - Numbers: after "make it light" 292 → 287 MB; system room **322 → 317 MB** (−5 MB; dracut itself is small); download 181 → 180 MB. Since this morning: 353 → 317 MB.
+  - Tests: cook passed; virtual laptop test passed everything, plus a new check that dracut is gone and the starter pack is still there. Merged into main; nothing published (v32 still offered).
 - **1 Dec 2026: checked the Builder's pull request #3** (step 1.1, part list sent at start). Read the code: the list is admin-only, it is sent in the background, an unchanged list isn't sent again, and the result goes into the boot diary. Cooked the builder branch and ran the virtual laptop test: **everything passed**, including the 3 new checks (list made with laptop and PCI parts, admin-only; serials and MAC included; diary notes it). The test token is fake, so on the virtual laptop the list is made but GitHub refuses it, as expected. No clash with main. Merged into main; nothing published (v32 still offered).
   - Size: unchanged (a few lines in two existing scripts; no new file, no new download).
   - Note for my list: the part names come from the hardware name list (hwdb), so when I trim hwdb I must keep PCI/USB names.
