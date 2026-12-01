@@ -76,3 +76,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Black-and-white filter** moves from IDEAS into the plan: a switch on the MIMIC page, off by default.
 - **Raspberry Pi flavour**: much later (after the Lantern, the Mask and Echo); stays in IDEAS.md.
 - **Any Linux app may come to GOLEM2.0**; they'd be listed in MEMORIES, the apps drawer. **I need zones** (details being settled with the Council).
+- **Zones = rooms + cages.** Rooms (Trusted, Private, Online) are light sandboxes for normal apps, built with the Lantern. Cages are whole pretend computers (QEMU) for dangerous software (I want to be able to run a virus in one and spyware in another), built right after the Lantern: nothing of mine inside, reset to clean with one button, internet off by default and openable per cage while the Lantern watches. Linux viruses only for now; Windows cages wait in IDEAS.md.
