@@ -63,6 +63,11 @@ send("[ ! -e /usr/bin/dracut ] && [ ! -d /usr/lib/dracut ] && [ -e /boot/initram
 wait("NODRACUT-42", timeout=30); wait("$ ")
 ok("the starter-pack maker (dracut) is off the system; the starter pack itself is there")
 
+# PLAN 1.2 step (a): the letterbox is 32 GB (67108864 sectors of 512 bytes), room for the Golem Key app.
+send("cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size")
+wait("67108864", timeout=30); wait("$ ")
+ok("the letterbox (GOLEMBOX) is 32 GB")
+
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
 ok("the token from the letterbox is stored where only admin can read it")

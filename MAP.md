@@ -43,7 +43,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | 1 | golem-start (FAT, 64 MB) | The boot menu (EFI/BOOT/BOOTX64.EFI), and golem/room.cfg (which room starts) |
 | 2 | golem-a (1 GB) | System room A |
 | 3 | golem-b (1 GB) | System room B (empty until the first update) |
-| 4 | golem-box (FAT, 32 MB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, and your token file until it's picked up |
+| 4 | golem-box (FAT32, 32 GB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, and your token file until it's picked up |
 | 5 | golem-data (the rest) | The data room: /home (made on the first start) |
 
 ## 4. On the running system (our files only)
