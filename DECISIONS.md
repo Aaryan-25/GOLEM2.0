@@ -38,7 +38,8 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Keeper saves tokens**: one job per session, then it reports and stops until I say "next"; tests are bundled (one cook and test for several small changes).
 
 ## 1 Dec 2026 (evening, with the Council)
-- **Golem Key goes first** in the three versions. Order: hardware reporter → Golem Key app → one recipe, three flavours → golem-dell and golem-asus → install onto a PC → Golem Key's bootable part.
-- **Hardware reporter**: a small Windows helper sends each laptop's exact part list to golem-reports. It replaces sending the Asus boot diary.
+- **Golem Key goes first** in the three versions. Order: part list sent at start → Golem Key app → one recipe, three flavours → golem-dell and golem-asus → install onto a PC → Golem Key's bootable part.
+- ~~Hardware reporter (a Windows helper)~~, replaced the same evening: **GOLEM2.0 sends each laptop's part list by itself** when started from the pendrive and online (needs the token), and notes it in the boot diary. It replaces sending the Asus boot diary.
+- **For now it sends by itself.** Later the Mask gets a switch so I can make it ask, only the first time on each laptop.
 - **Installing onto a PC is tried only on the virtual laptop for now.** I'll replace Windows on my laptops once I'm satisfied with GOLEM2.0; until then "not erasing my laptops yet" (30 Nov) stands.
 - **Testing on my laptops** can be done both ways: starting from the pendrive (boot menu: real hardware) and the Golem Key app in Windows (quick, pretend hardware).

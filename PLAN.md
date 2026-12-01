@@ -13,7 +13,7 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 
 ## Builder: the order (one at a time; the Council and I can change it)
 1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
-   1. ⏳ **Hardware reporter**: a tiny Windows helper (PowerShell, already in Windows, nothing to install) that sends a laptop's exact part list to golem-reports. Replaces "send the Asus boot diary".
+   1. ⏳ **Part list sent at start**: when GOLEM2.0 starts from the pendrive (boot menu) and goes online (`doas wifi` or the phone key), it sends that laptop's exact part list to golem-reports by itself, and writes "part list sent" in the boot diary. Needs the token. Replaces "send the Asus boot diary".
    2. 💤 **Golem Key app**: runs GOLEM2.0 inside Windows (a virtual machine), fetches tested versions, sends reports. Uses pretend hardware, so real drivers are still tested by starting from the pendrive.
    3. 💤 **One recipe, three flavours**: build.sh cooks "dell", "asus" or "key", each with its own short lists, made from the real part lists.
    4. 💤 **golem-dell and golem-asus** (Asus: Intel + NVIDIA from Void's non-free shop, its keyboard and Wi-Fi).
@@ -22,7 +22,7 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
    Driver workarounds (driver packs from Void's shop, class drivers kept always, non-free shop for NVIDIA, phone key, USB Wi-Fi stick) go into steps 3 to 6 where they fit.
 2. 💤 **Finish the Control Panel**: tick-list of old Golem's pages, one tab at a time; Devices page (projector, webcam, printer…); carved letters, opening animation, sounds later.
 3. 💤 **Lantern**: the only door to the outside, including USB ports. Lit/dark switch, live connections, per-app permissions, blocklist, **the Asus as my cloud** (sync; waiting room on the pendrive), phone access (Tailscale), online AI.
-4. 💤 **Mask**: truth log, integrity check (the anti-virus core), process watch, bareness audit.
+4. 💤 **Mask**: truth log, integrity check (the anti-virus core), process watch, bareness audit; a switch for the part list: by itself (now) or ask only the first time on each laptop.
 5. 💤 **Echo**: my own AIs, offline (llama.cpp), several Echos each its own person, voice notes to text offline (whisper.cpp), Hinglish/Hindi/English; training on the Asus's NVIDIA card; a separate download, not part of the base.
 6. 💤 **Terminal and editor**: GADA rethought without Xorg (Notepad-style keys, file panel, the gada, CRT look).
 
@@ -57,5 +57,5 @@ Working:
 ## Waiting on me (Aaryan)
 Each chat that needs me adds a line here: which chat, what, how long it takes.
 - ⏳ Flash v32 (or newer) once, test on the Dell (never tried on the real Dell yet): Wi-Fi, the panel, `doas update` (from Releases: golem2.img.xz)
-- ⏳ Run the hardware reporter in Windows on the Dell and on the Asus, once the Builder has made it (about 5 minutes each; needs the token)
+- ⏳ Once step 1.1 is built: start the Dell and the Asus from the pendrive (boot menu) once each and go online; the part list sends itself (about 5 minutes each; needs the token)
 - ⏳ Make the GitHub token for golem-reports and drop it into GOLEMBOX
