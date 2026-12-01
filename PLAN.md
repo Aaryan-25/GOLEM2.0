@@ -39,6 +39,9 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **1 Dec 2026: checked the Builder's pull request #3** (step 1.1, part list sent at start). Read the code: the list is admin-only, it is sent in the background, an unchanged list isn't sent again, and the result goes into the boot diary. Cooked the builder branch and ran the virtual laptop test: **everything passed**, including the 3 new checks (list made with laptop and PCI parts, admin-only; serials and MAC included; diary notes it). The test token is fake, so on the virtual laptop the list is made but GitHub refuses it, as expected. No clash with main. Merged into main; nothing published (v32 still offered).
+  - Size: unchanged (a few lines in two existing scripts; no new file, no new download).
+  - Note for my list: the part names come from the hardware name list (hwdb), so when I trim hwdb I must keep PCI/USB names.
 - **1 Dec 2026: checked the Council's pull request #2** (part list sent at start, instead of a Windows hardware reporter). Only PLAN.md and DECISIONS.md change, so nothing to cook or test; no clash. Merged into main; nothing published. Note for the Builder: the virtual laptop test will need a check for step 1.1 (pretend token, so it must not really send); I'll add it when that step arrives.
 - **1 Dec 2026: checked the Council's pull request #1** (Golem Key first, item 1 in six steps). Only PLAN.md and DECISIONS.md change, no system files, so nothing to cook or test. It merged cleanly with my ICU work (no clash). Merged into main; nothing published.
 - **1 Dec 2026: language data (ICU) removed.**
