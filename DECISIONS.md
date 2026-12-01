@@ -53,3 +53,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Privacy**: the part list includes **everything**: serial numbers (laptop, board, case, disks, USB) and network addresses (MAC). golem-reports is private.
 - **Built inside existing pieces**: a `parts` mode in the report tool, plus 2 lines in the network script; no new file on the system.
 - **Bugs found in testing**: the Keeper fixes small ones itself (re-tests, notes the fix on the pull request); big ones go back to the Builder through a comment on the pull request and a line in PLAN.md.
+- **C where speed matters, scripts for small tools**: C for anything that runs all the time, draws on screen or handles lots of data; short tools stay small shell scripts. The Keeper rewrites a script in C only if its numbers show it's slow.

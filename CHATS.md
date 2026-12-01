@@ -30,6 +30,7 @@ You ⇄ Council (decide what's next) → Builder (builds it, asks me along the w
 7. New decisions go into DECISIONS.md with the date; keep your PLAN.md items up to date.
 8. **The Builder keeps the Council aware**: after every small step it pushes its `builder` branch (even half-done) and updates its line in PLAN.md on that branch (e.g. "🔨 now: …, step 2 of 4"). The Council reads it from there.
 9. **When the Keeper's test finds a bug**: a small one (a typo, one wrong line) the Keeper fixes itself, re-tests, and notes the fix on the pull request. A big one it doesn't merge: it writes what failed as a comment on the pull request and a line in PLAN.md, and the Builder fixes it on its own branch. Slow or big but working: it merges, then improves it later as its own job, with before/after numbers.
+10. **C where speed matters, scripts for small tools**: anything that runs all the time, draws on screen or handles lots of data is written in C; short tools that run for a moment stay small shell scripts (easier to read, fewer tokens). The Keeper rewrites a script in C only if its numbers show it's slow.
 
 ## Keeping it manageable
 - I mostly talk to the **Council**; it tells me when the Builder needs me.
