@@ -46,6 +46,12 @@ curl -fL --progress-bar -o system.img.xz "$URL/system.img.xz" || stop "download 
 curl -sfL -o system.img.sha256 "$URL/system.img.sha256" || stop "download failed."
 $bb sha256sum -c system.img.sha256 >/dev/null || stop "the download is damaged. Nothing was changed."
 
+# 3b. Inside the Golem Key app: one automatic save first (it replaces the last one).
+if [ -n "$(/usr/local/bin/save line)" ]; then
+    echo "Making the automatic save before updating..."
+    /usr/local/bin/save make auto-before-update >/dev/null || stop "the automatic save failed. Nothing was changed."
+fi
+
 # 4. Write it into the other room.
 target=/dev/disk/by-partlabel/golem-$there
 [ -b "$target" ] || stop "room $there not found."

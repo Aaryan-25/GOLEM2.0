@@ -75,6 +75,8 @@ jobs:
             echo "FAIL: the token file is still in the letterbox"; exit 1; fi
           head -n 3 /mnt/box/GOLEM-DIARY.TXT
           grep -q "GOLEM2.0 boot diary" /mnt/box/GOLEM-DIARY.TXT || { echo "FAIL: no diary in the letterbox"; exit 1; }
+          # Hand the Golem Key app (as the first start left it) to the Windows test below.
+          mkdir -p key-app && sudo cp -r /mnt/box/GOLEM-KEY.cmd /mnt/box/golem-key key-app/ && sudo chown -R "$USER" key-app
           sudo umount /mnt/box
           echo "OK: the token was taken and deleted, and the diary is readable in the letterbox"
 
@@ -87,6 +89,10 @@ jobs:
             tests-typed.txt
             screen-end.png
             panel-*.png
+
+      - name: Hand the Golem Key app to the Windows test
+        uses: actions/upload-artifact@v4
+        with: { name: key-app, path: key-app, compression-level: 1 }
 
       - name: Passed, so publish this version as tested (what "doas update" offers)
         # Only versions from main are ever published; tests of other branches (keeper, builder,
@@ -102,3 +108,20 @@ jobs:
           gh release create "$v" --target "${{ steps.cook.outputs.sha }}" --title "GOLEM2.0 $v (tested)" \
             --notes-file out/changes.txt \
             out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt
+
+  # The Golem Key app on GitHub's Windows computer (PLAN 1.2d): GOLEM-KEY.cmd's script, run for real
+  # (in test mode: no window, the text port goes to a file). See tests/key-test.ps1.
+  key:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: key-app, path: key-app }
+      - name: Run the Golem Key app like a person would, and check it
+        shell: pwsh
+        run: ./tests/key-test.ps1 -App key-app
+      - name: Keep what it showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: key-app-test, path: key-app/golem-key/serial.log, if-no-files-found: ignore }

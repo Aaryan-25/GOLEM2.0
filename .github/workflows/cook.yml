@@ -28,4 +28,5 @@ jobs:
             out/system.img.sha256
             out/version.txt
             out/parts-received.txt
+            out/engine-received.txt
           compression-level: 0

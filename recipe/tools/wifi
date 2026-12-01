@@ -6,6 +6,19 @@
 bb=/usr/local/bin/busybox
 conf=/etc/golem/wifi.conf
 
+# Inside the Golem Key app there's no Wi-Fi card: the internet comes through Windows' connection,
+# switched on and off by the app (it's off at every start).
+if [ -n "$(/usr/local/bin/save line)" ]; then
+    dev=""; for n in /sys/class/net/*; do [ "${n##*/}" != lo ] && [ -z "$dev" ] && dev=${n##*/}; done
+    case "$1" in
+        off) /usr/local/bin/save net OFF >/dev/null; $bb killall udhcpc 2>/dev/null; echo "Internet off." ;;
+        *)   /usr/local/bin/save net ON >/dev/null; $bb ip link set "$dev" up
+             $bb udhcpc -i "$dev" -s /etc/golem/udhcpc.script -q -n && echo "Online through Windows' connection." \
+                 || echo "Couldn't get online. Is Windows online?" ;;
+    esac
+    exit 0
+fi
+
 # Find the Wi-Fi card.
 dev=""
 for n in /sys/class/net/*; do [ -d "$n/wireless" ] && dev=${n##*/}; done
