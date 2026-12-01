@@ -46,11 +46,30 @@ jobs:
             -vga std -display none -serial file:kernel-messages.txt \
             -monitor unix:mon.sock,server,nowait &
           mkdir -p screens
+          mon() { echo "$1" | socat - UNIX-CONNECT:mon.sock >/dev/null; }
+          # type: presses the keys for a line of text, then Enter (like a person typing)
+          type() {
+            printf '%s' "$1" | fold -w1 | while IFS= read -r c; do
+              case "$c" in
+                [a-z0-9]) k=$c ;; " ") k=spc ;; "/") k=slash ;; ".") k=dot ;; "-") k=minus ;;
+                "|") k=shift-backslash ;; "_") k=shift-minus ;; "*") k=shift-8 ;; *) k=spc ;;
+              esac
+              mon "sendkey $k"; sleep 0.1
+            done
+            mon "sendkey ret"; sleep 1
+          }
           for t in 20 40 60 90; do
             sleep 20; [ $t = 90 ] && sleep 10
-            echo "screendump screens/screen-${t}s.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null
+            mon "screendump screens/screen-${t}s.png -f png"
             echo "Picture taken at ${t}s"
           done
+          # Log in by typing, like you would on the laptop, then look around.
+          type lilgolemwitch; sleep 2; type arise; sleep 3
+          mon "screendump screens/after-login.png -f png"
+          type "ls -l /usr/bin/udevd /usr/bin/udevadm"
+          type "cat /proc/modules | cut -d -f1 | wc -l"
+          type "ls /dev/input"
+          sleep 2; mon "screendump screens/after-commands.png -f png"
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
 
       - name: Check the last picture shows the login screen
@@ -58,6 +77,9 @@ jobs:
           tesseract screens/screen-90s.png screen-text >/dev/null 2>&1
           echo "== What the screen says:"; cat screen-text.txt
           echo "== Last kernel messages:"; tail -n 40 kernel-messages.txt
+          for p in after-login after-commands; do
+            tesseract screens/$p.png $p >/dev/null 2>&1; echo "== Screen $p:"; cat $p.txt
+          done
           if grep -qi "login" screen-text.txt; then echo "PASS: GOLEM2.0 reached the login screen."
           else echo "FAIL: no login screen."; exit 1; fi
 
@@ -70,3 +92,5 @@ jobs:
             screens/
             kernel-messages.txt
             screen-text.txt
+            after-login.txt
+            after-commands.txt
