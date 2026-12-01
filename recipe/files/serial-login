@@ -1,0 +1,8 @@
+#!/usr/local/bin/sh
+# Login on the text port (ttyS0), used by the virtual laptop test.
+# Real laptops like the Dell have no text port, so there this just sleeps quietly forever.
+bb=/usr/local/bin/busybox
+if $bb grep -q '^0: uart:16550' /proc/tty/driver/serial 2>/dev/null; then
+    exec $bb getty -l /usr/local/bin/login 115200 ttyS0 vt100
+fi
+exec $bb sleep 2147483647

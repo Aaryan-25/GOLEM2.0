@@ -13,16 +13,19 @@ jobs:
 
       - name: Follow the recipe inside a Void Linux kitchen
         run: |
-          docker run --rm --privileged \
+          docker run --rm --privileged -e GOLEM_VERSION=${{ github.run_number }} \
             -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" \
             ghcr.io/void-linux/void-glibc-full:latest \
             sh /recipe/build.sh
 
-      - name: Put the finished pendrive file up for download
+      - name: Put the finished files up for download
         uses: actions/upload-artifact@v4
         with:
           name: golem2-pendrive
           path: |
             out/golem2.img.xz
+            out/system.img.xz
+            out/system.img.sha256
+            out/version.txt
             out/parts-received.txt
           compression-level: 0

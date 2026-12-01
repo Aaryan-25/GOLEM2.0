@@ -16,3 +16,5 @@ ca-certificates       # lets curl check it's really talking to GitHub
 grep                  # search inside files (the starter-pack maker needs it)
 sed                   # find-and-replace in files (the starter-pack maker needs it)
 findutils             # find files (the starter-pack maker needs it)
+pam                   # the password checker doas uses (without it, doas refuses everyone)
+e2fsprogs             # makes your data room on the first start

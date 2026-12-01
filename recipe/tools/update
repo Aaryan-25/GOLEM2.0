@@ -1,0 +1,68 @@
+#!/usr/local/bin/sh
+# update: get the newest TESTED version of GOLEM2.0 from GitHub.
+# It goes into the system room you're NOT using, so the running one is never touched.
+# Your keepers (password, Wi-Fi, GitHub token) are copied over; your files in /home stay put.
+# Use:  doas update           check, show what changed, ask, install
+#       doas update again     reinstall the newest version into the other room (repair)
+bb=/usr/local/bin/busybox
+REPO=Aaryan-25/GOLEM2.0
+URL=https://github.com/$REPO/releases/latest/download
+KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token"
+WORK=/home/.update
+
+stop() { echo "Update stopped: $1"; exit 1; }
+
+# Which room am I running from, and which is the other one?
+case "$($bb cat /proc/cmdline)" in
+    *golem-a*) here=a; there=b; there_number=1 ;;
+    *golem-b*) here=b; there=a; there_number=0 ;;
+    *) stop "can't tell which room is running." ;;
+esac
+current=$($bb cat /etc/golem/version)
+
+# 1. What's the newest tested version?
+newest=$(curl -sfL "$URL/version.txt") || stop "can't reach GitHub. Are you online?"
+echo "You have: $current (room ${here})      Newest tested: $newest"
+if [ "$newest" = "$current" ] && [ "$1" != again ]; then
+    echo "You're up to date."; exit 0
+fi
+
+# 2. Show what changed, and ask.
+echo "================ What changed ================"
+curl -sfL "$URL/changes.txt" || echo "(no notes)"
+echo "=============================================="
+printf "Install %s into room %s? Type y and press Enter: " "$newest" "$there"
+read -r yes; [ "$yes" = y ] || { echo "Not installed."; exit 0; }
+
+# 3. Download, and check it arrived undamaged.
+$bb mkdir -p "$WORK"; cd "$WORK" || stop "no space to download."
+echo "Downloading (about 150 MB)..."
+curl -fL --progress-bar -o system.img.xz "$URL/system.img.xz" || stop "download failed."
+curl -sfL -o system.img.sha256 "$URL/system.img.sha256" || stop "download failed."
+$bb sha256sum -c system.img.sha256 >/dev/null || stop "the download is damaged. Nothing was changed."
+
+# 4. Write it into the other room.
+target=/dev/disk/by-partlabel/golem-$there
+[ -b "$target" ] || stop "room $there not found."
+echo "Writing into room $there..."
+$bb unxz -c system.img.xz | $bb dd of="$target" bs=1M 2>/dev/null || stop "writing failed. Room $here is untouched."
+$bb sync
+
+# 5. Copy your keepers into the new room.
+$bb mkdir -p /run/newroom
+$bb mount "$target" /run/newroom || stop "can't open room $there."
+for f in $KEEPERS; do
+    [ -f "$f" ] && $bb cp -p "$f" "/run/newroom$f" && echo "Kept: $f"
+done
+$bb umount /run/newroom
+
+# 6. Tell the boot menu to start the new room next time.
+$bb mount /dev/disk/by-partlabel/golem-start /mnt || stop "can't open the start room."
+$bb mkdir -p /mnt/golem
+echo "set default=$there_number" > /mnt/golem/room.cfg
+$bb umount /mnt
+
+echo "$($bb date): $current (room $here) -> $newest (room $there)" >> "$WORK/history.txt"
+$bb rm -f system.img.xz system.img.sha256
+echo "Done. Restart to use $newest:  doas reboot"
+echo "If it doesn't work, pick 'room $(echo $here | $bb tr ab AB)' in the boot menu to go back."

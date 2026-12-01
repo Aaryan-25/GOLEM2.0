@@ -24,6 +24,16 @@ date
 ip            # network cards and addresses
 udhcpc        # asks a network for an address
 
+# Updating (used by "update")
+mkdir
+cp
+rm
+dd
+sync
+unxz          # unpacks downloads
+sha256sum     # checks a download wasn't damaged or changed
+chown
+
 # Programs
 killall
 pgrep

@@ -94,15 +94,16 @@ echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
 du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 4: add GOLEM2.0's own files"
-# The toolbox: put it in, and give its main tools their names (init, getty, login, sh, passwd).
+# The toolbox: put it in, and give its main tools their names (init, getty, login, sh, passwd, reboot, poweroff).
 mkdir -p "$ROOT/usr/local/bin" "$ROOT/etc/golem" "$ROOT/mnt"
 cp /tmp/busybox "$ROOT/usr/local/bin/busybox"
-for name in init getty login sh passwd; do
+for name in init getty login sh passwd reboot poweroff; do
     ln -sf busybox "$ROOT/usr/local/bin/$name"
 done
 cp files/inittab "$ROOT/etc/inittab"
 cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
+cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/serial-login"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
 cp files/udhcpc.script "$ROOT/etc/golem/udhcpc.script"; chmod +x "$ROOT/etc/golem/udhcpc.script"
@@ -110,6 +111,9 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
+cp tools/update "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update"
+echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
+echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.
 cd "$ROOT/boot"
 ln -sf "$(ls vmlinuz-* | head -n1)" vmlinuz
@@ -129,17 +133,6 @@ mkdir -p "$ROOT/home/lilgolemwitch"
 chown 1000:1000 "$ROOT/home/lilgolemwitch"
 umount "$ROOT/proc" "$ROOT/sys" "$ROOT/dev"   # cooking inside the room is finished
 
-echo "== Check: users and the hardware-waker are in place"
-echo "-- passwd:"; tail -n 3 "$ROOT/etc/passwd" | cat -A
-echo "-- group:";  tail -n 3 "$ROOT/etc/group" | cat -A
-echo "-- shadow (names only):"; cut -d: -f1 "$ROOT/etc/shadow" | tr '\n' ' '; echo
-ls -l "$ROOT/etc/passwd" "$ROOT/etc/shadow" "$ROOT/usr/bin/udevd" "$ROOT/usr/bin/udevadm" 2>&1
-echo "-- Try logging in inside the kitchen (no password needed here):"
-printf 'echo LOGIN-WORKS-AS:; cat /proc/self/status | grep Uid; exit\n' | \
-    script -qec "chroot $ROOT /usr/local/bin/login -f lilgolemwitch" /dev/null 2>&1 | tail -n 5 || true
-echo "-- doas and its password checker (PAM):"
-ls -l "$ROOT/usr/bin/doas" "$ROOT/etc/pam.d" 2>&1; cat "$ROOT/etc/pam.d/doas" 2>&1
-find "$ROOT" -name "pam_unix.so" 2>&1 | head -3; echo "(end of pam_unix search)"
 echo "-- Check the password 'arise' against the stored one:"
 SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 [ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
@@ -150,24 +143,28 @@ mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 65536
 mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 
-echo "== Step 7: make the system room, just big enough (what's inside + 15% + 64 MB)"
-USED=$(du -xsm "$ROOT" | cut -f1)
-SYS=$(( USED * 115 / 100 + 64 ))
+echo "== Step 7: make the system room (1 GB, room to grow)"
+USED=$(du -xsm "$ROOT" | cut -f1); echo "Inside: ${USED} MB of 1024 MB"
+[ "$USED" -lt 900 ] || { echo "Too big for a 1 GB room!"; exit 1; }
 # (Two newer ext4 features are switched off, because the boot menu can't read them.)
-mkfs.ext4 -q -m 0 -O ^metadata_csum_seed,^orphan_file -L GOLEMSYS -d "$ROOT" /tmp/system.img "${SYS}M"
+mkfs.ext4 -q -m 0 -O ^metadata_csum_seed,^orphan_file -L GOLEMSYS -d "$ROOT" /tmp/system.img 1024M
+cp /tmp/system.img "$OUT/system.img"       # also kept alone: this is what "update" downloads
 
-echo "== Step 8: put both rooms into one pendrive file"
-truncate -s "$(( 1 + 64 + SYS + 1 ))M" "$OUT/golem2.img"
+echo "== Step 8: the pendrive file: start room + system room A + empty room B"
+# (Your data room is made on the pendrive itself, on the first start.)
+truncate -s 2115M "$OUT/golem2.img"
 sfdisk -q "$OUT/golem2.img" <<EOF
 label: gpt
-start=1MiB, size=64MiB, type=uefi, name=start
-start=65MiB, size=${SYS}MiB, type=linux, name=system
+start=1MiB,    size=64MiB,   type=uefi,  name=golem-start
+start=65MiB,   size=1024MiB, type=linux, name=golem-a
+start=1089MiB, size=1024MiB, type=linux, name=golem-b
 EOF
 dd if=/tmp/start.img  of="$OUT/golem2.img" bs=1M seek=1  conv=notrunc status=none
 dd if=/tmp/system.img of="$OUT/golem2.img" bs=1M seek=65 conv=notrunc status=none
-echo "Pendrive file size: $(( 1 + 64 + SYS + 1 )) MB" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 9: squeeze it for download"
 xz -T0 -6 "$OUT/golem2.img"
+xz -T0 -6 "$OUT/system.img"
+(cd "$OUT" && sha256sum system.img.xz > system.img.sha256)
 ls -lh "$OUT"
 echo "== Done: golem2.img.xz is ready."

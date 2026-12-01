@@ -21,12 +21,33 @@ $bb hostname golem
 /usr/bin/udevadm trigger --action=add
 /usr/bin/udevadm settle
 
+# Your data room: your own files live here (at /home), and updates never touch it.
+# On the very first start it doesn't exist yet, so it's made from the pendrive's free space.
+if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
+    part=$($bb readlink -f /dev/disk/by-partlabel/golem-start)                 # e.g. /dev/sdb1
+    disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${part##*/}/..")")   # e.g. /dev/sdb
+    if [ -b "$disk" ]; then
+        echo "GOLEM2.0: making your data room (first start only)..."
+        /usr/bin/sfdisk -q --no-reread --relocate gpt-bak-std "$disk"          # use the whole pendrive
+        echo ",,L" | /usr/bin/sfdisk -q --no-reread --append "$disk"           # new room in the free space
+        /usr/bin/sfdisk -q --no-reread --part-label "$disk" 4 golem-data
+        /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle
+        /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/disk/by-partlabel/golem-data
+    fi
+fi
+if $bb mount /dev/disk/by-partlabel/golem-data /home 2>/dev/null; then
+    [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }
+else
+    echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
+fi
+
 # Boot diary: write what GOLEM2.0 found into GOLEM-DIARY.TXT in the pendrive's start room,
 # so it can be read from Windows (or a phone) even if the keyboard or screen doesn't work.
 $bb mount -t vfat /dev/disk/by-label/GOLEMSTART /mnt 2>/dev/null && {
     {
         echo "== GOLEM2.0 boot diary: $($bb date)"
-        echo "== Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
+        echo "== Version: $($bb cat /etc/golem/version)   Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
+        echo "== Rooms mounted"; $bb grep -E "^/dev" /proc/mounts
         echo "== Hardware-waker running? $($bb pgrep udevd >/dev/null && echo yes || echo NO)"
         echo "== Keyboards and other input devices"; $bb cat /proc/bus/input/devices
         echo "== USB devices"; for d in /sys/bus/usb/devices/*; do

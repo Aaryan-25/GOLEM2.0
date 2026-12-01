@@ -1,0 +1,85 @@
+# The virtual laptop "user": types on GOLEM2.0's text port like a person would, and checks the answers.
+# Used by .github/workflows/test.yml. Prints everything it sees into tests-typed.txt.
+import os, socket, sys, time
+
+FIRST = os.environ.get("FIRST_VERSION") == "1"   # no tested version on GitHub yet -> skip the update part
+log = open("tests-typed.txt", "w")
+s = socket.socket(socket.AF_UNIX)
+for _ in range(50):
+    try:
+        s.connect("ser.sock"); break
+    except OSError:
+        time.sleep(0.2)
+s.settimeout(1)
+seen = ""
+
+def wait(*words, timeout=120, password=None):
+    """Read the screen until one of the words shows up. Answers doas/passwd questions on the way."""
+    global seen
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            data = s.recv(4096).decode(errors="replace")
+        except socket.timeout:
+            continue
+        log.write(data); log.flush(); seen += data
+        for w in words:
+            if w in seen:
+                seen = seen[seen.index(w) + len(w):]
+                return w
+        if password and "password:" in seen.lower().split("\n")[-1]:
+            seen = ""; send(password)
+    fail(f"waited {timeout}s for {words}, never saw it")
+
+def send(line):
+    time.sleep(0.5); s.sendall((line + "\r").encode())
+
+def fail(why):
+    print("FAIL:", why); log.close(); sys.exit(1)
+
+def ok(what):
+    print("OK:", what)
+
+def login(password):
+    wait("login:", timeout=240); send("lilgolemwitch")
+    wait("assword:"); send(password)
+    if wait("$ ", "incorrect", timeout=30) != "$ ":
+        fail(f"login with password {password!r} refused")
+
+login("arise"); ok("reached the login screen and logged in")
+
+send("doas echo DOAS-WORKS"); wait("DOAS-WORKS", password="arise"); wait("$ ")
+ok("doas works (admin rights after your password)")
+
+send("grep ' /home ' /proc/mounts && echo DATA-ROOM-THERE"); wait("DATA-ROOM-THERE"); wait("$ ")
+ok("your data room was made and is in use")
+
+send("cat /etc/golem/version"); wait("$ ")
+
+send("doas udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n && curl -sI https://github.com | grep HTTP")
+wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
+ok("online (curl reached GitHub)")
+
+if FIRST:
+    ok("no tested version on GitHub yet, so the update part is skipped this time")
+    sys.exit(0)
+
+send("doas passwd lilgolemwitch")
+wait("ew password:", password="arise"); send("golemtest")
+wait("etype"); send("golemtest"); wait("$ ")
+ok("password changed to a test one (to check update keeps it)")
+
+send("doas update again")
+wait("Type y", timeout=120, password="golemtest"); send("y")
+if wait("Done.", "Update stopped", timeout=900) != "Done.":
+    fail("update stopped (see tests-typed.txt)")
+wait("$ "); ok("update wrote the newest tested version into room B")
+
+send("doas reboot"); wait("ssword:", timeout=30); send("golemtest")
+login("golemtest"); ok("restarted and logged in with the KEPT password")
+
+send("grep -o 'golem-[ab]' /proc/cmdline"); r = wait("golem-b", "golem-a", timeout=30)
+if r != "golem-b":
+    fail("it started room A again, not the updated room B")
+ok("it started from room B, the updated room")
+print("PASS: everything works")

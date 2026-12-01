@@ -1,5 +1,7 @@
-# The virtual laptop test: starts the newest pendrive file on a pretend computer
-# and checks it reaches the login screen. Runs only when you press "Run workflow".
+# The virtual laptop test: starts the newest pendrive file on a pretend computer and uses it
+# like a person would (login, doas, data room, internet, update, restart).
+# If everything passes, that version is published as "tested", so "doas update" can offer it.
+# Runs only when you press "Run workflow".
 name: Test GOLEM2.0 on a virtual laptop
 
 on:
@@ -7,90 +9,73 @@ on:
 
 permissions:
   actions: read      # to fetch the newest pendrive file from "Cook GOLEM2.0"
-  contents: read
+  contents: write    # to publish it as a tested version if it passes
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
-      - name: Find the newest successful cook
-        id: cook
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          id=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
-          echo "Testing the pendrive file from cook run $id"
-          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Get the test files from the repo (with history, for the change notes)
+        uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
 
-      - name: Download that pendrive file
+      - name: Find the newest successful cook, and whether a tested version exists yet
+        id: cook
+        run: |
+          run=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0]')
+          echo "id=$(echo "$run" | jq -r .id)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(echo "$run" | jq -r .head_sha)" >> "$GITHUB_OUTPUT"
+          if gh release view --json tagName >/dev/null 2>&1; then echo "first=0"; else echo "first=1"; fi >> "$GITHUB_OUTPUT"
+
+      - name: Download that cook's files
         uses: actions/download-artifact@v4
         with:
           name: golem2-pendrive
+          path: out
           run-id: ${{ steps.cook.outputs.id }}
           github-token: ${{ github.token }}
 
-      - name: Get the virtual laptop (QEMU), its UEFI firmware, and a text reader
+      - name: Get the virtual laptop (QEMU) and its UEFI firmware
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq qemu-system-x86 ovmf socat tesseract-ocr
-          unxz golem2.img.xz
+          sudo apt-get install -yq qemu-system-x86 ovmf socat
+          xz -dk out/golem2.img.xz
+          truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
 
-      - name: Start GOLEM2.0 like a pendrive on a laptop, take pictures of the screen
+      - name: Start GOLEM2.0 and use it like a person
+        env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
         run: |
-          ACCEL=tcg; [ -w /dev/kvm ] && ACCEL=kvm || { sudo chmod 666 /dev/kvm 2>/dev/null && ACCEL=kvm; }
-          echo "Speed mode: $ACCEL"
+          sudo chmod 666 /dev/kvm || true
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
-          qemu-system-x86_64 -machine q35,accel=$ACCEL -m 2048 -smp 2 \
+          qemu-system-x86_64 -machine q35,accel=kvm -m 2048 -smp 2 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=vars.fd \
-            -device qemu-xhci -drive if=none,id=pen,format=raw,file=golem2.img -device usb-storage,drive=pen \
-            -vga std -display none -serial file:kernel-messages.txt \
+            -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen \
+            -nic user,model=virtio-net-pci \
+            -vga std -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &
-          mkdir -p screens
-          mon() { echo "$1" | socat - UNIX-CONNECT:mon.sock >/dev/null; }
-          # type: presses the keys for a line of text, then Enter (like a person typing)
-          type() {
-            printf '%s' "$1" | fold -w1 | while IFS= read -r c; do
-              case "$c" in
-                [a-z0-9]) k=$c ;; " ") k=spc ;; "/") k=slash ;; ".") k=dot ;; "-") k=minus ;;
-                "|") k=shift-backslash ;; "_") k=shift-minus ;; "*") k=shift-8 ;; *) k=spc ;;
-              esac
-              mon "sendkey $k"; sleep 0.3
-            done
-            mon "sendkey ret"; sleep 1
-          }
-          for t in 20 40 60 90; do
-            sleep 20; [ $t = 90 ] && sleep 10
-            mon "screendump screens/screen-${t}s.png -f png"
-            echo "Picture taken at ${t}s"
-          done
-          # Log in by typing, like you would on the laptop, then look around.
-          type lilgolemwitch; sleep 3; type arise; sleep 4
-          mon "screendump screens/after-login.png -f png"
-          type "ls -l /usr/bin/udevd /usr/bin/udevadm"
-          type "cat /proc/modules | cut -d -f1 | wc -l"
-          type "ls /dev/input"
-          sleep 2; mon "screendump screens/after-commands.png -f png"
-          echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
+          sleep 2
+          python3 tests/drive.py
+          echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
 
-      - name: Check the last picture shows the login screen
-        run: |
-          tesseract screens/screen-90s.png screen-text >/dev/null 2>&1
-          echo "== What the screen says:"; cat screen-text.txt
-          echo "== Last kernel messages:"; tail -n 40 kernel-messages.txt
-          for p in after-login after-commands; do
-            tesseract screens/$p.png $p >/dev/null 2>&1; echo "== Screen $p:"; cat $p.txt
-          done
-          if grep -qi "login" screen-text.txt; then echo "PASS: GOLEM2.0 reached the login screen."
-          else echo "FAIL: no login screen."; exit 1; fi
-
-      - name: Keep the pictures and messages
+      - name: Keep what the virtual laptop showed
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: virtual-laptop-test
           path: |
-            screens/
-            kernel-messages.txt
-            screen-text.txt
-            after-login.txt
-            after-commands.txt
+            tests-typed.txt
+            screen-end.png
+
+      - name: Passed, so publish this version as tested (what "doas update" offers)
+        run: |
+          v=$(cat out/version.txt)
+          prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          { echo "Version $v"; echo
+            if [ -n "$prev" ]; then git log --pretty='- %s' "$prev..${{ steps.cook.outputs.sha }}"
+            else git log --pretty='- %s' "${{ steps.cook.outputs.sha }}"; fi; } > out/changes.txt
+          cat out/changes.txt
+          gh release create "$v" --target "${{ steps.cook.outputs.sha }}" --title "GOLEM2.0 $v (tested)" \
+            --notes-file out/changes.txt \
+            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt
