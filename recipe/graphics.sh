@@ -26,7 +26,7 @@ meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
     -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=auto -Dintel-rt=disabled -Dmicrosoft-clc=disabled \
     -Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
     -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=disabled >/tmp/mesa-setup.log 2>&1 \
-    || { tail -n 40 /tmp/mesa-setup.log; grep -n "with_clc\|libclc\|with_intel_clc" meson.build | head -20; sed -n 835,856p meson.build; exit 1; }
+    || { tail -n 40 /tmp/mesa-setup.log; grep -n "with_clc\|libclc\|with_intel_clc" meson.build | head -20; sed -n 285,305p meson.build; exit 1; }
 ninja -C build -j"$J" >/tmp/mesa-build.log 2>&1 || { tail -n 60 /tmp/mesa-build.log; exit 1; }
 DESTDIR="$ROOT" ninja -C build install >/dev/null
 ninja -C build install >/dev/null          # also into the kitchen, so SDL can be built against it
