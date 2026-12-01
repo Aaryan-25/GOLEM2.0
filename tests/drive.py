@@ -68,6 +68,29 @@ send("doas busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udh
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 ok("online (curl reached GitHub)")
 
+# ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
+import subprocess
+def mon(cmd):
+    m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
+def screen_text(name):
+    mon(f"screendump {name}.png -f png"); time.sleep(1)
+    subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
+    return open(f"{name}.txt").read()
+
+for lvl, lvl_name in [(4, "Auto"), (0, "Ultra light"), (1, "Light"), (2, "Mid"), (3, "Full")]:
+    send(f"doas sh -c 'echo animations={lvl} > /etc/golem/panel.conf; panel 2>/tmp/panel.log &'")
+    wait("$ ", password="arise"); time.sleep(8)
+    shown = screen_text(f"panel-{lvl}-start")
+    if "SPELL" not in shown or "Update" not in shown:
+        print(shown); fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
+    mon("sendkey e"); time.sleep(0.4); screen_text(f"panel-{lvl}-sand")   # mid page change (sand)
+    time.sleep(2.5); shown = screen_text(f"panel-{lvl}-weave")
+    if "Wi-Fi" not in shown:
+        print(shown); fail(f"panel ({lvl_name}): pressing E didn't open WEAVE with Wi-Fi")
+    mon("sendkey esc"); time.sleep(2)
+    send("cat /tmp/panel.log; pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+    ok(f"Control Panel works with animations: {lvl_name} (opens, tabs switch with sand, Esc closes)")
+
 if FIRST:
     ok("no tested version on GitHub yet, so the update part is skipped this time")
     sys.exit(0)

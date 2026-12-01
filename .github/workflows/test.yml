@@ -39,7 +39,7 @@ jobs:
       - name: Get the virtual laptop (QEMU) and its UEFI firmware
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools
+          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr
           xz -dk out/golem2.img.xz
           truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
           # Like you would in Windows: drop a (pretend) token file into the letterbox.
@@ -81,6 +81,7 @@ jobs:
           path: |
             tests-typed.txt
             screen-end.png
+            panel-*.png
 
       - name: Passed, so publish this version as tested (what "doas update" offers)
         run: |
