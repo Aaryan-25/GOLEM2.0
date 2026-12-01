@@ -14,7 +14,7 @@ xbps-install -y meson ninja pkg-config python3-Mako python3-yaml python3-packagi
 echo "-- Mesa: only the drivers in graphics-drivers.txt"
 MESA=mesa-23.3.6   # the last version whose Intel driver builds without the big LLVM helper
 curl -sSfL -o /tmp/$MESA.tar.xz https://archive.mesa3d.org/$MESA.tar.xz
-echo "Mesa source fingerprint: $(sha256sum /tmp/$MESA.tar.xz | cut -d' ' -f1)"
+echo "cd3d6c60121dea73abbae99d399dc2facaecde1a8c6bd647e6d85410ff4b577b  /tmp/$MESA.tar.xz" | sha256sum -c -   # stop if the source was changed
 tar -xJf /tmp/$MESA.tar.xz -C /tmp
 DRIVERS=$(sed 's/#.*//' graphics-drivers.txt | tr -s ' \n' ',' | sed 's/^,//; s/,$//')
 echo "Mesa drivers: $DRIVERS"
@@ -37,7 +37,7 @@ rm -rf /tmp/SDL; git clone -q --depth 1 --branch release-3.2.10 https://github.c
 echo "SDL source: $(git -C /tmp/SDL rev-parse HEAD)"
 cmake -S /tmp/SDL -B /tmp/SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/usr/local -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_STATIC=OFF \
-    -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_KMSDRM=ON -DSDL_OPENGLES=ON -DSDL_OPENGL=OFF -DSDL_VULKAN=OFF \
+    -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_KMSDRM=ON -DSDL_OPENGLES=ON -DSDL_OPENGL=OFF -DSDL_VULKAN=OFF \
     -DSDL_GPU=OFF -DSDL_CAMERA=OFF -DSDL_AUDIO=OFF -DSDL_PIPEWIRE=OFF -DSDL_PULSEAUDIO=OFF -DSDL_JACK=OFF \
     -DSDL_SNDIO=OFF -DSDL_ALSA=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF -DSDL_HIDAPI=OFF -DSDL_LIBUDEV=ON \
     >/tmp/sdl.log 2>&1 || { tail -n 40 /tmp/sdl.log; exit 1; }
