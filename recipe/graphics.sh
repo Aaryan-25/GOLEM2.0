@@ -23,7 +23,7 @@ meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
     -Dplatforms= -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled \
     -Dgallium-drivers="$DRIVERS" -Dvulkan-drivers= -Dllvm=disabled -Dshared-llvm=disabled \
     -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled \
-    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=disabled \
+    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=auto \
     -Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
     -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=disabled >/tmp/mesa-setup.log 2>&1 \
     || { tail -n 40 /tmp/mesa-setup.log; exit 1; }
