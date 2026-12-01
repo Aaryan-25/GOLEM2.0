@@ -134,7 +134,12 @@ echo "-- passwd:"; tail -n 3 "$ROOT/etc/passwd" | cat -A
 echo "-- group:";  tail -n 3 "$ROOT/etc/group" | cat -A
 echo "-- shadow (names only):"; cut -d: -f1 "$ROOT/etc/shadow" | tr '\n' ' '; echo
 ls -l "$ROOT/etc/passwd" "$ROOT/etc/shadow" "$ROOT/usr/bin/udevd" "$ROOT/usr/bin/udevadm" 2>&1
-grep -E "USE_BB_PWD_GRP|USE_BB_SHADOW|USE_BB_CRYPT|FEATURE_SHADOWPASSWDS" /tmp/busybox-1.37.0/.config
+echo "-- Try logging in inside the kitchen (no password needed here):"
+printf 'echo LOGIN-WORKS-AS:; cat /proc/self/status | grep Uid; exit\n' | \
+    script -qec "chroot $ROOT /usr/local/bin/login -f lilgolemwitch" /dev/null 2>&1 | tail -n 5 || true
+echo "-- Check the password 'arise' against the stored one:"
+SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
+[ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
 
 echo "== Step 6: make the start room (64 MB): the boot menu"
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
