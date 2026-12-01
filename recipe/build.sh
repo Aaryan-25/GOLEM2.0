@@ -129,6 +129,13 @@ mkdir -p "$ROOT/home/lilgolemwitch"
 chown 1000:1000 "$ROOT/home/lilgolemwitch"
 umount "$ROOT/proc" "$ROOT/sys" "$ROOT/dev"   # cooking inside the room is finished
 
+echo "== Check: users and the hardware-waker are in place"
+echo "-- passwd:"; tail -n 3 "$ROOT/etc/passwd" | cat -A
+echo "-- group:";  tail -n 3 "$ROOT/etc/group" | cat -A
+echo "-- shadow (names only):"; cut -d: -f1 "$ROOT/etc/shadow" | tr '\n' ' '; echo
+ls -l "$ROOT/etc/passwd" "$ROOT/etc/shadow" "$ROOT/usr/bin/udevd" "$ROOT/usr/bin/udevadm" 2>&1
+ls "$ROOT/usr/lib/modules/"*/kernel/drivers/hid | tr '\n' ' '; echo
+
 echo "== Step 6: make the start room (64 MB): the boot menu"
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
 mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 65536
