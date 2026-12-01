@@ -45,3 +45,9 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Testing on my laptops** can be done both ways: starting from the pendrive (boot menu: real hardware) and the Golem Key app in Windows (quick, pretend hardware).
 - **Drivers page** in the Control Panel (PLAN item 2): shows which parts have drivers and which are missing, and gets missing ones from Void's parts shop after I say yes (added to the strict list), so it works even without GitHub. Step 1.1 stays. Friends' laptops: the app part needs no drivers of its own; the bootable part does.
 - **The Council writes its own pages straight into main** (PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, CHAT-PROMPTS.md), after showing me the change; no pull request. Everything else still goes through the Keeper.
+
+## 1 Dec 2026 (night, with the Builder): part list sent at start (PLAN 1.1)
+- **How often**: the first time on each laptop, and again only if its parts change (e.g. a USB Wi-Fi stick plugged in). It tries once per start, the first time GOLEM2.0 goes online.
+- **Where**: one file per laptop in golem-reports, `parts/LAPTOP.txt` (e.g. `parts/Dell-Inc-Latitude-3180.txt`), updated in place (GitHub keeps the old versions).
+- **Privacy**: the part list includes **everything**: serial numbers (laptop, board, case, disks, USB) and network addresses (MAC). golem-reports is private.
+- **Built inside existing pieces**: a `parts` mode in the report tool, plus 2 lines in the network script; no new file on the system.

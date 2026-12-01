@@ -11,7 +11,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | .gitignore | Files the computer makes by itself, kept out of the repo |
 | **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen; uploads the pendrive file, the system room and the parts list |
 | **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox; uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
-| tests/drive.py | The pretend person: types on the text port and checks every answer |
+| tests/drive.py | The pretend person: types on the text port and checks every answer (also that going online makes the part list, with serials and MAC addresses, and notes it in the diary) |
 
 ## 2. The recipe (recipe/)
 | File | What it does |
@@ -31,10 +31,10 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
 | files/doas.conf | Who may use doas: only me, after my password |
-| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) |
+| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone); the first time online after each start, it sends the part list (`report parts`) in the background |
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
 | tools/wifi, tools/phone | Getting online |
-| tools/report, tools/task | Talking to Claude through golem-reports |
+| tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
 | tools/update | Updates into the other room |
 
 ## 3. The pendrive
@@ -60,5 +60,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/golem/github-token, wifi.conf, panel.conf | Your token, Wi-Fi network and panel choices (admin-only; kept by updates) |
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
 | /home/.update/history.txt | Every update: from which version and room to which |
+| /home/.parts-sent/LAPTOP | The fingerprint of the part list last sent for each laptop (so it's sent again only if parts change) |
+| /run/parts-result, /tmp/parts.txt | This start's part list and what happened to it (gone at power-off) |
 
 Everything else on the system comes from Void's parts (see /etc/golem/parts-received.txt). **To do (Keeper):** list and explain the Void files that change behaviour: hardware-waker rules, login scripts, PAM settings.

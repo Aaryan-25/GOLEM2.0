@@ -68,6 +68,24 @@ send("doas busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udh
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 ok("online (curl reached GitHub)")
 
+# ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
+# The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
+send("i=0; while [ $i -lt 30 ] && [ ! -s /run/parts-result ]; do sleep 1; i=$((i+1)); done; cat /run/parts-result")
+if wait("part list", timeout=60) != "part list":
+    fail("going online didn't try to send the part list")
+wait("$ ")
+send("doas sh -c \"grep -q '== Laptop:' /tmp/parts.txt && grep -q '== Inside parts (PCI)' /tmp/parts.txt && grep -q ' 0x1af4:' /tmp/parts.txt && echo PARTS-\\$((40+2))\"")
+wait("PARTS-42", timeout=30, password="arise"); wait("$ ")
+send("cat /tmp/parts.txt >/dev/null 2>&1 || echo LOCKED-$((40+2))")
+wait("LOCKED-42", timeout=30); wait("$ ")
+ok("the part list was made (laptop, PCI parts with IDs and drivers), readable by admin only")
+send("doas sh -c \"grep -q '== Serial numbers:' /tmp/parts.txt && grep -qiE 'address=([0-9a-f]{2}:){5}[0-9a-f]{2}' /tmp/parts.txt && echo SERIALS-\\$((40+2))\"")
+wait("SERIALS-42", timeout=30, password="arise"); wait("$ ")
+ok("the part list includes serial numbers and the network address (MAC), as chosen")
+send("doas sh -c 'mount -t vfat /dev/disk/by-partlabel/golem-box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
+wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
+ok("the boot diary in the letterbox notes what happened to the part list")
+
 # ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
 import subprocess
 def mon(cmd):

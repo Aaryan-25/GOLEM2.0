@@ -13,7 +13,7 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 
 ## Builder: the order (one at a time; the Council and I can change it)
 1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
-   1. ⏳ **Part list sent at start**: when GOLEM2.0 starts from the pendrive (boot menu) and goes online (`doas wifi` or the phone key), it sends that laptop's exact part list to golem-reports by itself, and writes "part list sent" in the boot diary. Needs the token. Replaces "send the Asus boot diary".
+   1. 🔨 **Part list sent at start**: when GOLEM2.0 starts from the pendrive (boot menu) and goes online (`doas wifi` or the phone key), it sends that laptop's exact part list to golem-reports by itself, and writes "part list sent" in the boot diary. Needs the token. Replaces "send the Asus boot diary".
    2. 💤 **Golem Key app**: runs GOLEM2.0 inside Windows (a virtual machine), fetches tested versions, sends reports. Uses pretend hardware, so real drivers are still tested by starting from the pendrive.
    3. 💤 **One recipe, three flavours**: build.sh cooks "dell", "asus" or "key", each with its own short lists, made from the real part lists.
    4. 💤 **golem-dell and golem-asus** (Asus: Intel + NVIDIA from Void's non-free shop, its keyboard and Wi-Fi).

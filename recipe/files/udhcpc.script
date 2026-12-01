@@ -11,5 +11,8 @@ case "$1" in
         $bb ip addr add "$ip/$mask" dev "$interface"
         [ -n "$router" ] && $bb ip route replace default via "${router%% *}" dev "$interface"
         : > /etc/resolv.conf                       # the internet's "phone book"
-        for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done ;;
+        for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done
+        # The first time online after each start: send this laptop's part list (only if it
+        # changed since last time), in the background so getting online isn't slowed down.
+        [ -e /run/parts-tried ] || { : > /run/parts-tried; /usr/local/bin/report parts auto >/dev/null 2>&1 & } ;;
 esac
