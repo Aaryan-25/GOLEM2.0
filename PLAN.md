@@ -39,6 +39,7 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **1 Dec 2026: checked the Council's pull request #2** (part list sent at start, instead of a Windows hardware reporter). Only PLAN.md and DECISIONS.md change, so nothing to cook or test; no clash. Merged into main; nothing published. Note for the Builder: the virtual laptop test will need a check for step 1.1 (pretend token, so it must not really send); I'll add it when that step arrives.
 - **1 Dec 2026: checked the Council's pull request #1** (Golem Key first, item 1 in six steps). Only PLAN.md and DECISIONS.md change, no system files, so nothing to cook or test. It merged cleanly with my ICU work (no clash). Merged into main; nothing published.
 - **1 Dec 2026: language data (ICU) removed.**
   - Who pulled it in: the kernel part → linux-base → dracut (the starter-pack maker) → util-linux → liblastlog2 → sqlite → ICU. util-linux must stay (the start script uses its `sfdisk` and `partx` to make your data room). No program of ours uses sqlite; only liblastlog2 (a login-history helper we don't use) does. The cook now prints this chain into parts-received.txt every time.
