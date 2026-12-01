@@ -100,6 +100,19 @@ grep -rl "libsqlite3.so" "$ROOT"/usr/bin "$ROOT"/usr/lib/security 2>/dev/null | 
 rm -rf "${ROOT:?}"/usr/share/man "${ROOT:?}"/usr/share/doc "${ROOT:?}"/usr/share/info \
        "${ROOT:?}"/usr/share/locale "${ROOT:?}"/usr/include
 xbps-reconfigure -r "$ROOT" -fa          # finish setting up every part (remakes the starter pack, now smaller)
+# The starter pack is made now, so its maker (dracut) is no longer needed on GOLEM2.0: take it off,
+# with the helpers only it uses. (The kernel part lists dracut as needed; -F tells the shop to allow it.)
+# A helper is taken off only if nothing else on the system needs it; otherwise it stays and we say why.
+BEFORE=$(du -xsm "$ROOT" | cut -f1)
+OFF=""
+for p in dracut cpio kpartx device-mapper libaio; do
+    others=$(for r in $(xbps-query -r "$ROOT" -X "$p" 2>/dev/null); do xbps-uhelper getpkgname "$r"; done \
+             | grep -vxE 'dracut|cpio|kpartx|device-mapper|libaio|linux-base' | tr '\n' ' ')
+    if [ -z "$others" ]; then OFF="$OFF $p"; else echo "Keeping $p: also needed by $others"; fi
+done
+xbps-remove -r "$ROOT" -Fy $OFF >/dev/null
+rm -rf "${ROOT:?}"/etc/dracut.conf.d "${ROOT:?}"/usr/lib/dracut
+echo "Starter-pack maker taken off:$OFF ($BEFORE -> $(du -xsm "$ROOT" | cut -f1) MB)" | tee -a "$OUT/parts-received.txt"
 echo "Size after making it light: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
 du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"

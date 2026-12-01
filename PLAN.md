@@ -14,7 +14,11 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 ## Builder: the order (one at a time; the Council and I can change it)
 1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
    1. ✅ **Part list sent at start** (done 1 Dec: PR #3 passed every Keeper test and is in main): when GOLEM2.0 starts from the pendrive (boot menu) and goes online (`doas wifi` or the phone key), it sends that laptop's exact part list to golem-reports by itself, and writes "part list sent" in the boot diary. Needs the token. Replaces "send the Asus boot diary".
-   2. 🔨 **Golem Key app** (🔨 now: engine, place and admin chosen (QEMU, on the pendrive, never admin); planning the small steps with Aaryan): runs GOLEM2.0 inside Windows (a virtual machine), fetches tested versions, sends reports. Uses pretend hardware, so real drivers are still tested by starting from the pendrive.
+   2. 🔨 **Golem Key app** (🔨 now: step (a) of 4, GOLEMBOX → 32 GB, written and pushed, not cooked; paused on the two ❓ below, because both change how step (a) is built): runs GOLEM2.0 inside Windows (a virtual machine), fetches tested versions, sends reports. Uses pretend hardware, so real drivers are still tested by starting from the pendrive.
+      Choices settled with the Council (2 Dec): engine **QEMU, built by us from source** (only the engine we need, fingerprinted); **GOLEMBOX grows to 32 GB** (the app's home: QEMU, saves, the app's files; the rest of the 64 GB pendrive stays the data room); **saves like in a game** (in the app only for now): I save with a name, load and delete myself; a save holds everything, my files included; plus **one automatic save before each update** (each new one replaces the last).
+      ❓ for the Council: **saves bigger than 4 GB**. GOLEMBOX is FAT32 (so Windows can open it), and FAT32 can't hold one file over 4 GB. A save "holds everything, my files included", so it can grow past that. Options: (1) make GOLEMBOX **exFAT** instead (no 4 GB limit; Windows opens it too; GOLEM2.0 needs the kernel's exFAT driver kept); (2) keep FAT32 and **split big saves into 4 GB pieces**.
+      ❓ for the Council: **flashing time**. If the 32 GB GOLEMBOX is inside the pendrive file, flashing writes about 34 GB (roughly 30 minutes or more, every flash), even though the download stays small. Options: (1) **keep it in the pendrive file** (simple, slow flashing); (2) the pendrive file keeps a small GOLEMBOX, and **the first start makes the big 32 GB room itself**, like the data room (flashing stays about 2 GB and quick).
+      My plan for 1.2 (4 small steps, one pull request each): (a) grow GOLEMBOX; (b) build QEMU for Windows from source in the cook and put it in GOLEMBOX; (c) the app: double-click GOLEM-KEY.cmd: gets the newest tested version (fingerprint checked), its own data, saves, starts GOLEM2.0 in a window; (d) a test on GitHub's Windows computer.
    3. 💤 **One recipe, three flavours**: build.sh cooks "dell", "asus" or "key", each with its own short lists, made from the real part lists.
    4. 💤 **golem-dell and golem-asus** (Asus: Intel + NVIDIA from Void's non-free shop, its keyboard and Wi-Fi).
    5. 💤 **Install onto a PC** (SPELL → Install, SPELL being the Control Panel's first tab, as in old Golem): tried **only on the virtual laptop** for now.
@@ -31,7 +35,7 @@ One job per session, then report here and stop until Aaryan says "next". Bundle 
 
 Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about 200 MB without losing anything I use):
 - ✅ Remove the language data (ICU, 32 MB) and find which part pulls it in (1 Dec, see report below)
-- ⏳ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking)
+- ✅ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking) (1 Dec, see report below)
 - ⏳ Remove sound settings (ALSA, 9 MB) while sound is off; orphaned parts-shop records (7 MB); most text converters (gconv, 9 MB); trim the hardware name list (hwdb, 18 MB); curl's extras
 - ⏳ Trim kernel drivers no laptop of mine uses (about 40 of 94 MB)
 - ⏳ Pin SDL, stb and the Caladea font by fingerprint
@@ -39,6 +43,11 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **1 Dec 2026: starter-pack maker (dracut) taken off the finished system.**
+  - What changed: the starter pack is made while cooking; right after that, the recipe takes off dracut and four helpers only it uses (cpio, kpartx, device-mapper, libaio), plus its settings and modules folder. A helper stays if anything else needs it, and the cook log says so (none did this time).
+  - What stays, on purpose: util-linux (your data room is made with its `sfdisk`/`partx`), so the ICU libraries it pulls in stay too (their 32 MB data is already gone). bash, coreutils, grep, sed and find also stay: dracut used them, but they are everyday commands you might type, so taking them off would need your yes.
+  - Numbers: after "make it light" 292 → 287 MB; system room **322 → 317 MB** (−5 MB; dracut itself is small); download 181 → 180 MB. Since this morning: 353 → 317 MB.
+  - Tests: cook passed; virtual laptop test passed everything, plus a new check that dracut is gone and the starter pack is still there. Merged into main; nothing published (v32 still offered).
 - **1 Dec 2026: checked the Builder's pull request #3** (step 1.1, part list sent at start). Read the code: the list is admin-only, it is sent in the background, an unchanged list isn't sent again, and the result goes into the boot diary. Cooked the builder branch and ran the virtual laptop test: **everything passed**, including the 3 new checks (list made with laptop and PCI parts, admin-only; serials and MAC included; diary notes it). The test token is fake, so on the virtual laptop the list is made but GitHub refuses it, as expected. No clash with main. Merged into main; nothing published (v32 still offered).
   - Size: unchanged (a few lines in two existing scripts; no new file, no new download).
   - Note for my list: the part names come from the hardware name list (hwdb), so when I trim hwdb I must keep PCI/USB names.
