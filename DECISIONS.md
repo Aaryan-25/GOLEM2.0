@@ -54,3 +54,6 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Built inside existing pieces**: a `parts` mode in the report tool, plus 2 lines in the network script; no new file on the system.
 - **Bugs found in testing**: the Keeper fixes small ones itself (re-tests, notes the fix on the pull request); big ones go back to the Builder through a comment on the pull request and a line in PLAN.md.
 - **C where speed matters, scripts for small tools**: C for anything that runs all the time, draws on screen or handles lots of data; short tools stay small shell scripts. The Keeper rewrites a script in C only if its numbers show it's slow.
+
+## 2 Dec 2026
+- **Choices first, then building**: before each new Builder step, the Council and I settle its choices (written into PLAN.md and DECISIONS.md). The Builder then only builds, and asks me only about surprises.
