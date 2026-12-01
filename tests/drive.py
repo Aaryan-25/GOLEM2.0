@@ -59,6 +59,9 @@ send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))"); wait("DATA-42"); 
 ok("your data room was made and is in use")
 
 send("cat /etc/golem/version"); wait("$ ")
+send("[ ! -e /usr/bin/dracut ] && [ ! -d /usr/lib/dracut ] && [ -e /boot/initramfs.img ] && echo NODRACUT-$((40+2))")
+wait("NODRACUT-42", timeout=30); wait("$ ")
+ok("the starter-pack maker (dracut) is off the system; the starter pack itself is there")
 
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
