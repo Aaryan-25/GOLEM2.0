@@ -36,3 +36,9 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Guided and free chats**: guided chats follow this chat's rules (loop, easy language, options at every step); free chats work on their own, asking only before removing something I use, touching my laptops' disks or files, or publishing a version, and report in plain words in PLAN.md. (Now: Council and Builder are guided, the Keeper is free.)
 - **Three chats instead of ten** (to keep it manageable and save tokens): Council (guided: plan and decide), Builder (guided: builds one thing at a time, in PLAN.md's order), Keeper (free: smaller, faster, nothing hidden, tests everything and merges what passes). Lantern, Mask, Echo, Terminal and the rest stay as plans the Builder makes one after another. This replaces the earlier ten-chat setup.
 - **Keeper saves tokens**: one job per session, then it reports and stops until I say "next"; tests are bundled (one cook and test for several small changes).
+
+## 1 Dec 2026 (evening, with the Council)
+- **Golem Key goes first** in the three versions. Order: hardware reporter → Golem Key app → one recipe, three flavours → golem-dell and golem-asus → install onto a PC → Golem Key's bootable part.
+- **Hardware reporter**: a small Windows helper sends each laptop's exact part list to golem-reports. It replaces sending the Asus boot diary.
+- **Installing onto a PC is tried only on the virtual laptop for now.** I'll replace Windows on my laptops once I'm satisfied with GOLEM2.0; until then "not erasing my laptops yet" (30 Nov) stands.
+- **Testing on my laptops** can be done both ways: starting from the pendrive (boot menu: real hardware) and the Golem Key app in Windows (quick, pretend hardware).
