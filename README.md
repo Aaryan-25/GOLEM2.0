@@ -1,16 +1,16 @@
 # GOLEM2.0
-A bare-bone system for my laptops (Dell Latitude 3180, Asus TUF F15) that I can understand.
+My own bare-bone system that I can understand: small, fast, nothing hidden.
 
 ## What it is
-- Base: Void Linux (glibc version)
-- On top: only my own small files, each explained in plain words
-- The one closed box allowed: NVIDIA's driver on the Asus
+- Base: Void Linux (glibc version), used only as a parts shop with a strict list.
+- On top: only my own small files, each explained in plain words.
+- The one closed box allowed: NVIDIA's driver, on the Asus only.
 
 ## The idea
-- GOLEM2.0 lives on a pendrive (64 GB for now) and starts on any PC.
-- It's tied to my GitHub: the system and settings live there, and updates come from there with one command that shows what changed.
-- From the boot menu it can install itself onto a PC, then fetch only the drivers that PC needs.
-- The Asus is my own cloud for big data. When it's off, new data waits and moves to the Asus once it's on.
+- GOLEM2.0 runs on any device I use. I can start it from the pendrive on any computer just for a while (nothing on that computer is touched), or install it as that computer's own system. Raspberry Pi gets its own flavour later.
+- Three flavours: **golem-dell** and **golem-asus** (installed on my laptops), and **Golem Key** (a pendrive for friends' laptops: mainly an app that runs inside their Windows, plus an installable part).
+- It's tied to my GitHub: updates come from there (`doas update`, only tested versions), and Claude reaches my laptops only through GitHub (reports and tasks), never directly.
+- The Asus is my own cloud for big data. When it's off, new data waits on the pendrive and moves to the Asus once it's on.
 - The pendrive stays minimal; heavy stuff lives on other hardware.
 - Won't start on Apple-chip Macs.
 
@@ -20,5 +20,27 @@ A bare-bone system for my laptops (Dell Latitude 3180, Asus TUF F15) that I can 
 3. Every step comes with options; I choose.
 4. Nothing is added unless I asked for it.
 
+## Where to look
+| File | What it holds |
+|---|---|
+| [PLAN.md](PLAN.md) | What's done, what's next, and which chat owns each item |
+| [DECISIONS.md](DECISIONS.md) | Everything I decided, with dates (never re-argued) |
+| [IDEAS.md](IDEAS.md) | Ideas waiting; nothing here is built unless I move it into PLAN.md |
+| [CHATS.md](CHATS.md) | The chats working on GOLEM2.0, each one's job, branch and rules |
+| [MAP.md](MAP.md) | Every file: where it is, what it does, why it's there |
+
+## Using it
+| Type | Does |
+|---|---|
+| `doas panel` | the Control Panel (Q/E tabs, arrows, Enter, Esc) |
+| `doas wifi list` / `doas wifi "Name" "Password"` / `doas wifi off` | Wi-Fi |
+| `doas phone` | online through the phone's USB cable (USB tethering) |
+| `doas update` | newest tested version (into the other room; asks first) |
+| `doas report` / `doas task` | send a report to Claude / run Claude's task (shown first, then y) |
+| `doas passwd lilgolemwitch` | change my password (the first one is `arise`) |
+| `doas reboot` / `doas poweroff` | restart / switch off |
+
+To give GOLEM2.0 my GitHub token: save it as `github-token.txt` in the **GOLEMBOX** drive (from Windows). It's moved somewhere safe on the next start.
+
 ## Now
-Step 1: the lightest GOLEM2.0 pendrive: starts on the Dell, logs in, gets online, and talks to Claude.
+See PLAN.md.

@@ -1,0 +1,35 @@
+# Decisions
+
+Everything I decided, with the date. Chats never re-argue these; if one seems wrong, they ask me.
+
+## 29 Nov 2026: the start
+- Restart Golem as **GOLEM2.0**: a bare-bone system I can understand, in this repo. Old Golem (Aaryan-25/golem) stays only for reference.
+- **Linux kernel as the sealed box, everything above it mine** (the "option 2" way).
+- **Void Linux, glibc version** (not NixOS): readable, and NVIDIA's closed driver + CUDA work on it.
+- Void is only a **parts shop with a strict list**: only what's on the list is ever installed; updates only when I say yes.
+- Rules of this project: keep me in the loop for everything, easy language, options at every step.
+
+## 30 Nov 2026: shape of the system
+- GOLEM2.0 **lives on a pendrive**, is tied to my GitHub, works on any PC, and can install itself onto a PC and fetch that PC's drivers.
+- **The Asus is my own cloud** for big data; GitHub only for the system and settings (not big or private files). When the Asus is off, new data waits in a **small space on the pendrive**. The pendrive stays minimal.
+- Built by **a recipe file**; GitHub cooks it only when the **Run button** is pressed (never by itself). Claude may press it.
+- **As light as possible**: firmware only for the Dell + Intel and Realtek Wi-Fi (newest version only) + the **phone key** (USB tethering). Unused kernel drivers removed; they come back by deleting a line.
+- **Wi-Fi and phone tools**: `doas wifi`, `doas phone`. Wi-Fi is **off at every start** until I turn it on. Wi-Fi passwords stored scrambled, admin-only.
+- **Admin rights through `doas`** (my password, only me). The root account stays locked.
+- **No Xorg, ever.** Text first; pictures (the Control Panel) as their own step.
+- **Send to Claude from the start**: `doas report`; `doas task` runs Claude's test from the chat (always shown first, runs only after I type y, result sent back).
+- Not erasing my laptops yet; everything is on the pendrive.
+
+## 1 Dec 2026
+- **Our own toolbox** (BusyBox built from source, only the tools on `toolbox.txt`), not Void's cut-down one.
+- **`doas update`**: two system rooms (A and B); the update goes into the room not in use, keeps my password, Wi-Fi and token, and the boot menu can always go back. **Only versions that passed the virtual laptop test** are offered. **Data room** made automatically on the first start from the pendrive's free space.
+- **Letterbox (GOLEMBOX)**: a small room Windows can open. The boot diary goes there; a `github-token.txt` I drop in is moved somewhere safe and deleted.
+- **Control Panel**: **C + SDL + our own Mesa** (built from a list; Intel + a fallback, no LLVM). It must be fast everywhere, with animations.
+  - Animation levels: **Ultra light** (none; works even on very weak devices like a Raspberry Pi) / **Light** / **Mid** / **Full** / **Auto** (measures the device and picks).
+  - Look: black and white, Caladea letters (carved look later), sand page changes, gentle drift, the light on my choice. No yin-yang flip.
+  - First pages: Wi-Fi, Phone key, Update, Power, Send to Claude, Animations, About; the rest show "later".
+- **Three flavours**: golem-dell (installed on the Dell), golem-asus (installed on the Asus), **Golem Key** (for friends' laptops: mainly an **application** running inside their Windows, plus a bootable part that can install onto a random PC someday).
+- **The Lantern** (own chat): everything connecting GOLEM2.0 to the outside, **including USB ports**.
+- **The Mask** (own chat): truth logs, optimising, keeping it bare, anti-virus, seeing everything inside.
+- **Size and "nothing hidden" are one job** (the Bareness chat). A **Tester** chat checks everything and is the only one that merges into main and publishes versions.
+- Drivers can't all come from GitHub. Workarounds: driver packs from Void's parts shop, universal class drivers kept always, Void's non-free shop for NVIDIA, the phone key or a USB Wi-Fi stick, or Golem Key as an app using the PC's own drivers.

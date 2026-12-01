@@ -1,0 +1,63 @@
+# MAP: where everything is
+
+Every file in this repo, and where it ends up on the running GOLEM2.0. If a file isn't here, it shouldn't exist.
+Written for whoever reads it next: me, a chat, or my own future AI.
+
+## 1. The repo
+| File | What it does |
+|---|---|
+| README.md, PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, MAP.md | The project's pages (see README) |
+| .gitignore | Files the computer makes by itself, kept out of the repo |
+| **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen; uploads the pendrive file, the system room and the parts list |
+| **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox; if everything passes, publishes it as a tested version (what `doas update` offers) |
+| tests/drive.py | The pretend person: types on the text port and checks every answer |
+
+## 2. The recipe (recipe/)
+| File | What it does |
+|---|---|
+| **build.sh** | The recipe, in steps: cooking tools → our toolbox → system room → parts → make it light → graphics and panel → our files → you → boot menu + letterbox → system room image → pendrive file |
+| **parts.txt** | The strict list of parts asked from Void's shop (their helpers are listed in parts-received.txt after each cook) |
+| toolbox.txt, toolbox-settings.txt | Our toolbox (BusyBox from source): only these tools, with these switches |
+| firmware-keep.txt | The only firmware kept (Dell graphics, Intel and Realtek Wi-Fi) |
+| drivers-remove.txt | Kernel driver folders removed (delete a line to bring one back) |
+| graphics.sh | Builds our own Mesa (graphics-drivers.txt), SDL, the font and the Control Panel |
+| graphics-drivers.txt | The only graphics drivers built: Intel (iris, crocus) + the fallback (swrast) |
+| panel/panel.c | The Control Panel (C + SDL) |
+| files/grub.cfg | The boot menu: finds the pendrive, starts room A or B (golem/room.cfg in the start room decides which) |
+| files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives) |
+| files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), Ctrl+Alt+Del, safe shutdown |
+| files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
+| files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
+| files/issue | The words above the login screen |
+| files/doas.conf | Who may use doas: only me, after my password |
+| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) |
+| files/github.conf | Which private repo reports and tasks use (golem-reports) |
+| tools/wifi, tools/phone | Getting online |
+| tools/report, tools/task | Talking to Claude through golem-reports |
+| tools/update | Updates into the other room |
+
+## 3. The pendrive
+| Room (partition) | Name | What's in it |
+|---|---|---|
+| 1 | golem-start (FAT, 64 MB) | The boot menu (EFI/BOOT/BOOTX64.EFI), and golem/room.cfg (which room starts) |
+| 2 | golem-a (1 GB) | System room A |
+| 3 | golem-b (1 GB) | System room B (empty until the first update) |
+| 4 | golem-box (FAT, 32 MB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, and your token file until it's picked up |
+| 5 | golem-data (the rest) | The data room: /home (made on the first start) |
+
+## 4. On the running system (our files only)
+| Where | What |
+|---|---|
+| /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
+| /usr/local/bin/wifi, phone, report, task, update, panel | Our tools and the Control Panel |
+| /usr/local/lib/ | Our Mesa and SDL |
+| /usr/local/share/golem/ | The Caladea font |
+| /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |
+| /etc/golem/start, serial-login, udhcpc.script, github.conf | From recipe/files/ |
+| /etc/golem/version | Which version this is |
+| /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
+| /etc/golem/github-token, wifi.conf, panel.conf | Your token, Wi-Fi network and panel choices (admin-only; kept by updates) |
+| /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
+| /home/.update/history.txt | Every update: from which version and room to which |
+
+Everything else on the system comes from Void's parts (see /etc/golem/parts-received.txt). **To do (Bareness chat):** list and explain the Void files that change behaviour: hardware-waker rules, login scripts, PAM settings.
