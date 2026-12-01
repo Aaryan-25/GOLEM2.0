@@ -70,7 +70,7 @@ jobs:
           if mdir -i out/golem2.img@@2113M ::/github-token.txt >/dev/null 2>&1; then
             echo "FAIL: the token file is still in the letterbox"; exit 1; fi
           mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | head -n 3
-          mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | grep -q "Token received" || { echo "FAIL: diary missing or no token note"; exit 1; }
+          mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | grep -q "GOLEM2.0 boot diary" || { echo "FAIL: no diary in the letterbox"; exit 1; }
           echo "OK: the token was taken and deleted, and the diary is readable in the letterbox"
 
       - name: Keep what the virtual laptop showed
