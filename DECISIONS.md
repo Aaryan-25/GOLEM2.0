@@ -29,9 +29,10 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
   - Look: black and white, Caladea letters (carved look later), sand page changes, gentle drift, the light on my choice. No yin-yang flip.
   - First pages: Wi-Fi, Phone key, Update, Power, Send to Claude, Animations, About; the rest show "later".
 - **Three flavours**: golem-dell (installed on the Dell), golem-asus (installed on the Asus), **Golem Key** (for friends' laptops: mainly an **application** running inside their Windows, plus a bootable part that can install onto a random PC someday).
-- **The Lantern** (own chat): everything connecting GOLEM2.0 to the outside, **including USB ports**.
-- **The Mask** (own chat): truth logs, optimising, keeping it bare, anti-virus, seeing everything inside.
-- **Size and "nothing hidden" are one job** (the Bareness chat). A **Tester** chat checks everything and is the only one that merges into main and publishes versions.
+- **The Lantern**: everything connecting GOLEM2.0 to the outside, **including USB ports**.
+- **The Mask**: truth logs, optimising, keeping it bare, anti-virus, seeing everything inside.
+- **Size and "nothing hidden" are one job**, and testing goes with it (now all the Keeper's job; see "Three chats" below).
 - Drivers can't all come from GitHub. Workarounds: driver packs from Void's parts shop, universal class drivers kept always, Void's non-free shop for NVIDIA, the phone key or a USB Wi-Fi stick, or Golem Key as an app using the PC's own drivers.
-- **Guided and free chats**: Council, Flavours, Control Panel, Lantern and Mask follow this chat's rules (loop, easy language, options at every step). Bareness, Speed and Tester work on their own, asking only before removing something I use, touching my laptops' disks or files, or publishing a version; they report what they did in plain words in PLAN.md.
+- **Guided and free chats**: guided chats follow this chat's rules (loop, easy language, options at every step); free chats work on their own, asking only before removing something I use, touching my laptops' disks or files, or publishing a version, and report in plain words in PLAN.md. (Now: Council and Builder are guided, the Keeper is free.)
 - **Three chats instead of ten** (to keep it manageable and save tokens): Council (guided: plan and decide), Builder (guided: builds one thing at a time, in PLAN.md's order), Keeper (free: smaller, faster, nothing hidden, tests everything and merges what passes). Lantern, Mask, Echo, Terminal and the rest stay as plans the Builder makes one after another. This replaces the earlier ten-chat setup.
+- **Keeper saves tokens**: one job per session, then it reports and stops until I say "next"; tests are bundled (one cook and test for several small changes).

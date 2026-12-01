@@ -15,6 +15,7 @@ Three chats work on GOLEM2.0. Each has one job, one branch and its own files.
   - anything that touches my laptops' disks or my files,
   - publishing a version (what `doas update` offers).
   After each piece of work it writes what it did, in plain words, under "Keeper" in PLAN.md (what changed, why, before/after numbers).
+  To save tokens it does **one job per session** (one item, or the waiting pull requests), reports it, and stops until I say "next"; it **bundles tests** (one cook and test for several small changes).
 
 ## How they work together
 You ⇄ Council (decide what's next) → Builder (builds it, asks me along the way) → Keeper (tests it, lets it into main if it passes, then makes it smaller and faster) → `doas update` on my pendrive (only after I say yes).
@@ -30,5 +31,6 @@ You ⇄ Council (decide what's next) → Builder (builds it, asks me along the w
 
 ## Keeping it manageable
 - I mostly talk to the **Council**; it tells me when the Builder needs me.
-- The **Keeper** needs almost nothing from me.
+- The **Keeper** needs almost nothing from me: I open it and say "next" when I want another job done.
+- Tokens: the Keeper and the Builder use the most (cooking and testing). The Council is light.
 - The full prompt for each chat is in CHAT-PROMPTS.md.

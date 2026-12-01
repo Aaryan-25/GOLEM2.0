@@ -21,6 +21,8 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 6. 💤 **Terminal and editor**: GADA rethought without Xorg (Notepad-style keys, file panel, the gada, CRT look).
 
 ## Keeper
+One job per session, then report here and stop until Aaryan says "next". Bundle tests.
+
 Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about 200 MB without losing anything I use):
 - ⏳ Remove the language data (ICU, 32 MB) and find which part pulls it in
 - ⏳ Take the starter-pack maker (dracut) and its helpers off the finished system (only needed while cooking)
@@ -38,6 +40,6 @@ Working:
 
 ## Waiting on me (Aaryan)
 Each chat that needs me adds a line here: which chat, what, how long it takes.
-- ⏳ Flash v32 (or newer) once, test on the Dell: Wi-Fi, the panel, `doas update`
+- ⏳ Flash v32 (or newer) once, test on the Dell: Wi-Fi, the panel, `doas update` (from Releases: golem2.img.xz)
 - ⏳ Start the Asus from the pendrive once, and send the boot diary from GOLEMBOX
 - ⏳ Make the GitHub token for golem-reports and drop it into GOLEMBOX

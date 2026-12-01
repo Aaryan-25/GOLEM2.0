@@ -61,4 +61,4 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
 | /home/.update/history.txt | Every update: from which version and room to which |
 
-Everything else on the system comes from Void's parts (see /etc/golem/parts-received.txt). **To do (Bareness chat):** list and explain the Void files that change behaviour: hardware-waker rules, login scripts, PAM settings.
+Everything else on the system comes from Void's parts (see /etc/golem/parts-received.txt). **To do (Keeper):** list and explain the Void files that change behaviour: hardware-waker rules, login scripts, PAM settings.
