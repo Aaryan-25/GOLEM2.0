@@ -48,6 +48,11 @@ echo "== Step 3: get ONLY the parts on parts.txt"
 PARTS=$(sed 's/#.*//' parts.txt | tr -s ' \n' ' ')
 XBPS_ARCH=x86_64 xbps-install -Sy -r "$ROOT" -R "$SHOP" $PARTS
 xbps-query -r "$ROOT" -l > "$OUT/parts-received.txt"   # write down everything that arrived
+# Why the language data (ICU) arrives: print who asks for it, up to a part on our list.
+why() { for p in $(xbps-query -r "$ROOT" -X "$1" 2>/dev/null); do n=$(xbps-uhelper getpkgname "$p")
+        echo "$2$n needs $1"; why "$n" "$2  "; done; }
+echo "Who pulls in the language data (ICU):" | tee -a "$OUT/parts-received.txt"
+why libicu78 "  " | sort -u | tee -a "$OUT/parts-received.txt"
 rm -rf "${ROOT:?}/var/cache/xbps"         # throw away the delivery boxes (parts are unpacked now)
 
 # Check the toolbox has every tool GOLEM2.0's scripts use; stop here if one is missing.
@@ -85,6 +90,12 @@ for k in "$ROOT"/usr/lib/modules/*/kernel; do
     done
     depmod -b "$ROOT" "$(basename "$(dirname "$k")")"   # update the kernel's driver index
 done
+# The language data (ICU, about 32 MB): only sqlite asks for it (util-linux -> liblastlog2 -> sqlite),
+# and only for its "upper/lower/LIKE in every language" extras, which nothing in GOLEM2.0 uses.
+# The small ICU libraries stay, so every program still starts; only the big data file goes.
+rm -rf "${ROOT:?}"/usr/share/icu
+echo "Programs that can use sqlite (and so ICU):" | tee -a "$OUT/parts-received.txt"
+grep -rl "libsqlite3.so" "$ROOT"/usr/bin "$ROOT"/usr/lib/security 2>/dev/null | sed "s|$ROOT|  |" | tee -a "$OUT/parts-received.txt"
 # Manuals, translations and programmer files: not needed to run anything.
 rm -rf "${ROOT:?}"/usr/share/man "${ROOT:?}"/usr/share/doc "${ROOT:?}"/usr/share/info \
        "${ROOT:?}"/usr/share/locale "${ROOT:?}"/usr/include

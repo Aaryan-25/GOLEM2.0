@@ -23,7 +23,8 @@ jobs:
       - name: Find the newest successful cook, and whether a tested version exists yet
         id: cook
         run: |
-          run=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0]')
+          # (the newest cook from the SAME branch this test runs on, so testing "keeper" never picks up "main")
+          run=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1&branch=${{ github.ref_name }}" --jq '.workflow_runs[0]')
           echo "id=$(echo "$run" | jq -r .id)" >> "$GITHUB_OUTPUT"
           echo "sha=$(echo "$run" | jq -r .head_sha)" >> "$GITHUB_OUTPUT"
           if gh release view --json tagName >/dev/null 2>&1; then echo "first=0"; else echo "first=1"; fi >> "$GITHUB_OUTPUT"
@@ -84,6 +85,9 @@ jobs:
             panel-*.png
 
       - name: Passed, so publish this version as tested (what "doas update" offers)
+        # Only versions from main are ever published; tests of other branches (keeper, builder,
+        # council) only check, so they can never reach "doas update" by accident.
+        if: github.ref_name == 'main'
         run: |
           v=$(cat out/version.txt)
           prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
