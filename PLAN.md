@@ -53,7 +53,15 @@ From the 1 Dec 2026 review (353 MB now; target about 200 MB without losing anyth
 - ⏳ Mask v1: fingerprint check of every system file + process list + truth log
 - 💤 Bareness audit, size budget, startup list, device watch
 
+## Echo
+- ⏳ Explore with me: Echo in GOLEM2.0 (offline, llama.cpp; several Echos, each its own person; voice notes to text offline; Hinglish, Hindi, English)
+- 💤 Training on the Asus's NVIDIA card; the Dell using the Asus's power when online; extensions with permissions
+
+## Terminal
+- ⏳ Explore with me: my terminal and editor for GOLEM2.0 (old Golem's GADA: Notepad-style keys, file panel, the gada, the CRT look), without Xorg
+
 ## Waiting on me (Aaryan)
+Each chat that needs me adds a line here: which chat, what, how long it takes.
 - ⏳ Flash v32 (or newer) once, test on the Dell: Wi-Fi, the panel, `doas update`
 - ⏳ Start the Asus from the pendrive once, and send the boot diary from GOLEMBOX
 - ⏳ Make the GitHub token for golem-reports and drop it into GOLEMBOX

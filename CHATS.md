@@ -3,7 +3,7 @@
 Several chats work on GOLEM2.0 at the same time. Each has one job, one branch and its own files.
 
 ## Two kinds of chats
-- **Guided chats** (Council, Flavours, Control Panel, Lantern, Mask): work exactly like the chat that started GOLEM2.0. Keep me in the loop for every single thing, explain in easy language, give me options at every step, and ask before long work.
+- **Guided chats** (Council, Flavours, Control Panel, Lantern, Mask, Echo, Terminal): work exactly like the chat that started GOLEM2.0. Keep me in the loop for every single thing, explain in easy language, give me options at every step, and ask before long work.
 - **Free chats** (Bareness, Speed, Tester): work on their own, without asking at each step. They only stop and ask me before:
   - removing or changing something I use (a feature, a page, a command, a look),
   - anything that touches my laptops' disks or my files,
@@ -31,5 +31,18 @@ Several chats work on GOLEM2.0 at the same time. Each has one job, one branch an
 | **Control Panel** | Finish the panel; Devices page (projector, webcam, printer…) | `panel` | recipe/panel/ |
 | **Lantern** | Everything to the outside, including USB ports | `lantern` | recipe/lantern/, tools wifi and phone |
 | **Mask** | Truth log, integrity (anti-virus), process watch, bareness audit | `mask` | recipe/mask/ |
+| **Echo** | My own AIs: offline, each its own person, powers only through extensions I allow | `echo` | recipe/echo/ |
+| **Terminal** | My terminal and editor (old Golem's GADA, rethought for GOLEM2.0) | `terminal` | recipe/terminal/ |
 
 Shared files (README.md, build.sh outside your own step, start script outside your own part): change them only after telling me, and mention it in your pull request so the Tester can check for clashes.
+
+## Keeping it manageable
+- **The Council is the hub.** I mostly talk to the Council. It reads PLAN.md and tells me which chat needs me today, and for what.
+- **"Waiting on Aaryan"**: every chat that needs me adds one line to the "Waiting on me" section of PLAN.md (which chat, what, how long it takes me). I never have to check every chat.
+- **Waves**: not every chat runs at once.
+  - Wave 1 (now): Council, Tester, Bareness.
+  - Wave 2: Speed, Flavours, Control Panel.
+  - Wave 3: Lantern, Mask, Echo, Terminal.
+  A new wave starts when the Council and I agree the last one is settled.
+- **Free chats need almost nothing from me**; I read their notes in PLAN.md when I like.
+- The full prompt for every chat is in CHAT-PROMPTS.md.
