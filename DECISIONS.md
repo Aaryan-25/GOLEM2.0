@@ -68,5 +68,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Golem Key and the friend's files go through the Lantern**, decided at that stage. The wish: GOLEM2.0 may see, copy and change the friend's files; Windows sees only my SWAP folder. Until then, nothing is shared.- **Golem Key app, more**: one double-click to start, no helper installed anywhere (my laptops included); memory auto (half the laptop's, at most 4 GB); internet off at start, turned on from the Control Panel's Wi-Fi page (or `doas wifi`) using Windows' connection; same password as the pendrive.
 - **Kernel driver trimming waits** until both laptops' part lists are in and the three flavours exist; Golem Key keeps general drivers for friends' PCs.
 - **Keep bash, coreutils, grep, sed and find** (Void's fuller everyday commands) next to our toolbox.
-- **The Keeper may publish a version itself when every test passes** (said for the night of 2 Dec); `doas update` still asks me before installing.
+- **No publishing for now**: many things must work out before a proper build. The Keeper cooks, tests and merges as usual, but publishes a version (what `doas update` offers) only when I say the build is ready. (Replaces a yes given earlier the same night.)
 - **No night shifts.** Chats keep their normal pace (the Keeper: one job per session, then "next").
