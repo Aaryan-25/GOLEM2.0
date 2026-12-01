@@ -65,7 +65,7 @@ ok("the starter-pack maker (dracut) is off the system; the starter pack itself i
 
 # PLAN 1.2 step (a): the first start grew the letterbox and made it exFAT. The test's pretend
 # pendrive is 8 GB, so it gets half the free space (about 3 GB) instead of 32 GB; check it's over 2 GB.
-send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size); [ $n -gt 4194304 ] && mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ -s /mnt/golem-key/seed.img ] && echo BIGBOX-$((40+2)); umount /mnt'")
+send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size); [ $n -gt 4194304 ] && mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1090*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
 wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
 ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, kept its files and has the Golem Key app with its seed")
 

@@ -58,9 +58,9 @@ if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
                     seed=/run/box/golem-key/seed.img
                     $bb dd if=/dev/disk/by-partlabel/golem-start of="$seed" bs=1M seek=1 2>/dev/null
                     $bb sync; $bb mount -o remount,ro / 2>/dev/null           # a still copy of the room
-                    $bb dd if="/dev/disk/by-partlabel/golem-$here" of="$seed" bs=1M seek=65 conv=notrunc 2>/dev/null
+                    $bb dd if="/dev/disk/by-partlabel/golem-$here" of="$seed" bs=1M seek=65 2>/dev/null   # (written in order, so no conv= needed)
                     $bb mount -o remount,rw /
-                    $bb dd if=/dev/zero of="$seed" bs=1M seek=1089 count=1 conv=notrunc 2>/dev/null
+                    $bb dd if=/dev/zero of="$seed" bs=1M seek=1089 count=1 2>/dev/null
                     printf 'label: gpt\nstart=1MiB, size=64MiB, type=uefi, name=golem-start\nstart=65MiB, size=1024MiB, type=linux, name=golem-a\n' \
                         | /usr/bin/sfdisk -q "$seed"
                     lo=$(/usr/bin/losetup -f --show -o 1048576 "$seed") && $bb mkdir -p /run/seedstart && \

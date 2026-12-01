@@ -9,14 +9,16 @@ param([string]$App)
 $ErrorActionPreference = 'Stop'
 $dir  = Join-Path (Resolve-Path $App) 'golem-key'
 $log  = Join-Path $dir 'serial.log'
-function Fail($why) { Write-Output "FAIL: $why"; if (Test-Path $log) { Get-Content $log -Tail 60 }; exit 1 }
-function Ok($what)  { Write-Output "OK: $what" }
+# (Write-Host, so the words show even inside "| Out-Null")
+function Fail($why) { Write-Host "FAIL: $why"; Write-Host "---- the last thing on the text port ----"; if (Test-Path $log) { Get-Content $log -Tail 60 | Write-Host }; exit 1 }
+function Ok($what)  { Write-Host "OK: $what" }
 
 # What's in the laptop's temp and app-data folders before (to check nothing is left behind).
 $watch = @($env:TEMP, $env:APPDATA, $env:LOCALAPPDATA)
 $before = $watch | ForEach-Object { Get-ChildItem $_ -Force -ErrorAction SilentlyContinue | ForEach-Object FullName }
 
 if (-not (Test-Path "$dir\seed.img")) { Fail "no seed.img: the first start didn't prepare the app" }
+Write-Host "seed.img: $((Get-Item "$dir\seed.img").Length / 1MB) MB"
 $env:GOLEMKEY_TEST = '1'
 $app = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$dir\key.ps1`"" -PassThru -NoNewWindow
 for ($i = 0; $i -lt 600 -and -not (Test-Path "$dir\test-port.txt"); $i++) { Start-Sleep 1 }
