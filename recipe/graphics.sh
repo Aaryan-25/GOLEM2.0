@@ -1,0 +1,64 @@
+#!/bin/sh
+# Builds GOLEM2.0's graphics from source code, with only what's on our lists:
+#   Mesa  (talks to the graphics chip) : Intel drivers + a software fallback, nothing else
+#   SDL   (windows, keyboard, drawing)  : straight to the screen (KMSDRM), no X11/Wayland
+#   the panel itself (panel/panel.c)
+# Everything goes into /usr/local, so it's clearly ours and separate from Void's parts.
+set -e
+ROOT=$1; HERE=$(pwd); J=$(nproc)
+
+echo "-- graphics cooking tools (kitchen only)"
+xbps-install -y meson ninja pkg-config python3-Mako python3-yaml python3-packaging bison flex \
+    libdrm-devel expat-devel zlib-devel libzstd-devel eudev-libudev-devel cmake git >/dev/null
+
+echo "-- Mesa: only the drivers in graphics-drivers.txt"
+MESA=mesa-24.1.7
+curl -sSfL -o /tmp/$MESA.tar.xz https://archive.mesa3d.org/$MESA.tar.xz
+echo "Mesa source fingerprint: $(sha256sum /tmp/$MESA.tar.xz | cut -d' ' -f1)"
+tar -xJf /tmp/$MESA.tar.xz -C /tmp
+DRIVERS=$(sed 's/#.*//' graphics-drivers.txt | tr -s ' \n' ',' | sed 's/^,//; s/,$//')
+echo "Mesa drivers: $DRIVERS"
+cd /tmp/$MESA
+meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
+    -Dplatforms= -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled \
+    -Dgallium-drivers="$DRIVERS" -Dvulkan-drivers= -Dllvm=disabled -Dshared-llvm=disabled \
+    -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled \
+    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=disabled \
+    -Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
+    -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=disabled >/tmp/mesa-setup.log 2>&1 \
+    || { tail -n 40 /tmp/mesa-setup.log; exit 1; }
+ninja -C build -j"$J" >/tmp/mesa-build.log 2>&1 || { tail -n 60 /tmp/mesa-build.log; exit 1; }
+DESTDIR="$ROOT" ninja -C build install >/dev/null
+ninja -C build install >/dev/null          # also into the kitchen, so SDL can be built against it
+cd "$HERE"
+
+echo "-- SDL: straight to the screen only"
+rm -rf /tmp/SDL; git clone -q --depth 1 --branch release-3.2.10 https://github.com/libsdl-org/SDL /tmp/SDL
+echo "SDL source: $(git -C /tmp/SDL rev-parse HEAD)"
+cmake -S /tmp/SDL -B /tmp/SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/usr/local -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_STATIC=OFF \
+    -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_KMSDRM=ON -DSDL_OPENGLES=ON -DSDL_OPENGL=OFF -DSDL_VULKAN=OFF \
+    -DSDL_GPU=OFF -DSDL_CAMERA=OFF -DSDL_AUDIO=OFF -DSDL_PIPEWIRE=OFF -DSDL_PULSEAUDIO=OFF -DSDL_JACK=OFF \
+    -DSDL_SNDIO=OFF -DSDL_ALSA=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF -DSDL_HIDAPI=OFF -DSDL_LIBUDEV=ON \
+    >/tmp/sdl.log 2>&1 || { tail -n 40 /tmp/sdl.log; exit 1; }
+ninja -C /tmp/SDL/build -j"$J" >>/tmp/sdl.log 2>&1 || { tail -n 40 /tmp/sdl.log; exit 1; }
+DESTDIR="$ROOT" ninja -C /tmp/SDL/build install >/dev/null
+ninja -C /tmp/SDL/build install >/dev/null
+
+echo "-- The font (Caladea) and the text-drawing helper (stb_truetype)"
+mkdir -p "$ROOT/usr/local/share/golem"
+for f in Caladea-Regular Caladea-Bold; do
+    curl -sSfL -o "$ROOT/usr/local/share/golem/$f.ttf" "https://github.com/google/fonts/raw/main/ofl/caladea/$f.ttf"
+done
+rm -rf /tmp/stb; git clone -q --depth 1 https://github.com/nothings/stb /tmp/stb
+echo "stb source: $(git -C /tmp/stb rev-parse HEAD)"
+
+echo "-- The panel"
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/panel" panel/panel.c -I/tmp/stb \
+    $(PKG_CONFIG_PATH=/usr/local/lib/pkgconfig pkg-config --cflags --libs sdl3) -lm
+
+# Let programs find the libraries in /usr/local/lib.
+mkdir -p "$ROOT/etc/ld.so.conf.d"; echo /usr/local/lib > "$ROOT/etc/ld.so.conf.d/golem.conf"
+ldconfig -r "$ROOT"
+rm -rf "$ROOT/usr/local/include" "$ROOT/usr/local/lib/pkgconfig" "$ROOT/usr/local/lib/cmake" "$ROOT/usr/local/share/pkgconfig"
+echo "-- Graphics added: $(du -sh "$ROOT/usr/local/lib" | cut -f1) of libraries, panel $(du -h "$ROOT/usr/local/bin/panel" | cut -f1)"

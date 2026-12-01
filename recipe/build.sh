@@ -93,6 +93,10 @@ echo "Size after making it light: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/p
 echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
 du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"
 
+echo "== Step 3c: build the graphics and the Control Panel (graphics.sh)"
+mkdir -p "$ROOT/usr/local/bin"
+sh graphics.sh "$ROOT"
+
 echo "== Step 4: add GOLEM2.0's own files"
 # The toolbox: put it in, and give its main tools their names (init, getty, login, sh, passwd, reboot, poweroff).
 mkdir -p "$ROOT/usr/local/bin" "$ROOT/etc/golem" "$ROOT/mnt"

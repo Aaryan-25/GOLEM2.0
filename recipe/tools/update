@@ -4,6 +4,8 @@
 # Your keepers (password, Wi-Fi, GitHub token) are copied over; your files in /home stay put.
 # Use:  doas update           check, show what changed, ask, install
 #       doas update again     reinstall the newest version into the other room (repair)
+#       update check          only show what's new (the Control Panel uses this)
+#       doas update yes       install without asking (the Control Panel asks you itself)
 bb=/usr/local/bin/busybox
 REPO=Aaryan-25/GOLEM2.0
 URL=https://github.com/$REPO/releases/latest/download
@@ -31,8 +33,11 @@ fi
 echo "================ What changed ================"
 curl -sfL "$URL/changes.txt" || echo "(no notes)"
 echo "=============================================="
-printf "Install %s into room %s? Type y and press Enter: " "$newest" "$there"
-read -r yes; [ "$yes" = y ] || { echo "Not installed."; exit 0; }
+[ "$1" = check ] && exit 0
+if [ "$1" != yes ]; then
+    printf "Install %s into room %s? Type y and press Enter: " "$newest" "$there"
+    read -r yes; [ "$yes" = y ] || { echo "Not installed."; exit 0; }
+fi
 
 # 3. Download, and check it arrived undamaged.
 $bb mkdir -p "$WORK"; cd "$WORK" || stop "no space to download."

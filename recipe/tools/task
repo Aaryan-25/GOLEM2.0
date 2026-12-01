@@ -3,7 +3,9 @@
 # Claude writes it into your golem-reports repo (task/next.sh). This command:
 #   1. downloads it,  2. SHOWS it to you,  3. runs it only if you type y,
 #   4. sends the result back as a report automatically.
-# Use:  doas task
+# Use:  doas task         show it, ask, run, send the result
+#       doas task show    only show it (the Control Panel uses this)
+#       doas task yes     run it without asking (the Control Panel asks you itself)
 bb=/usr/local/bin/busybox
 . /etc/golem/github.conf
 TOKEN_FILE=/etc/golem/github-token
@@ -18,9 +20,12 @@ code=$(curl -s -o /tmp/task.sh -w '%{http_code}' \
 echo "================ Claude's task ================"
 $bb cat /tmp/task.sh
 echo "================================================"
-printf "Run it? Type y and press Enter (anything else = no): "
-read -r yes
-[ "$yes" = y ] || { echo "Not run."; exit 0; }
+[ "$1" = show ] && exit 0
+if [ "$1" != yes ]; then
+    printf "Run it? Type y and press Enter (anything else = no): "
+    read -r yes
+    [ "$yes" = y ] || { echo "Not run."; exit 0; }
+fi
 
 echo "Running..."
 $bb sh /tmp/task.sh > /tmp/task.result 2>&1
