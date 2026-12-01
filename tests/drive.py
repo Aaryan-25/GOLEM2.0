@@ -60,7 +60,7 @@ ok("your data room was made and is in use")
 
 send("cat /etc/golem/version"); wait("$ ")
 
-send("doas udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n && curl -sI https://github.com | grep HTTP")
+send("doas busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n && curl -sI https://github.com | grep HTTP")
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 ok("online (curl reached GitHub)")
 
