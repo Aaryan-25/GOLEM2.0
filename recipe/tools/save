@@ -27,7 +27,7 @@ ask() {   # ask "REQUEST": send it to the app, print its answer (saving can take
 case "$1" in
     list)   ask LIST ;;
     make)   [ -n "$2" ] || { echo "Give the save a name."; exit 1; }
-            echo "Saving \"$2\" (everything, your files included)..."; $bb sync
+            echo "Saving \"$2\" (system, settings and your files)..."; $bb sync
             ask "SAVE $2" && echo "Saved." ;;
     load)   [ -n "$2" ] || { echo "Which save?"; exit 1; }
             ask "LOAD $2" >/dev/null && { echo "GOLEM2.0 restarts into \"$2\"..."; $bb sync; $bb poweroff; } ;;

@@ -26,10 +26,11 @@ if (-not (Test-Path "$dir\golem-key.qcow2")) { Fail "the app didn't make its own
 if (Test-Path "$dir\seed.img") { Fail "the seed wasn't removed after use" }
 Ok "the app made its own pendrive from the seed (and removed the seed)"
 
-$port = [int](Get-Content "$dir\test-port.txt")
-function Plug {   # (re)connect to the text port (GOLEM2.0 restarts when a save is loaded)
+function Plug {   # (re)connect to the text port (GOLEM2.0 restarts when a save is loaded; a new port each start)
     $script:c = $null
-    for ($i = 0; $i -lt 300 -and -not $script:c; $i++) { try { $script:c = [Net.Sockets.TcpClient]::new('127.0.0.1', $port) } catch { Start-Sleep -Milliseconds 300 } }
+    for ($i = 0; $i -lt 300 -and -not $script:c; $i++) {
+        if ($app.HasExited) { Fail "the app ended by itself (exit code $($app.ExitCode))" }
+        try { $port = [int](Get-Content "$dir\test-port.txt"); $script:c = [Net.Sockets.TcpClient]::new('127.0.0.1', $port) } catch { Start-Sleep -Milliseconds 300 } }
     if (-not $script:c) { Fail "can't reach the text port" }
     $script:s = $script:c.GetStream(); $script:seen = ''
 }
@@ -87,7 +88,9 @@ Send "doas save make s1"; if ((Wait 'Saved.', 'ERROR' 900 'arise') -ne 'Saved.')
 Wait '$ ' | Out-Null
 Send "echo after > ~/marker"; Wait '$ ' | Out-Null
 Send "doas save load s1"; Wait 'restarts into' 120 'arise' | Out-Null
-Start-Sleep 5; $c.Close(); Plug
+$c.Close(); Remove-Item "$dir\test-port.txt"
+for ($i = 0; $i -lt 300 -and -not (Test-Path "$dir\test-port.txt"); $i++) { if ($app.HasExited) { Fail "the app ended instead of restarting into the save" }; Start-Sleep 1 }
+Plug
 Wait 'login:' 1800 | Out-Null; Send 'lilgolemwitch'; Wait 'assword:' | Out-Null; Send 'arise'; Wait '$ ' 60 | Out-Null
 Send "cat ~/marker"; if ((Wait 'before', 'after' 60) -ne 'before') { Fail "loading the save didn't bring the file back as it was" }
 Wait '$ ' | Out-Null

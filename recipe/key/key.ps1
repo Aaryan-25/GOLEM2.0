@@ -48,7 +48,6 @@ $cpus = [math]::Max(1, [math]::Min(4, [math]::Floor([Environment]::ProcessorCoun
 
 # Two private lines on this laptop only (127.0.0.1): QEMU's control line and GOLEM2.0's line.
 function FreePort { $l = [System.Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop(); $p }
-if ($test) { $serPort = FreePort; Set-Content "$here\test-port.txt" $serPort }
 
 function Connect($port) {
     for ($i = 0; $i -lt 100; $i++) {
@@ -72,7 +71,8 @@ function Saves {       # the names of the saves on the app's pendrive
 $loadNext = $null
 do {
     if ($loadNext) { & "$engine\qemu-img.exe" snapshot -a $loadNext $disk; $loadNext = $null }
-    $qmpPort = FreePort; $keyPort = FreePort
+    $qmpPort = FreePort; $keyPort = FreePort      # (fresh ones at every start: Windows holds closed ones for a while)
+    if ($test) { $serPort = FreePort; Set-Content "$here\test-port.txt" $serPort }
     $qargs = @(
         '-name', 'GOLEM2.0', '-L', "$engine\share",
         '-machine', 'q35', '-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg',   # fast mode if Windows has it on
