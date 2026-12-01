@@ -34,13 +34,13 @@ $s = $c.GetStream(); $buf = New-Object byte[] 4096; $seen = ''
 function Wait([string[]]$words, [int]$timeout = 120, [string]$password) {
     $end = (Get-Date).AddSeconds($timeout)
     while ((Get-Date) -lt $end) {
+        foreach ($w in $words) {                       # (it may already have arrived)
+            $i = $script:seen.IndexOf($w)
+            if ($i -ge 0) { $script:seen = $script:seen.Substring($i + $w.Length); return $w }
+        }
         if ($s.DataAvailable) {
             $n = $s.Read($buf, 0, $buf.Length); $t = [Text.Encoding]::UTF8.GetString($buf, 0, $n)
             Add-Content $log $t -NoNewline; $script:seen += $t
-            foreach ($w in $words) {
-                $i = $script:seen.IndexOf($w)
-                if ($i -ge 0) { $script:seen = $script:seen.Substring($i + $w.Length); return $w }
-            }
             $last = ($script:seen -split "`n")[-1].ToLower()
             if ($password -and $last.Contains('password:')) { $script:seen = ''; Send $password }
         } else { Start-Sleep -Milliseconds 200 }

@@ -87,7 +87,7 @@ fi
 #  1. If you put github-token.txt in it, move the token to where only admin can read it,
 #     then delete the file from the letterbox.
 #  2. Write the boot diary (GOLEM-DIARY.TXT) there, so you can read it from Windows.
-if $bb mount -t exfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null || $bb mount -t vfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null; then
+if [ -e /dev/disk/by-partlabel/golem-box ] && { $bb mount -t exfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null || $bb mount -t vfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null; }; then
     note="No new token."
     for f in /mnt/github-token*; do
         [ -f "$f" ] || continue
