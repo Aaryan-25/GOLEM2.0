@@ -10,7 +10,7 @@
 #   vars.qcow2         the pretend computer's UEFI settings
 #
 # GOLEM2.0 inside talks to this script through a private line (virtio port "golem.key"):
-#   SAVE name / LOAD name / DELETE name / LIST   game-like saves (QEMU snapshots: everything)
+#   SAVE name / LOAD name / DELETE name / LIST   game-like saves (disk snapshots; loading restarts into it)
 #   NET ON / NET OFF                             internet through Windows' connection
 # Test mode (GOLEMKEY_TEST=1): no window; the text port is a private line whose number goes into
 # test-port.txt, so the Windows test can log in and type (tests/key-test.ps1).
@@ -48,79 +48,86 @@ $cpus = [math]::Max(1, [math]::Min(4, [math]::Floor([Environment]::ProcessorCoun
 
 # Two private lines on this laptop only (127.0.0.1): QEMU's control line and GOLEM2.0's line.
 function FreePort { $l = [System.Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop(); $p }
-$qmpPort = FreePort; $keyPort = FreePort
-
-$qargs = @(
-    '-name', 'GOLEM2.0', '-L', "$engine\share",
-    '-machine', 'q35', '-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg',   # fast mode if Windows has it on
-    '-m', "$mem", '-smp', "$cpus",
-    '-drive', "if=pflash,format=raw,readonly=on,file=$engine\share\edk2-x86_64-code.fd",
-    '-drive', "if=pflash,format=qcow2,file=$vars",
-    '-drive', "if=virtio,format=qcow2,file=$disk",
-    '-nic', 'user,model=virtio-net-pci,id=net0',
-    '-device', 'virtio-serial-pci',
-    '-chardev', "socket,id=key,host=127.0.0.1,port=$keyPort,server=on,wait=off",
-    '-device', 'virtserialport,chardev=key,name=golem.key',
-    '-qmp', "tcp:127.0.0.1:$qmpPort,server=on,wait=off",
-    '-vga', 'std'
-)
-if ($test) { $serPort = FreePort; Set-Content "$here\test-port.txt" $serPort
-             $qargs += @('-display', 'none', '-serial', "tcp:127.0.0.1:$serPort,server=on,wait=off") }
-else       { $qargs += @('-display', 'sdl,window-close=off', '-full-screen') }
-# (window-close=off: QEMU's close button would switch GOLEM2.0 off at once, like pulling the plug.
-#  Until our own QEMU can turn it into a proper shutdown, you close GOLEM2.0 from inside it.)
-
-$quoted = $qargs | ForEach-Object { if ($_ -match ' ') { '"' + $_ + '"' } else { $_ } }
-$q = Start-Process -FilePath "$engine\qemu-system-x86_64w.exe" -ArgumentList $quoted -PassThru
+if ($test) { $serPort = FreePort; Set-Content "$here\test-port.txt" $serPort }
 
 function Connect($port) {
     for ($i = 0; $i -lt 100; $i++) {
         try { $c = [System.Net.Sockets.TcpClient]::new('127.0.0.1', $port); return $c } catch { Start-Sleep -Milliseconds 200 }
-        if ($q.HasExited) { exit 1 }
+        if ($script:q.HasExited) { exit 1 }
     }
     throw "can't reach QEMU"
 }
-$qmp = Connect $qmpPort
-$qr = [IO.StreamReader]::new($qmp.GetStream()); $qw = [IO.StreamWriter]::new($qmp.GetStream()); $qw.AutoFlush = $true
-[void]$qr.ReadLine()                                   # QEMU's greeting
-function Qmp($cmd) {
-    $qw.WriteLine($cmd)
-    while ($true) { $l = $qr.ReadLine(); if ($l -notmatch '"event"') { return $l } }   # skip event lines
+function Qmp($cmd) {   # one request on QEMU's control line; returns its answer (event lines are skipped)
+    $script:qw.WriteLine($cmd)
+    while ($true) { $l = $script:qr.ReadLine(); if ($l -notmatch '"event"') { return ($l | ConvertFrom-Json) } }
 }
-function Hmp($line) {
-    $r = Qmp ('{"execute":"human-monitor-command","arguments":{"command-line":"' + $line + '"}}')
-    return ($r | ConvertFrom-Json).return
+function Saves {       # the names of the saves on the app's pendrive
+    $b = (Qmp '{"execute":"query-block"}').return | Where-Object { $_.device -eq 'disk' }
+    return @($b.inserted.image.snapshots | ForEach-Object { $_.name })
 }
-[void](Qmp '{"execute":"qmp_capabilities"}')
-[void](Qmp '{"execute":"set_link","arguments":{"name":"net0","up":false}}')   # internet off at start
 
-$key = Connect $keyPort
-$kr = [IO.StreamReader]::new($key.GetStream()); $kw = [IO.StreamWriter]::new($key.GetStream()); $kw.AutoFlush = $true
-$kw.NewLine = "`n"
-$pending = $kr.ReadLineAsync()
+# Saves are made on the disk while GOLEM2.0 runs (QEMU's internal snapshots of golem-key.qcow2): each holds
+# everything on the app's pendrive (system, settings, your files), but not programs that were running.
+# (Saving the running state too isn't possible in Windows' fast mode.) Loading one restarts GOLEM2.0 into it.
+$loadNext = $null
+do {
+    if ($loadNext) { & "$engine\qemu-img.exe" snapshot -a $loadNext $disk; $loadNext = $null }
+    $qmpPort = FreePort; $keyPort = FreePort
+    $qargs = @(
+        '-name', 'GOLEM2.0', '-L', "$engine\share",
+        '-machine', 'q35', '-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg',   # fast mode if Windows has it on
+        '-m', "$mem", '-smp', "$cpus",
+        '-drive', "if=pflash,format=raw,readonly=on,file=$engine\share\edk2-x86_64-code.fd",
+        '-drive', "if=pflash,format=qcow2,file=$vars",
+        '-drive', "if=virtio,format=qcow2,file=$disk,id=disk",
+        '-nic', 'user,model=virtio-net-pci,id=net0',
+        '-device', 'virtio-serial-pci',
+        '-chardev', "socket,id=key,host=127.0.0.1,port=$keyPort,server=on,wait=off",
+        '-device', 'virtserialport,chardev=key,name=golem.key',
+        '-qmp', "tcp:127.0.0.1:$qmpPort,server=on,wait=off",
+        '-vga', 'std'
+    )
+    if ($test) { $qargs += @('-display', 'none', '-serial', "tcp:127.0.0.1:$serPort,server=on,wait=off") }
+    else       { $qargs += @('-display', 'sdl,window-close=off', '-full-screen') }
+    # (window-close=off: QEMU's close button would switch GOLEM2.0 off at once, like pulling the plug.
+    #  Until our own QEMU can turn it into a proper shutdown, you close GOLEM2.0 from inside it.)
+    $quoted = $qargs | ForEach-Object { if ($_ -match ' ') { '"' + $_ + '"' } else { $_ } }
+    $q = Start-Process -FilePath "$engine\qemu-system-x86_64w.exe" -ArgumentList $quoted -PassThru
 
-# 3. Serve GOLEM2.0's requests until it switches itself off.
-while (-not $q.HasExited) {
-    if (-not $pending.Wait(300)) { continue }
-    $line = $pending.Result; if ($null -eq $line) { break }
+    $qmp = Connect $qmpPort
+    $qr = [IO.StreamReader]::new($qmp.GetStream()); $qw = [IO.StreamWriter]::new($qmp.GetStream()); $qw.AutoFlush = $true
+    [void]$qr.ReadLine()                                   # QEMU's greeting
+    [void](Qmp '{"execute":"qmp_capabilities"}')
+    [void](Qmp '{"execute":"set_link","arguments":{"name":"net0","up":false}}')   # internet off at start
+
+    $key = Connect $keyPort
+    $kr = [IO.StreamReader]::new($key.GetStream()); $kw = [IO.StreamWriter]::new($key.GetStream()); $kw.AutoFlush = $true
+    $kw.NewLine = "`n"
     $pending = $kr.ReadLineAsync()
-    $cmd, $name = ($line.Trim() -split ' ', 2)
-    if ($name -and $name -notmatch '^[A-Za-z0-9_-]{1,40}$') { $kw.WriteLine('ERROR names may use letters, digits, - and _ only'); continue }
-    switch ($cmd) {
-        'SAVE'   { $out = Hmp "savevm $name"; if ($out) { $kw.WriteLine("ERROR $out".Trim()) } else { $kw.WriteLine('OK') } }
-        'LOAD'   { $out = Hmp "loadvm $name"; if ($out) { $kw.WriteLine("ERROR $out".Trim()) } else { $kw.WriteLine('OK') } }
-        'DELETE' { $out = Hmp "delvm $name";  if ($out) { $kw.WriteLine("ERROR $out".Trim()) } else { $kw.WriteLine('OK') } }
-        'LIST'   {
-            $names = @(); $inTable = $false
-            foreach ($l in ((Hmp 'info snapshots') -split "`r?`n")) {
-                if ($l -match '^ID\s+TAG') { $inTable = $true; continue }
-                if ($inTable -and $l.Trim() -eq '') { break }
-                if ($inTable) { $names += ($l.Trim() -split '\s+')[1] }
-            }
-            $kw.WriteLine('OK ' + ($names -join ' '))
+
+    # 3. Serve GOLEM2.0's requests until it switches itself off.
+    while (-not $q.HasExited) {
+        if (-not $pending.Wait(300)) { continue }
+        $line = $pending.Result; if ($null -eq $line) { break }
+        $pending = $kr.ReadLineAsync()
+        $cmd, $name = ($line.Trim() -split ' ', 2)
+        if ($name -and $name -notmatch '^[A-Za-z0-9_-]{1,40}$') { $kw.WriteLine('ERROR names may use letters, digits, - and _ only'); continue }
+        $arg = '{"device":"disk","name":"' + $name + '"}'
+        switch ($cmd) {
+            'SAVE'   {   # a save with the same name is replaced (the automatic one before each update)
+                if ((Saves) -contains $name) { [void](Qmp ('{"execute":"blockdev-snapshot-delete-internal-sync","arguments":' + $arg + '}')) }
+                $r = Qmp ('{"execute":"blockdev-snapshot-internal-sync","arguments":' + $arg + '}')
+                if ($r.error) { $kw.WriteLine("ERROR $($r.error.desc)") } else { $kw.WriteLine('OK') } }
+            'DELETE' {
+                $r = Qmp ('{"execute":"blockdev-snapshot-delete-internal-sync","arguments":' + $arg + '}')
+                if ($r.error) { $kw.WriteLine("ERROR $($r.error.desc)") } else { $kw.WriteLine('OK') } }
+            'LOAD'   {
+                if ((Saves) -contains $name) { $loadNext = $name; $kw.WriteLine('OK RESTART') } else { $kw.WriteLine('ERROR no save with that name') } }
+            'LIST'   { $kw.WriteLine('OK ' + ((Saves) -join ' ')) }
+            'NET'    { $up = ($name -eq 'ON'); [void](Qmp ('{"execute":"set_link","arguments":{"name":"net0","up":' + "$up".ToLower() + '}}')); $kw.WriteLine('OK') }
+            default  { $kw.WriteLine('ERROR unknown request') }
         }
-        'NET'    { $up = ($name -eq 'ON'); [void](Qmp ('{"execute":"set_link","arguments":{"name":"net0","up":' + "$up".ToLower() + '}}')); $kw.WriteLine('OK') }
-        default  { $kw.WriteLine('ERROR unknown request') }
     }
-}
-$q.WaitForExit()
+    $q.WaitForExit()
+    $qmp.Close(); $key.Close()
+} while ($loadNext)

@@ -144,9 +144,9 @@ storage.do)
 
 saves.show)
     if ! inapp; then txt "Saves" "" "Saves work inside the Golem Key app (GOLEM2.0 in Windows). On the pendrive, the other room is your way back."; exit 0; fi
-    ask "Make a save" "" make "Type a name (letters, digits, - and _). It holds everything, your files included."
+    ask "Make a save" "" make "Type a name (letters, digits, - and _). It holds the system, settings and your files (not running programs)."
     /usr/local/bin/save list 2>/dev/null | while read -r s; do
-        sure "Load $s" "" "load $s" "Enter twice: go back to this save (anything not saved since is lost)."
+        sure "Load $s" "" "load $s" "Enter twice: GOLEM2.0 restarts into this save (anything not saved since is lost)."
         sure "Delete $s" "" "delete $s" "Enter twice: delete this save."
     done ;;
 saves.do)

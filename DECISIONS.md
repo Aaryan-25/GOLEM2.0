@@ -102,7 +102,7 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - (My earlier guess "4 GB" is replaced by the Council's answer: 32 GB exFAT, grown on the first start.)
 
 ## 2 Dec 2026, night (Builder): 📝 decided by itself, PLAN 1.2 (b) to (d), the Golem Key app
-- 📝 decided by itself: saves are QEMU snapshots inside the app's own pendrive file (golem-key.qcow2); GOLEM2.0 asks Windows for them over a private line ("golem.key"); `doas save list|make|load|delete` for now (the Saves page later); the update makes "auto-before-update" first (replacing the last).
+- 📝 decided by itself: saves are disk saves inside the app's own pendrive file (golem-key.qcow2), made while GOLEM2.0 runs: they hold the system, settings and your files, not running programs (QEMU can't save the running state in Windows' fast mode). Loading one restarts GOLEM2.0 into it. GOLEM2.0 asks Windows for them over a private line ("golem.key"); `doas save list|make|load|delete` and SPELL > Saves; the update makes "auto-before-update" first (replacing the last).
 - 📝 decided by itself: the engine travels in the pendrive file's letterbox (just big enough for it), not in the system room; the first start carries it into the 32 GB letterbox.
 - 📝 decided by itself: the first start from the boot menu copies the start room and the running system room into GOLEMBOX as the app's seed (same password); the app's first run makes golem-key.qcow2 (16 GB, grows as used) from it and deletes it; the app's own room B and data room are made on its own first start.
 - 📝 decided by itself: the Windows side is PowerShell, started hidden by GOLEM-KEY.cmd; cores: half the laptop's, at most 4.

@@ -27,10 +27,14 @@ if (Test-Path "$dir\seed.img") { Fail "the seed wasn't removed after use" }
 Ok "the app made its own pendrive from the seed (and removed the seed)"
 
 $port = [int](Get-Content "$dir\test-port.txt")
-$c = $null
-for ($i = 0; $i -lt 100 -and -not $c; $i++) { try { $c = [Net.Sockets.TcpClient]::new('127.0.0.1', $port) } catch { Start-Sleep -Milliseconds 300 } }
-if (-not $c) { Fail "can't reach the text port" }
-$s = $c.GetStream(); $buf = New-Object byte[] 4096; $seen = ''
+function Plug {   # (re)connect to the text port (GOLEM2.0 restarts when a save is loaded)
+    $script:c = $null
+    for ($i = 0; $i -lt 300 -and -not $script:c; $i++) { try { $script:c = [Net.Sockets.TcpClient]::new('127.0.0.1', $port) } catch { Start-Sleep -Milliseconds 300 } }
+    if (-not $script:c) { Fail "can't reach the text port" }
+    $script:s = $script:c.GetStream(); $script:seen = ''
+}
+$buf = New-Object byte[] 4096
+Plug
 function Wait([string[]]$words, [int]$timeout = 120, [string]$password) {
     $end = (Get-Date).AddSeconds($timeout)
     while ((Get-Date) -lt $end) {
@@ -77,6 +81,17 @@ Send "doas save list"; Wait 'test-save' 60 'arise' | Out-Null; Wait '$ ' | Out-N
 Send "doas save delete test-save"; if ((Wait 'Deleted.', 'ERROR' 300 'arise') -ne 'Deleted.') { Fail "deleting a save failed" }
 Wait '$ ' | Out-Null
 Ok "saves: made, listed and deleted"
+
+Send "echo before > ~/marker; echo MARK-`$((40+2))"; Wait 'MARK-42' | Out-Null; Wait '$ ' | Out-Null
+Send "doas save make s1"; if ((Wait 'Saved.', 'ERROR' 900 'arise') -ne 'Saved.') { Fail "making a save failed" }
+Wait '$ ' | Out-Null
+Send "echo after > ~/marker"; Wait '$ ' | Out-Null
+Send "doas save load s1"; Wait 'restarts into' 120 'arise' | Out-Null
+Start-Sleep 5; $c.Close(); Plug
+Wait 'login:' 1800 | Out-Null; Send 'lilgolemwitch'; Wait 'assword:' | Out-Null; Send 'arise'; Wait '$ ' 60 | Out-Null
+Send "cat ~/marker"; if ((Wait 'before', 'after' 60) -ne 'before') { Fail "loading the save didn't bring the file back as it was" }
+Wait '$ ' | Out-Null
+Ok "loading a save restarted GOLEM2.0 into it (a file changed after saving came back as it was)"
 
 Send "doas poweroff"; Wait 'assword' 30 | Out-Null; Send 'arise'
 if (-not $app.WaitForExit(300000)) { Fail "the app didn't end after GOLEM2.0 switched off" }
