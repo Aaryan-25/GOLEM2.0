@@ -12,7 +12,7 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 - ✅ Control Panel: tabs, first pages, sand page changes, drift, the light, 5 animation levels
 
 ## Builder: the order (one at a time; the Council and I can change it)
-**Night shift, 2 Dec 2026 (tonight only):** the Builder does step 1.2 (a) to (d), then starts the Control Panel (item 2), jumping ahead of 1.3 to 1.6; the Keeper tests and merges as things come in. Nothing is published.
+**Night shift, 2 Dec 2026 (tonight only):** the Builder does step 1.2 (a) to (d), then starts the Control Panel (item 2), jumping ahead of 1.3 to 1.6; only the Builder runs (to save tokens): it cooks and runs the virtual-laptop test on its own branch itself (a test on a side branch never publishes), stacking the steps on its branch. The Keeper checks and merges everything in the morning. Nothing is published.
 1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
    1. 🔨 **Part list sent at start** (🔨 now: built and pushed, waiting for the Keeper to cook and test PR #3; step 3 of 3: build ✅, test written ✅, Keeper's test ⏳): when GOLEM2.0 starts from the pendrive (boot menu) and goes online (`doas wifi` or the phone key), it sends that laptop's exact part list to golem-reports by itself, and writes "part list sent" in the boot diary. Needs the token. Replaces "send the Asus boot diary".
    2. 💤 **Golem Key app**: runs GOLEM2.0 inside Windows (a virtual machine), fetches tested versions, sends reports. Uses pretend hardware, so real drivers are still tested by starting from the pendrive.
