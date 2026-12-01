@@ -26,9 +26,9 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 | [PLAN.md](PLAN.md) | What's done, what's next, and which chat owns each item |
 | [DECISIONS.md](DECISIONS.md) | Everything I decided, with dates (never re-argued) |
 | [IDEAS.md](IDEAS.md) | Ideas waiting; nothing here is built unless I move it into PLAN.md |
-| [CHATS.md](CHATS.md) | The chats working on GOLEM2.0, each one's job, branch and rules |
+| [CHATS.md](CHATS.md) | The three chats (Council, Builder, Keeper): jobs, branches, rules |
 | [MAP.md](MAP.md) | Every file: where it is, what it does, why it's there |
-| [CHAT-PROMPTS.md](CHAT-PROMPTS.md) | The prompt that starts each chat, and the order to start them in |
+| [CHAT-PROMPTS.md](CHAT-PROMPTS.md) | The prompt that starts each of the three chats |
 
 ## Using it
 | Type | Does |
