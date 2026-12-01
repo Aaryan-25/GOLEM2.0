@@ -64,3 +64,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Questions go to the Council**: most questions are asked in the Council chat, not the Builder. The Builder may ask me only quick yes/no surprises; anything else it writes as "❓ for the Council" in PLAN.md on its branch, and the Council asks me.
 - **GOLEMBOX is exFAT** (not FAT32), so a save can be bigger than 4 GB. The kernel's exFAT driver is kept.
 - **GOLEMBOX grows on the first start**: the pendrive file has a small GOLEMBOX; the first start from the boot menu grows it to 32 GB (like the data room). Cooking, testing and flashing stay small. After flashing, start once from the boot menu before using the Windows app.
+- **Golem Key app behaviour**: opens straight into GOLEM2.0 full screen (saves, loading, updates from the Control Panel); closing the window shuts GOLEM2.0 down properly by itself; leaves nothing behind on the friend's laptop.
+- **Golem Key and the friend's files go through the Lantern**, decided at that stage. The wish: GOLEM2.0 may see, copy and change the friend's files; Windows sees only my SWAP folder. Until then, nothing is shared.
