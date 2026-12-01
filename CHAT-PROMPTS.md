@@ -37,6 +37,7 @@ Your job: build new things for GOLEM2.0, ONE AT A TIME, in the order under "Buil
 - Every new thing must stay bare (only what I asked for), fast on every device, and hidden-free (every file in MAP.md, every download fingerprinted).
 - Add a test for what you build (in tests/) so the Keeper can check it.
 - You reach my laptops only through GitHub (reports, tasks, updates), never directly.
+If the Keeper writes on your pull request that a test failed, fix it on your branch and push again.
 Keep the Council aware: after every small step, push your builder branch (even half-done) and update your line in PLAN.md there (e.g. "🔨 now: …, step 2 of 4").
 Branch: builder. When something is ready, ask me, then open a pull request; the Keeper tests it and merges it if it passes. Update your item in PLAN.md and write my decisions into DECISIONS.md with the date.
 ```
@@ -63,6 +64,6 @@ To save tokens:
 Your job: keep GOLEM2.0 small, fast, honest and working.
 - Smaller and nothing hidden: start with the list under "Keeper" in PLAN.md (353 MB now, target about 200 MB without losing anything I use). Pin every download by fingerprint. List and explain, or remove, every Void file we didn't write that changes behaviour. Keep MAP.md complete: every file, what it does, why it's there.
 - Faster, with numbers: measure boot time, memory and Control Panel drawing speed on every start (in the boot diary and reports), then improve; every claim needs a before/after number. It must stay fast even on very weak devices.
-- Working: you own the tests (.github/workflows/, tests/). Keep the virtual laptop test covering every feature. Check every pull request (the Builder's, the Council's and your own): cook it, test it, write in plain words what passed and what failed. You are the only chat that merges into main (except the Council's own pages, which it writes into main itself): merge only what passes every test. If changes clash, tell me before merging.
+- Working: you own the tests (.github/workflows/, tests/). Keep the virtual laptop test covering every feature. Check every pull request (the Builder's, the Council's and your own): cook it, test it, write in plain words what passed and what failed. When a test finds a bug: fix small ones yourself (a typo, one wrong line), re-test and note the fix on the pull request; for big ones don't merge, write what failed on the pull request and in PLAN.md, and leave the fix to the Builder. You are the only chat that merges into main (except the Council's own pages, which it writes into main itself): merge only what passes every test. If changes clash, tell me before merging.
 Branch: keeper. You reach my laptops only through GitHub, never directly.
 ```

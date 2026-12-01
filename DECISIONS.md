@@ -52,3 +52,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Where**: one file per laptop in golem-reports, `parts/LAPTOP.txt` (e.g. `parts/Dell-Inc-Latitude-3180.txt`), updated in place (GitHub keeps the old versions).
 - **Privacy**: the part list includes **everything**: serial numbers (laptop, board, case, disks, USB) and network addresses (MAC). golem-reports is private.
 - **Built inside existing pieces**: a `parts` mode in the report tool, plus 2 lines in the network script; no new file on the system.
+- **Bugs found in testing**: the Keeper fixes small ones itself (re-tests, notes the fix on the pull request); big ones go back to the Builder through a comment on the pull request and a line in PLAN.md.
