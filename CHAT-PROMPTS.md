@@ -42,6 +42,7 @@ Your job: build new things for GOLEM2.0, ONE AT A TIME, in the order under "Buil
 - Add a test for what you build (in tests/) so the Keeper can check it.
 - You reach my laptops only through GitHub (reports, tasks, updates), never directly.
 If the Keeper writes on your pull request that a test failed, fix it on your branch and push again.
+To save tokens: bundle several small steps into one cook and test; build look-alike things from one template (e.g. one "list plus choices" page reused by every Control Panel page); explain briefly while working alone, fully when you report.
 Keep the Council aware: after every small step, push your builder branch (even half-done) and update your line in PLAN.md there (e.g. "🔨 now: …, step 2 of 4").
 Branch: builder. When something is ready, ask me, then open a pull request; the Keeper tests it and merges it if it passes. Update your item in PLAN.md and write my decisions into DECISIONS.md with the date.
 ```
