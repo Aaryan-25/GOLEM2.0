@@ -73,3 +73,6 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **No flashing until the proper build.** Until then the Builder works only with the virtual laptop and GitHub's Windows computer, and works out my laptops' parts from their model names. The real part lists (step 1.1) arrive after the first flash of the proper build.- **My laptops' models**: Dell Latitude 3180 and Asus TUF Gaming F15 FX506LH.
 - **Control Panel pages settled** (full list in PLAN.md item 2), starting from old Golem's panel: four tabs, SPELL, WEAVE, MIMIC, TRUE NAME. **MEMORIES is removed as a settings tab**: Send to Claude and the Truth log move to SPELL; tracker blocking and hidden name/MAC go to the Lantern. The name MEMORIES is kept for an apps drawer, if we have one (IDEAS.md). Zones wait in IDEAS.md.
 - **The Builder carries on with step 1.2** while panel decisions are made; it builds the panel (item 2) only after they're all settled, and the Keeper tests it after.
+- **Black-and-white filter** moves from IDEAS into the plan: a switch on the MIMIC page, off by default.
+- **Raspberry Pi flavour**: much later (after the Lantern, the Mask and Echo); stays in IDEAS.md.
+- **Any Linux app may come to GOLEM2.0**; they'd be listed in MEMORIES, the apps drawer. **I need zones** (details being settled with the Council).
