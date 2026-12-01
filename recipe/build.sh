@@ -113,6 +113,32 @@ done
 xbps-remove -r "$ROOT" -Fy $OFF >/dev/null
 rm -rf "${ROOT:?}"/etc/dracut.conf.d "${ROOT:?}"/usr/lib/dracut
 echo "Starter-pack maker taken off:$OFF ($BEFORE -> $(du -xsm "$ROOT" | cut -f1) MB)" | tee -a "$OUT/parts-received.txt"
+# Four small cuts (Keeper, 2 Dec 2026). Each prints its before -> after size in MB.
+mb() { du -xsm "$@" 2>/dev/null | tail -n1 | cut -f1; }
+# 1. Sound settings (ALSA): sound is off and nothing on GOLEM2.0 can play sound (no sound library is even here).
+echo "Sound settings: $(mb "$ROOT/usr/share/alsa") MB, from:" | tee -a "$OUT/parts-received.txt"
+why alsa-ucm-conf "  " | sort -u | tee -a "$OUT/parts-received.txt"; why alsa-firmware "  " | sort -u | tee -a "$OUT/parts-received.txt"
+rm -rf "${ROOT:?}"/usr/share/alsa
+# 2. Text converters (gconv): keep only the common ones (UTF-16/32/7, Western European); plain text (UTF-8)
+#    is built into the C library. The converter index (.cache) goes too, so the C library reads the plain
+#    list and simply says "can't convert" for a removed one, instead of failing to find it.
+G="$ROOT/usr/lib/gconv"; B=$(mb "$G")
+for f in "$G"/*.so; do case "${f##*/}" in UTF-16.so|UTF-32.so|UTF-7.so|ISO8859-1.so|ISO8859-15.so|CP1252.so) ;; *) rm -f "$f" ;; esac; done
+rm -f "$G/gconv-modules.cache"
+echo "Text converters: $B -> $(mb "$G") MB" | tee -a "$OUT/parts-received.txt"
+# 3. Hardware name list (hwdb): drop the parts not useful here (network-card maker names by MAC, ACPI and
+#    Bluetooth maker names, SDIO/Hyper-V lists), remake the list, then drop its sources (only needed to remake it).
+#    Kept: PCI and USB names (the part list uses them), keyboard, touchpad and sensor fixes.
+HW="$ROOT/usr/lib/udev/hwdb.d"; B=$(( $(mb "$HW") + $(mb "$ROOT/etc/udev") ))
+rm -f "$HW"/20-OUI.hwdb "$HW"/20-acpi-vendor.hwdb "$HW"/20-bluetooth-vendor-product.hwdb "$HW"/20-sdio-*.hwdb "$HW"/20-vmbus-class.hwdb
+chroot "$ROOT" /usr/bin/udevadm hwdb --update
+echo "Hardware name list kept from: $(ls "$HW" | tr '\n' ' ')" | tee -a "$OUT/parts-received.txt"
+rm -rf "${HW:?}"
+echo "Hardware name list: $B -> $(mb "$ROOT/etc/udev") MB" | tee -a "$OUT/parts-received.txt"
+# 4. The parts shop's own records (/var/db/xbps): GOLEM2.0 has no parts shop (it updates as a whole room),
+#    so these are never read. The same list is kept outside, in parts-received.txt.
+echo "Parts-shop records: $(mb "$ROOT/var/db/xbps") MB, removed" | tee -a "$OUT/parts-received.txt"
+rm -rf "${ROOT:?}"/var/db/xbps "${ROOT:?}"/var/cache/xbps
 echo "Size after making it light: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
 du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-received.txt"
