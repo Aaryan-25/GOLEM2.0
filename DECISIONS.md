@@ -54,3 +54,8 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Built inside existing pieces**: a `parts` mode in the report tool, plus 2 lines in the network script; no new file on the system.
 - **Bugs found in testing**: the Keeper fixes small ones itself (re-tests, notes the fix on the pull request); big ones go back to the Builder through a comment on the pull request and a line in PLAN.md.
 - **C where speed matters, scripts for small tools**: C for anything that runs all the time, draws on screen or handles lots of data; short tools stay small shell scripts. The Keeper rewrites a script in C only if its numbers show it's slow.
+
+## 1 Dec 2026 (night, with the Builder): Golem Key app (PLAN 1.2)
+- **Engine: QEMU, carried along** (the same engine as the virtual laptop test); runs without installing anything in Windows.
+- **It lives on the pendrive** (started from GOLEMBOX); nothing is installed in Windows. GOLEMBOX will need to grow (32 MB is too small).
+- **Never asks for admin rights** on friends' laptops: uses Windows' fast mode (Hypervisor Platform) only if it's already on, otherwise runs slower.
