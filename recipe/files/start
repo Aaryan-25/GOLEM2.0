@@ -30,7 +30,7 @@ if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
         echo "GOLEM2.0: making your data room (first start only)..."
         /usr/bin/sfdisk -q --no-reread --relocate gpt-bak-std "$disk"          # use the whole pendrive
         echo ",,L" | /usr/bin/sfdisk -q --no-reread --append "$disk"           # new room in the free space
-        /usr/bin/sfdisk -q --no-reread --part-label "$disk" 4 golem-data
+        /usr/bin/sfdisk -q --no-reread --part-label "$disk" 5 golem-data
         /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle
         /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/disk/by-partlabel/golem-data
     fi
@@ -41,11 +41,22 @@ else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi
 
-# Boot diary: write what GOLEM2.0 found into GOLEM-DIARY.TXT in the pendrive's start room,
-# so it can be read from Windows (or a phone) even if the keyboard or screen doesn't work.
-$bb mount -t vfat /dev/disk/by-label/GOLEMSTART /mnt 2>/dev/null && {
+# The letterbox (GOLEMBOX): a small room Windows can open. Two jobs:
+#  1. If you put github-token.txt in it, move the token to where only admin can read it,
+#     then delete the file from the letterbox.
+#  2. Write the boot diary (GOLEM-DIARY.TXT) there, so you can read it from Windows.
+if $bb mount -t vfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null; then
+    note="No new token."
+    for f in /mnt/github-token*; do
+        [ -f "$f" ] || continue
+        $bb tr -d ' \r\n' < "$f" > /etc/golem/github-token
+        $bb chmod 600 /etc/golem/github-token
+        $bb rm -f "$f"
+        note="Token received and moved to a safe place (the file was deleted from the letterbox)."
+    done
     {
         echo "== GOLEM2.0 boot diary: $($bb date)"
+        echo "== $note"
         echo "== Version: $($bb cat /etc/golem/version)   Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
         echo "== Rooms mounted"; $bb grep -E "^/dev" /proc/mounts
         echo "== Hardware-waker running? $($bb pgrep udevd >/dev/null && echo yes || echo NO)"
@@ -57,4 +68,4 @@ $bb mount -t vfat /dev/disk/by-label/GOLEMSTART /mnt 2>/dev/null && {
         echo "== Kernel messages"; $bb dmesg
     } > /mnt/GOLEM-DIARY.TXT 2>&1
     $bb umount /mnt
-}
+fi

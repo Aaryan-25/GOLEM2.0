@@ -60,6 +60,10 @@ ok("your data room was made and is in use")
 
 send("cat /etc/golem/version"); wait("$ ")
 
+send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
+wait("TOKEN-42", password="arise"); wait("$ ")
+ok("the token from the letterbox is stored where only admin can read it")
+
 send("doas busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n && curl -sI https://github.com | grep HTTP")
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 ok("online (curl reached GitHub)")

@@ -39,9 +39,13 @@ jobs:
       - name: Get the virtual laptop (QEMU) and its UEFI firmware
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq qemu-system-x86 ovmf socat
+          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools
           xz -dk out/golem2.img.xz
           truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
+          # Like you would in Windows: drop a (pretend) token file into the letterbox.
+          printf 'test-token-for-the-virtual-laptop\r\n' > github-token.txt
+          mcopy -i out/golem2.img@@2113M github-token.txt ::/github-token.txt
+          echo "Letterbox before start:"; mdir -i out/golem2.img@@2113M ::/
 
       - name: Start GOLEM2.0 and use it like a person
         env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
@@ -58,6 +62,16 @@ jobs:
           sleep 2
           python3 tests/drive.py
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
+          echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2
+
+      - name: Check the letterbox, like you would in Windows afterwards
+        run: |
+          echo "Letterbox after start:"; mdir -i out/golem2.img@@2113M ::/
+          if mdir -i out/golem2.img@@2113M ::/github-token.txt >/dev/null 2>&1; then
+            echo "FAIL: the token file is still in the letterbox"; exit 1; fi
+          mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | head -n 3
+          mtype -i out/golem2.img@@2113M ::/GOLEM-DIARY.TXT | grep -q "Token received" || { echo "FAIL: diary missing or no token note"; exit 1; }
+          echo "OK: the token was taken and deleted, and the diary is readable in the letterbox"
 
       - name: Keep what the virtual laptop showed
         if: always()

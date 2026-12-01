@@ -142,6 +142,10 @@ grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/gr
 mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 65536
 mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
+# The letterbox (32 MB): a normal room Windows can open. Holds the boot diary, and takes your token file.
+mkfs.vfat -C -n GOLEMBOX /tmp/box.img 32768
+printf 'This is GOLEM2.0s letterbox.\r\n- GOLEM-DIARY.TXT: what GOLEM2.0 found on its last start.\r\n- To give GOLEM2.0 your GitHub token: save it here as github-token.txt.\r\n  On the next start it is moved somewhere safe and deleted from here.\r\n' > /tmp/readme.txt
+mcopy -i /tmp/box.img /tmp/readme.txt ::/README.TXT
 
 echo "== Step 7: make the system room (1 GB, room to grow)"
 USED=$(du -xsm "$ROOT" | cut -f1); echo "Inside: ${USED} MB of 1024 MB"
@@ -150,17 +154,19 @@ USED=$(du -xsm "$ROOT" | cut -f1); echo "Inside: ${USED} MB of 1024 MB"
 mkfs.ext4 -q -m 0 -O ^metadata_csum_seed,^orphan_file -L GOLEMSYS -d "$ROOT" /tmp/system.img 1024M
 cp /tmp/system.img "$OUT/system.img"       # also kept alone: this is what "update" downloads
 
-echo "== Step 8: the pendrive file: start room + system room A + empty room B"
+echo "== Step 8: the pendrive file: start room + system room A + empty room B + letterbox"
 # (Your data room is made on the pendrive itself, on the first start.)
-truncate -s 2115M "$OUT/golem2.img"
+truncate -s 2147M "$OUT/golem2.img"
 sfdisk -q "$OUT/golem2.img" <<EOF
 label: gpt
 start=1MiB,    size=64MiB,   type=uefi,  name=golem-start
 start=65MiB,   size=1024MiB, type=linux, name=golem-a
 start=1089MiB, size=1024MiB, type=linux, name=golem-b
+start=2113MiB, size=32MiB,   type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
 EOF
 dd if=/tmp/start.img  of="$OUT/golem2.img" bs=1M seek=1  conv=notrunc status=none
 dd if=/tmp/system.img of="$OUT/golem2.img" bs=1M seek=65 conv=notrunc status=none
+dd if=/tmp/box.img    of="$OUT/golem2.img" bs=1M seek=2113 conv=notrunc status=none
 
 echo "== Step 9: squeeze it for download"
 xz -T0 -6 "$OUT/golem2.img"
