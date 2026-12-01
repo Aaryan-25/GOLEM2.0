@@ -23,7 +23,7 @@ You ⇄ Council (decide what's next) → Builder (builds it, asks me along the w
 ## Rules for every chat
 1. Read README.md, CHATS.md, PLAN.md, DECISIONS.md, IDEAS.md and MAP.md first. Never re-argue DECISIONS.md.
 2. My older work is for reference: Aaryan-25/golem and Aaryan-25/shilp. Use what fits, but never bring anything in without telling me.
-3. Work only on your own branch. Only the Keeper merges into main, and only what passes every test.
+3. Work only on your own branch. Only the Keeper merges into main, and only what passes every test. **One exception:** the Council writes its own pages (PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, CHAT-PROMPTS.md) straight into main, after showing me the change.
 4. Keep it bare and hidden-free: every file explained in MAP.md, every download fingerprinted.
 5. Claude never runs on my laptops; it reaches them only through GitHub (reports, tasks, updates).
 6. Anything that needs me goes into "Waiting on me" in PLAN.md (which chat, what, how long it takes me).

@@ -43,3 +43,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **For now it sends by itself.** Later the Mask gets a switch so I can make it ask, only the first time on each laptop.
 - **Installing onto a PC is tried only on the virtual laptop for now.** I'll replace Windows on my laptops once I'm satisfied with GOLEM2.0; until then "not erasing my laptops yet" (30 Nov) stands.
 - **Testing on my laptops** can be done both ways: starting from the pendrive (boot menu: real hardware) and the Golem Key app in Windows (quick, pretend hardware).
+- **Drivers page** in the Control Panel (PLAN item 2): shows which parts have drivers and which are missing, and gets missing ones from Void's parts shop after I say yes (added to the strict list), so it works even without GitHub. Step 1.1 stays. Friends' laptops: the app part needs no drivers of its own; the bootable part does.
+- **The Council writes its own pages straight into main** (PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, CHAT-PROMPTS.md), after showing me the change; no pull request. Everything else still goes through the Keeper.

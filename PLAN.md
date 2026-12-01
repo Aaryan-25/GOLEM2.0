@@ -20,7 +20,7 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
    5. 💤 **Install onto a PC** (SPELL → Install, SPELL being the Control Panel's first tab, as in old Golem): tried **only on the virtual laptop** for now.
    6. 💤 **Golem Key's bootable part**: the same pendrive also starts on any PC from the boot menu (mostly what the pendrive already does), next to the app.
    Driver workarounds (driver packs from Void's shop, class drivers kept always, non-free shop for NVIDIA, phone key, USB Wi-Fi stick) go into steps 3 to 6 where they fit.
-2. 💤 **Finish the Control Panel**: tick-list of old Golem's pages, one tab at a time; Devices page (projector, webcam, printer…); carved letters, opening animation, sounds later.
+2. 💤 **Finish the Control Panel**: tick-list of old Golem's pages, one tab at a time; Devices page (projector, webcam, printer…); **Drivers page** (every part, ✅ has its driver or ❌ missing; gets missing ones straight from Void's parts shop after I say yes and adds them to the list, so it works even without GitHub); carved letters, opening animation, sounds later.
 3. 💤 **Lantern**: the only door to the outside, including USB ports. Lit/dark switch, live connections, per-app permissions, blocklist, **the Asus as my cloud** (sync; waiting room on the pendrive), phone access (Tailscale), online AI.
 4. 💤 **Mask**: truth log, integrity check (the anti-virus core), process watch, bareness audit; a switch for the part list: by itself (now) or ask only the first time on each laptop.
 5. 💤 **Echo**: my own AIs, offline (llama.cpp), several Echos each its own person, voice notes to text offline (whisper.cpp), Hinglish/Hindi/English; training on the Asus's NVIDIA card; a separate download, not part of the base.
