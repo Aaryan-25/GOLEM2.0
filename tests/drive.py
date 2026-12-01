@@ -35,7 +35,11 @@ def send(line):
     time.sleep(0.5); s.sendall((line + "\r").encode())
 
 def fail(why):
-    print("FAIL:", why); log.close(); sys.exit(1)
+    log.close()
+    print("FAIL:", why)
+    print("---- the last thing on the text port ----")
+    print(open("tests-typed.txt").read()[-2500:])
+    sys.exit(1)
 
 def ok(what):
     print("OK:", what)
@@ -48,10 +52,10 @@ def login(password):
 
 login("arise"); ok("reached the login screen and logged in")
 
-send("doas echo DOAS-WORKS"); wait("DOAS-WORKS", password="arise"); wait("$ ")
+send("doas sh -c 'echo DOAS-$((40+2))'"); wait("DOAS-42", password="arise"); wait("$ ")
 ok("doas works (admin rights after your password)")
 
-send("grep ' /home ' /proc/mounts && echo DATA-ROOM-THERE"); wait("DATA-ROOM-THERE"); wait("$ ")
+send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))"); wait("DATA-42"); wait("$ ")
 ok("your data room was made and is in use")
 
 send("cat /etc/golem/version"); wait("$ ")
