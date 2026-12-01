@@ -137,6 +137,9 @@ ls -l "$ROOT/etc/passwd" "$ROOT/etc/shadow" "$ROOT/usr/bin/udevd" "$ROOT/usr/bin
 echo "-- Try logging in inside the kitchen (no password needed here):"
 printf 'echo LOGIN-WORKS-AS:; cat /proc/self/status | grep Uid; exit\n' | \
     script -qec "chroot $ROOT /usr/local/bin/login -f lilgolemwitch" /dev/null 2>&1 | tail -n 5 || true
+echo "-- doas and its password checker (PAM):"
+ls -l "$ROOT/usr/bin/doas" "$ROOT/etc/pam.d" 2>&1; cat "$ROOT/etc/pam.d/doas" 2>&1
+find "$ROOT" -name "pam_unix.so" 2>&1 | head -3; echo "(end of pam_unix search)"
 echo "-- Check the password 'arise' against the stored one:"
 SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 [ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
