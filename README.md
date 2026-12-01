@@ -33,15 +33,18 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 ## Using it
 | Type | Does |
 |---|---|
-| `doas panel` | the Control Panel (Q/E tabs, arrows, Enter, Esc) |
+| `doas panel` | the Control Panel (Q/E tabs, arrows, Enter, Esc, F to find anything) |
 | `doas wifi list` / `doas wifi "Name" "Password"` / `doas wifi off` | Wi-Fi |
 | `doas phone` | online through the phone's USB cable (USB tethering) |
 | `doas update` | newest tested version (into the other room; asks first) |
 | `doas report` / `doas task` | send a report to Claude / run Claude's task (shown first, then y) |
 | `doas passwd lilgolemwitch` | change my password (the first one is `arise`) |
 | `doas reboot` / `doas poweroff` | restart / switch off |
+| `doas save list` / `make NAME` / `load NAME` / `delete NAME` | game-like saves (only in the Golem Key app) |
 
 To give GOLEM2.0 my GitHub token: save it as `github-token.txt` in the **GOLEMBOX** drive (from Windows). It's moved somewhere safe on the next start.
+
+**GOLEM2.0 inside Windows (the Golem Key app):** start GOLEM2.0 once from the boot menu first (it grows GOLEMBOX to 32 GB and prepares the app). Then, in Windows, double-click `GOLEM-KEY.cmd` in GOLEMBOX. It opens full screen; close it from inside (Power page, or `doas poweroff`). Internet is off at start: `doas wifi` turns it on through Windows' connection.
 
 ## Now
 See PLAN.md.
