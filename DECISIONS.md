@@ -33,3 +33,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **The Mask** (own chat): truth logs, optimising, keeping it bare, anti-virus, seeing everything inside.
 - **Size and "nothing hidden" are one job** (the Bareness chat). A **Tester** chat checks everything and is the only one that merges into main and publishes versions.
 - Drivers can't all come from GitHub. Workarounds: driver packs from Void's parts shop, universal class drivers kept always, Void's non-free shop for NVIDIA, the phone key or a USB Wi-Fi stick, or Golem Key as an app using the PC's own drivers.
+- **Guided and free chats**: Council, Flavours, Control Panel, Lantern and Mask follow this chat's rules (loop, easy language, options at every step). Bareness, Speed and Tester work on their own, asking only before removing something I use, touching my laptops' disks or files, or publishing a version; they report what they did in plain words in PLAN.md.
