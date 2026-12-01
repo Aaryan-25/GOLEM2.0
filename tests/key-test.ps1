@@ -20,7 +20,7 @@ $before = $watch | ForEach-Object { Get-ChildItem $_ -Force -ErrorAction Silentl
 if (-not (Test-Path "$dir\seed.img")) { Fail "no seed.img: the first start didn't prepare the app" }
 Write-Host "seed.img: $((Get-Item "$dir\seed.img").Length / 1MB) MB"
 $env:GOLEMKEY_TEST = '1'
-$app = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$dir\key.ps1`"" -PassThru -NoNewWindow
+$proc = Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$dir\key.ps1`"" -PassThru -NoNewWindow
 for ($i = 0; $i -lt 600 -and -not (Test-Path "$dir\test-port.txt"); $i++) { Start-Sleep 1 }
 if (-not (Test-Path "$dir\golem-key.qcow2")) { Fail "the app didn't make its own pendrive" }
 if (Test-Path "$dir\seed.img") { Fail "the seed wasn't removed after use" }
@@ -29,7 +29,7 @@ Ok "the app made its own pendrive from the seed (and removed the seed)"
 function Plug {   # (re)connect to the text port (GOLEM2.0 restarts when a save is loaded; a new port each start)
     $script:c = $null
     for ($i = 0; $i -lt 300 -and -not $script:c; $i++) {
-        if ($app.HasExited) { Fail "the app ended by itself (exit code $($app.ExitCode))" }
+        if ($proc.HasExited) { Fail "the app ended by itself (exit code $($proc.ExitCode))" }
         try { $port = [int](Get-Content "$dir\test-port.txt"); $script:c = [Net.Sockets.TcpClient]::new('127.0.0.1', $port) } catch { Start-Sleep -Milliseconds 300 } }
     if (-not $script:c) { Fail "can't reach the text port" }
     $script:s = $script:c.GetStream(); $script:seen = ''
@@ -49,7 +49,7 @@ function Wait([string[]]$words, [int]$timeout = 120, [string]$password) {
             $last = ($script:seen -split "`n")[-1].ToLower()
             if ($password -and $last.Contains('password:')) { $script:seen = ''; Send $password }
         } else { Start-Sleep -Milliseconds 200 }
-        if ($app.HasExited) { Fail "the app ended by itself while waiting for $words" }
+        if ($proc.HasExited) { Fail "the app ended by itself while waiting for $words" }
     }
     Fail "waited $timeout s for $words, never saw it"
 }
@@ -89,7 +89,7 @@ Wait '$ ' | Out-Null
 Send "echo after > ~/marker"; Wait '$ ' | Out-Null
 Send "doas save load s1"; Wait 'restarts into' 120 'arise' | Out-Null
 $c.Close(); Remove-Item "$dir\test-port.txt"
-for ($i = 0; $i -lt 300 -and -not (Test-Path "$dir\test-port.txt"); $i++) { if ($app.HasExited) { Fail "the app ended instead of restarting into the save" }; Start-Sleep 1 }
+for ($i = 0; $i -lt 300 -and -not (Test-Path "$dir\test-port.txt"); $i++) { if ($proc.HasExited) { Fail "the app ended instead of restarting into the save" }; Start-Sleep 1 }
 Plug
 Wait 'login:' 1800 | Out-Null; Send 'lilgolemwitch'; Wait 'assword:' | Out-Null; Send 'arise'; Wait '$ ' 60 | Out-Null
 Send "cat ~/marker"; if ((Wait 'before', 'after' 60) -ne 'before') { Fail "loading the save didn't bring the file back as it was" }
@@ -97,7 +97,7 @@ Wait '$ ' | Out-Null
 Ok "loading a save restarted GOLEM2.0 into it (a file changed after saving came back as it was)"
 
 Send "doas poweroff"; Wait 'assword' 30 | Out-Null; Send 'arise'
-if (-not $app.WaitForExit(300000)) { Fail "the app didn't end after GOLEM2.0 switched off" }
+if (-not $proc.WaitForExit(300000)) { Fail "the app didn't end after GOLEM2.0 switched off" }
 Ok "doas poweroff shut GOLEM2.0 down properly and the app ended by itself"
 
 Remove-Item "$dir\test-port.txt" -ErrorAction SilentlyContinue

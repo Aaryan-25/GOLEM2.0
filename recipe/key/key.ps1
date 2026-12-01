@@ -107,8 +107,8 @@ do {
 
     # 3. Serve GOLEM2.0's requests until it switches itself off.
     while (-not $q.HasExited) {
-        if (-not $pending.Wait(300)) { continue }
-        $line = $pending.Result; if ($null -eq $line) { break }
+        try { if (-not $pending.Wait(300)) { continue }; $line = $pending.Result } catch { break }   # (the line closes when GOLEM2.0 switches off)
+        if ($null -eq $line) { break }
         $pending = $kr.ReadLineAsync()
         $cmd, $name = ($line.Trim() -split ' ', 2)
         if ($name -and $name -notmatch '^[A-Za-z0-9_-]{1,40}$') { $kw.WriteLine('ERROR names may use letters, digits, - and _ only'); continue }
