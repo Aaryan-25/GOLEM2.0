@@ -22,8 +22,13 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
    4. 💤 **golem-dell and golem-asus** (Asus: Intel + NVIDIA from Void's non-free shop, its keyboard and Wi-Fi).
    5. 💤 **Install onto a PC** (SPELL → Install, SPELL being the Control Panel's first tab, as in old Golem): tried **only on the virtual laptop** for now.
    6. 💤 **Golem Key's bootable part**: the same pendrive also starts on any PC from the boot menu (mostly what the pendrive already does), next to the app.
+   My laptops' models (for working out their parts before any flash): **Dell Latitude 3180** and **Asus TUF Gaming F15 FX506LH**.
    Driver workarounds (driver packs from Void's shop, class drivers kept always, non-free shop for NVIDIA, phone key, USB Wi-Fi stick) go into steps 3 to 6 where they fit.
-2. 💤 **Finish the Control Panel**: tick-list of old Golem's pages, one tab at a time; Devices page (projector, webcam, printer…); **Drivers page** (every part, ✅ has its driver or ❌ missing; gets missing ones straight from Void's parts shop after I say yes and adds them to the list, so it works even without GitHub); carved letters, opening animation, sounds later.
+2. 💤 **Finish the Control Panel**: all page choices settled with the Council (2 Dec); build tab by tab, then the Keeper tests every page. Four tabs (MEMORIES removed as a settings tab; its jobs moved):
+   - **SPELL (the system)**: Update ✅, Power ✅, Install onto this PC (step 1.5), Running (what runs, memory, close), Startup (what starts; stop with password, core parts warn), Storage (space, clean up), **Saves** (game-like: make, name, load, delete), **Send to Claude** ✅ (moved from MEMORIES), **Truth log** (from the Mask; moved from MEMORIES).
+   - **WEAVE (connections and devices)**: Wi-Fi ✅, Phone key ✅, Keys, **Drivers** (every part ✅ has its driver or ❌ missing; gets missing ones straight from Void's parts shop after I say yes and adds them to the list, so it works even without GitHub), **Devices** (projector, webcam, printer…), clock, brightness, battery (80% charge limit), keyboard repeat and touchpad. Later: Bluetooth, Sound (both off for now). From the Lantern later: app permissions, tracker and ad blocking, hidden PC name and MAC.
+   - **MIMIC (the look)**: Face (white-on-black or black-on-white), Animations ✅ (5 levels), text size, night light, Red alert (battery and drive warnings), keyboard light (Asus only). Dropped: colours (black and white only), windows-as-sand (no windows without Xorg). Later: start screen, lock screen, waking up, transitions, carved letters, opening animation, sounds.
+   - **TRUE NAME (about and principles)**: About ✅, All keys, Golem's principles (my 4 rules).
 3. 💤 **Lantern**: the only door to the outside, including USB ports. **Golem Key and Windows files** (to settle at that stage): GOLEM2.0 in the app may see, copy and change the friend's files; Windows sees only my SWAP folder. Lit/dark switch, live connections, per-app permissions, blocklist, **the Asus as my cloud** (sync; waiting room on the pendrive), phone access (Tailscale), online AI.
 4. 💤 **Mask**: truth log, integrity check (the anti-virus core), process watch, bareness audit; a switch for the part list: by itself (now) or ask only the first time on each laptop.
 5. 💤 **Echo**: my own AIs, offline (llama.cpp), several Echos each its own person, voice notes to text offline (whisper.cpp), Hinglish/Hindi/English; training on the Asus's NVIDIA card; a separate download, not part of the base.
@@ -77,6 +82,5 @@ Working:
 
 ## Waiting on me (Aaryan)
 Each chat that needs me adds a line here: which chat, what, how long it takes.
-- ⏳ Tell the Council the exact model names of the Dell and the Asus (written on the sticker underneath, or Windows: Settings → System → About), so the Builder can work out their parts without flashing (1 minute)
 - 💤 When the proper build is ready (not before): flash it, start the Dell and the Asus from the pendrive once each and go online (the part lists send themselves), then try the Golem Key app in Windows
 - 💤 Make the GitHub token for golem-reports (only needed from the proper build on)
