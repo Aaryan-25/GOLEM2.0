@@ -54,7 +54,7 @@ jobs:
                 [a-z0-9]) k=$c ;; " ") k=spc ;; "/") k=slash ;; ".") k=dot ;; "-") k=minus ;;
                 "|") k=shift-backslash ;; "_") k=shift-minus ;; "*") k=shift-8 ;; *) k=spc ;;
               esac
-              mon "sendkey $k"; sleep 0.1
+              mon "sendkey $k"; sleep 0.3
             done
             mon "sendkey ret"; sleep 1
           }
@@ -64,7 +64,7 @@ jobs:
             echo "Picture taken at ${t}s"
           done
           # Log in by typing, like you would on the laptop, then look around.
-          type lilgolemwitch; sleep 2; type arise; sleep 3
+          type lilgolemwitch; sleep 3; type arise; sleep 4
           mon "screendump screens/after-login.png -f png"
           type "ls -l /usr/bin/udevd /usr/bin/udevadm"
           type "cat /proc/modules | cut -d -f1 | wc -l"

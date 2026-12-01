@@ -20,3 +20,20 @@ $bb hostname golem
 /usr/bin/udevd --daemon
 /usr/bin/udevadm trigger --action=add
 /usr/bin/udevadm settle
+
+# Boot diary: write what GOLEM2.0 found into GOLEM-DIARY.TXT in the pendrive's start room,
+# so it can be read from Windows (or a phone) even if the keyboard or screen doesn't work.
+$bb mount -t vfat /dev/disk/by-label/GOLEMSTART /mnt 2>/dev/null && {
+    {
+        echo "== GOLEM2.0 boot diary: $($bb date)"
+        echo "== Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
+        echo "== Hardware-waker running? $($bb pgrep udevd >/dev/null && echo yes || echo NO)"
+        echo "== Keyboards and other input devices"; $bb cat /proc/bus/input/devices
+        echo "== USB devices"; for d in /sys/bus/usb/devices/*; do
+            [ -f "$d/idVendor" ] && echo "$($bb cat $d/idVendor):$($bb cat $d/idProduct) $($bb cat $d/product 2>/dev/null)"; done
+        echo "== Drivers loaded"; $bb cut -d' ' -f1 /proc/modules | $bb sort | $bb tr '\n' ' '; echo
+        echo "== Network cards"; $bb ls /sys/class/net
+        echo "== Kernel messages"; $bb dmesg
+    } > /mnt/GOLEM-DIARY.TXT 2>&1
+    $bb umount /mnt
+}

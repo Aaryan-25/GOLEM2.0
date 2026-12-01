@@ -95,7 +95,7 @@ du -xm "$ROOT" | sort -n | tail -n 25 | sed "s|$ROOT||" | tee -a "$OUT/parts-rec
 
 echo "== Step 4: add GOLEM2.0's own files"
 # The toolbox: put it in, and give its main tools their names (init, getty, login, sh, passwd).
-mkdir -p "$ROOT/usr/local/bin" "$ROOT/etc/golem"
+mkdir -p "$ROOT/usr/local/bin" "$ROOT/etc/golem" "$ROOT/mnt"
 cp /tmp/busybox "$ROOT/usr/local/bin/busybox"
 for name in init getty login sh passwd; do
     ln -sf busybox "$ROOT/usr/local/bin/$name"
@@ -134,7 +134,7 @@ echo "-- passwd:"; tail -n 3 "$ROOT/etc/passwd" | cat -A
 echo "-- group:";  tail -n 3 "$ROOT/etc/group" | cat -A
 echo "-- shadow (names only):"; cut -d: -f1 "$ROOT/etc/shadow" | tr '\n' ' '; echo
 ls -l "$ROOT/etc/passwd" "$ROOT/etc/shadow" "$ROOT/usr/bin/udevd" "$ROOT/usr/bin/udevadm" 2>&1
-ls "$ROOT/usr/lib/modules/"*/kernel/drivers/hid | tr '\n' ' '; echo
+grep -E "USE_BB_PWD_GRP|USE_BB_SHADOW|USE_BB_CRYPT|FEATURE_SHADOWPASSWDS" /tmp/busybox-1.37.0/.config
 
 echo "== Step 6: make the start room (64 MB): the boot menu"
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
