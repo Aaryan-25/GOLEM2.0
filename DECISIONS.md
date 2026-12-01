@@ -61,3 +61,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
   - **QEMU** (a program that pretends to be a whole computer, so GOLEM2.0 runs inside Windows) is **built by us from source**, only the engine we need, fingerprinted.
   - **GOLEMBOX grows to 32 GB** on my 64 GB pendrive: QEMU, my saves and the app's files. The rest stays the data room.
   - **Saves like in a game, in the app only for now**: I make, name, load and delete saves myself; a save holds everything, my files included. **One automatic save before each update**, each new one replacing the last.
+- **Questions go to the Council**: most questions are asked in the Council chat, not the Builder. The Builder may ask me only quick yes/no surprises; anything else it writes as "❓ for the Council" in PLAN.md on its branch, and the Council asks me.
