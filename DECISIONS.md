@@ -95,3 +95,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Asus: Intel graphics only for now; NVIDIA's closed driver comes with Echo.** The HDMI port may not work until then.
 - **Lantern, more**: the Asus cloud syncs only folders I choose, by itself whenever the Asus is reachable and the Lantern is lit; in the Golem Key app the friend's files are always open to GOLEM2.0 (Windows sees only my SWAP); online AI goes through golem-reports, like `doas report`.
 - **The Lantern and the Mask must be the best at what they're supposed to do** (corrected the same morning: "efficient" means doing their job fully, not using little memory): nothing gets in or out without passing the Lantern, and nothing happens inside without the Mask seeing it.
+- **Lantern extras**: a panic key (go dark at once), per-app site lists, every site-name lookup through the Lantern, and live connections showing the company and country of each.
