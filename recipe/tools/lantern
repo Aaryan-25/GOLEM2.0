@@ -69,7 +69,7 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
         else
             echo "    meta skuid dnsmasq meta l4proto { tcp, udp } th dport 53 accept comment \"the Lantern's own lookups\""
         fi
-        echo "    meta l4proto { tcp, udp } th dport 53 counter drop comment \"lookups around the Lantern\""
+        echo "    meta l4proto { tcp, udp } th dport 53 counter log prefix \"LANTERN-AROUND \" flags skuid drop comment \"lookups around the Lantern\""
         echo "    meta l4proto { tcp, udp } th dport 853 counter drop comment \"secret lookups (DNS over TLS)\""
         echo "    ip daddr @doh4 counter drop comment \"secret lookups (DNS over HTTPS)\""
         echo "    ip6 daddr @doh6 counter drop comment \"secret lookups (DNS over HTTPS)\""
