@@ -217,7 +217,13 @@ cp tools/lantern "$ROOT/usr/local/bin/lantern"; chmod +x "$ROOT/usr/local/bin/la
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern
-grep -q '^dnsmasq:' "$ROOT/etc/passwd" || { echo "The lookup helper's own user (dnsmasq) is missing"; exit 1; }
+# The lookup helper runs as its own user (no login), so the firewall can tell its lookups apart.
+if ! grep -q '^dnsmasq:' "$ROOT/etc/passwd"; then
+    u=953; while cut -d: -f3 "$ROOT/etc/passwd" | grep -qx $u || cut -d: -f3 "$ROOT/etc/group" | grep -qx $u; do u=$((u-1)); done
+    echo "dnsmasq:x:$u:$u:the Lantern's lookup helper:/var/empty:/bin/false" >> "$ROOT/etc/passwd"
+    echo "dnsmasq:x:$u:" >> "$ROOT/etc/group"
+    [ -f "$ROOT/etc/shadow" ] && echo "dnsmasq:!:1::::::" >> "$ROOT/etc/shadow"
+fi
 # The blocklist: StevenBlack's hosts list (MIT licence), pinned to one version, fingerprint-checked.
 SB=530c7dc68775478f7260c20dd943018a35c65595
 curl -sSfL -o /tmp/blocklist "https://raw.githubusercontent.com/StevenBlack/hosts/$SB/hosts"
