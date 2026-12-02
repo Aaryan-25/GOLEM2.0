@@ -211,7 +211,7 @@ vpn_off() {
     $bb sleep 1; $bb ip link del golemvpn 2>/dev/null
     for e in $(echo "$veps" | $bb tr ',' ' '); do $bb ip route del "$e" 2>/dev/null; done
     [ -s "$R/vpn.route" ] && $bb ip route replace $($bb cat "$R/vpn.route") 2>/dev/null; $bb rm -f "$R/vpn.route"
-    [ -e "$R/upstream.novpn" ] && /usr/bin/mv "$R/upstream.novpn" "$R/upstream" && $bb chmod 644 "$R/upstream"
+    [ -e "$R/upstream.novpn" ] && $bb chmod 644 "$R/upstream.novpn" && /usr/bin/mv "$R/upstream.novpn" "$R/upstream"
     $bb rm -f "$R/vpn"
     echo "$($bb date '+%F %T') VPN off: $vname" >> "$REC/records.txt" 2>/dev/null; truth "VPN off: $vname"
 }
@@ -245,7 +245,7 @@ vpn_on() {
         $bb ip link set golemvpn up
         $bb ip route replace default dev golemvpn
         d=$(val DNS | $bb tr ',' ' '); [ -n "$d" ] && { : > "$R/upstream.new"; for x in $d; do echo "nameserver $x" >> "$R/upstream.new"; done
-                                                  /usr/bin/mv "$R/upstream.new" "$R/upstream"; $bb chmod 644 "$R/upstream"; }
+                                                  $bb chmod 644 "$R/upstream.new"; /usr/bin/mv "$R/upstream.new" "$R/upstream"; }
     else
         $bb rm -f "$R/vpn-up"
         /usr/bin/modprobe -q tun; i=0; while [ ! -e /dev/net/tun ] && [ $i -lt 20 ]; do $bb sleep 0.1; i=$((i+1)); done
@@ -364,7 +364,7 @@ vpn-up)   # (OpenVPN, once its tunnel is open) the lookup servers it gives, for 
     : > "$R/upstream.new"
     for i in 1 2 3 4 5 6 7 8 9; do eval o=\$foreign_option_$i
         case "$o" in "dhcp-option DNS "*) echo "nameserver ${o#dhcp-option DNS }" >> "$R/upstream.new" ;; esac; done
-    [ -s "$R/upstream.new" ] && /usr/bin/mv "$R/upstream.new" "$R/upstream"; $bb chmod 644 "$R/upstream"
+    [ -s "$R/upstream.new" ] && $bb chmod 644 "$R/upstream.new"; /usr/bin/mv "$R/upstream.new" "$R/upstream"
     : > "$R/vpn-up" ;;
 watch) watch ;;
 ""|status)
