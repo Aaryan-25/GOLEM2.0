@@ -83,13 +83,15 @@ find "$FW" \( -type f -o -type l \) | while read -r f; do
     if [ "$keep" = no ]; then rm -f "$f"; fi
 done
 find "$FW" -type d -empty -delete
-# Intel Wi-Fi: each card comes in many versions (e.g. -29, -34, -36). Keep only the newest.
-for f in "$FW"/iwlwifi-*.ucode*; do
-    [ -e "$f" ] || continue
+# Intel Wi-Fi: each card comes in many versions (e.g. -29, -34, -36). Keep only the newest
+# (in both places: the top folder and intel/iwlwifi), then drop shortcuts that point nowhere.
+for f in "$FW"/iwlwifi-*.ucode* "$FW"/intel/iwlwifi/iwlwifi-*.ucode*; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
     card=${f%-*}                                  # the name without its version number
     newest=$(ls "$card"-*.ucode* | sort -V | tail -n1)
     if [ "$f" != "$newest" ]; then rm -f "$f"; fi
 done
+find "$FW" -xtype l -delete
 # Kernel drivers: remove every folder named in drivers-remove.txt.
 for k in "$ROOT"/usr/lib/modules/*/kernel; do
     sed 's/#.*//' drivers-remove.txt | while read -r d keepword keep; do
