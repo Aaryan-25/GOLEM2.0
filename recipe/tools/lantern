@@ -246,6 +246,7 @@ vpn_on() {
 case "$1" in
 boot)
     rules dark; echo dark > "$R/state"
+    $bb ip link set lo up              # the laptop's own inside line (the lookup helper lives on it)
     for c in $(cards); do $bb ip link set "$c" down 2>/dev/null; done
     lookups
     # Connection records: how much each connection carried and for how long.
