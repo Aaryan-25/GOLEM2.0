@@ -12,6 +12,12 @@
 #   mask harden             (the start script) lock the kernel down: no peeking, no new code sneaking in
 #   mask start-chain        (the start script) what started, as the security chip (TPM) recorded it,
 #                           compared with the last good start
+#   mask paused             programs paused for changing many of your files fast
+#   mask resume PID | end PID      let a paused (or unknown) program go on, or end it
+#   mask allow PROGRAM      a program outside the system files that may run without a Red alert
+#   mask door FILE...       may these go to Windows (GOLEMBOX, SWAP)? Windows programs, scripts, shortcut
+#                           tricks and Office files with macros need your yes (--yes)
+#   mask audit              anything on the system that the cook didn't put there (/etc)
 # 📝 based on old Golem: mask/truth.py (the truth log), mask/integrity.py (the start check).
 bb=/usr/local/bin/busybox
 M=/home/.mask
@@ -87,6 +93,34 @@ start-chain)
         alert "The start changed (boot menu, kernel or starter pack) without an update. Look at the truth log."
         echo "The start CHANGED (the security chip's record differs)."; exit 1
     fi ;;
+paused) $bb grep 'PAUSED' "$LOG" 2>/dev/null | $bb tail -n 5 ;;
+resume) [ -n "$2" ] && $bb kill -CONT "$2" && log mask "resumed by ${DOAS_USER:-root}: pid $2" && echo "Going on: $2" ;;
+end)    [ -n "$2" ] && $bb kill -KILL "$2" 2>/dev/null; $bb kill -CONT "$2" 2>/dev/null; log mask "ended by ${DOAS_USER:-root}: pid $2"; echo "Ended: $2" ;;
+allow)  [ -f "$2" ] || { echo "No program $2."; exit 1; }
+        echo "$2" >> /etc/golem/mask-allowed.txt; log mask "allowed to run: $2"; echo "Allowed: $2" ;;
+door)
+    shift; yes=0; [ "$1" = --yes ] && { yes=1; shift; }; bad=0
+    for f in "$@"; do
+        why=""
+        case "$(echo "${f##*/}" | $bb tr 'A-Z' 'a-z')" in
+            *.exe|*.dll|*.scr|*.com|*.msi|*.msp|*.cpl|*.sys|*.drv|*.ocx|*.pif) why="a Windows program" ;;
+            *.bat|*.cmd|*.ps1|*.psm1|*.vbs|*.vbe|*.js|*.jse|*.wsf|*.wsh|*.hta|*.reg|*.jar|*.py) why="a script" ;;
+            *.lnk|*.url|*.scf|*.library-ms|*.settingcontent-ms|*.iso|*.img|*.vhd|*.vhdx) why="a shortcut trick or disk image" ;;
+            *.docm|*.dotm|*.xlsm|*.xltm|*.xlam|*.pptm|*.potm|*.ppam|*.ppsm|*.sldm) why="an Office file with macros" ;;
+            *.doc|*.xls|*.ppt|*.docx|*.xlsx|*.pptx) $bb grep -qa 'vbaProject' "$f" 2>/dev/null && why="an Office file with macros" ;;
+        esac
+        [ -z "$why" ] && [ "$(/usr/bin/head -c 2 "$f" 2>/dev/null)" = MZ ] && why="a Windows program (inside)"
+        if [ -n "$why" ]; then
+            if [ $yes = 1 ]; then log mask "door: let through $f ($why), with your yes"
+            else echo "Stopped at the door: ${f##*/} is $why. If you're sure, say yes (--yes)."; bad=1; log mask "door: stopped $f ($why)"; fi
+        fi
+    done
+    exit $bad ;;
+audit)
+    # Every file in /etc the cook made is listed (system-etc.txt); anything else was added later.
+    cd / && /usr/bin/find etc -type f 2>/dev/null | $bb sort > /run/golem/etc-now.txt
+    extra=$(/usr/bin/comm -13 /usr/local/lib/golem/system-etc.txt /run/golem/etc-now.txt | $bb grep -v '^etc/golem/' )
+    if [ -n "$extra" ]; then echo "Added after the cook (outside your settings):"; echo "$extra"; else echo "Nothing on the system that the cook didn't put there (besides your settings)."; fi ;;
 ""|status)
     echo "System files: $(/usr/bin/mountpoint -q /usr && $bb grep -q ' /usr .*[ ,]ro[ ,]' /proc/mounts && echo locked || echo unlocked)"
     echo "Truth log: $($bb grep -c . "$LOG" 2>/dev/null || echo 0) lines"

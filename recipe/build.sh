@@ -217,6 +217,7 @@ mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/g
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask "$ROOT/usr/local/bin/"
 for t in lantern ask friend asus mask; do chmod +x "$ROOT/usr/local/bin/$t"; done
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c        # the Mask's eyes while running
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern
@@ -282,6 +283,7 @@ SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 # The Mask's start check: the fingerprint of every system file (/usr), and the fingerprint of that list,
 # kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
 mkdir -p "$ROOT/usr/local/lib/golem"
+(cd "$ROOT" && find etc -type f | sort) > "$ROOT/usr/local/lib/golem/system-etc.txt"     # (mask audit)
 (cd "$ROOT" && find ./usr -type f ! -path ./usr/local/lib/golem/system.sha256 -print0 | sort -z | xargs -0 sha256sum) \
     > "$ROOT/usr/local/lib/golem/system.sha256"
 sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum

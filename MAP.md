@@ -52,6 +52,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/friend | Inside the Golem Key app: the friend's files (list, copy, change) and the SWAP folder, over the private line (`doas friend ...`) |
 | tools/asus | The Asus as my cloud: the private tunnel (tailscale, with my own Headscale on the Asus, no company servers or relays), the folders I choose syncing both ways (rsync), and `asus serve` to be the Asus |
 | tools/mask | The Mask: the chained truth log (/home/.mask/truth.log, kept forever), the start check of every system file (list: /usr/local/lib/golem/system.sha256; its fingerprint: golem/a.sum, b.sum in the start room), system files locked (/usr read-only), kernel hardening, verified start with the security chip (TPM) |
+| mask/watch.c | `mask-watch` (started at boot, kept running): sees every file written and by which program (guarded files: Red alert), pauses a program changing many of my files fast, Red alert for unknown programs, checks its partner (golem-watch) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -78,7 +79,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -96,6 +97,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
 | /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
 | /etc/golem/rooms.key | The room key (random, made on the first start, admin-only, inside the locked system room): opens the data room by itself; lets updates and Install copy the lock |
+| /usr/local/lib/golem/system.sha256, system-etc.txt | The Mask's lists: every system file's fingerprint, and every file the cook put in /etc (mask audit) |
+| /etc/golem/mask-allowed.txt | Programs outside the system files allowed to run (mask allow) |
 | /home/.mask/ | The Mask: truth.log (chained, kept forever), start-chain.a/b (the good start, as the security chip recorded it) |
 | /home/.lantern/asus/ | The tunnel's state, sync records; on the Asus also Headscale and the synced folders |
 | /home/.saves/, /home/.looks/ | Your pendrive saves and imported look packs (inside the locked data room) |

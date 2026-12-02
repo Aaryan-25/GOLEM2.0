@@ -132,6 +132,7 @@ unix_socket_permission: "0700"
 logtail:
   enabled: false
 EOF
+    $bb grep -qxF "$HS" /etc/golem/mask-allowed.txt 2>/dev/null || echo "$HS" >> /etc/golem/mask-allowed.txt   # (the Mask knows it)
     $bb pgrep '^headscale$' >/dev/null || { "$HS" serve -c "$A/hs/config.yaml" </dev/null >>"$A/hs/log.txt" 2>&1 & }
     i=0; while [ ! -S "$R/headscale.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
     "$HS" -c "$A/hs/config.yaml" users create golem >/dev/null 2>&1
