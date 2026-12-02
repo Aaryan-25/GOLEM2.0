@@ -87,3 +87,7 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Control Panel, whole panel**: changes apply at once (password only for admin ones); F finds anything; Red alert for battery low (10%), pendrive almost full, Mask warnings, a new USB device, and anything else as needed; idle: dim after 2 minutes, lock after 5.
 - **The Builder saves tokens**: bundles several small steps into one cook and test, builds look-alike things from one template (one "list plus choices" page for the Control Panel), and explains briefly while working alone.
 - **Old files as recipes**: the Builder may use any file from old Golem and Shilp as a recipe and write it straight in C or shell, without asking first, noting each with "📝 based on old Golem: <file>". No Python comes in (copying Python and converting later would cost more overall).
+
+## 2 Dec 2026 (morning)
+- **Golem Key close button**: does nothing for now (switch off from inside, the Power page); becomes a proper shutdown once the Keeper swaps in the self-built QEMU.
+- **Drivers page uses xbps** (Void's own parts-shop tool, a few MB), brought back only for getting missing drivers, and only after my yes.
