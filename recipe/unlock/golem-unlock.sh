@@ -34,7 +34,7 @@ ask() {
           stty echo < $c 2>/dev/null; printf '\n' > $c ) &
         pids="$pids $!"
     done
-    while ! ls /tmp/pw.console /tmp/pw.ttyS0 >/dev/null 2>&1; do sleep 0.2; done
+    while [ ! -e /tmp/pw.console ] && [ ! -e /tmp/pw.ttyS0 ]; do sleep 0.2; done   # (whichever answers first)
     sleep 0.2; kill $pids 2>/dev/null
     for c in /dev/console /dev/ttyS0; do [ -c $c ] && stty echo < $c 2>/dev/null; done
     cat /tmp/pw.console 2>/dev/null || cat /tmp/pw.ttyS0
