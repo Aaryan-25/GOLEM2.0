@@ -110,6 +110,14 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **2–3 Dec 2026 (night): checking the Builder's day of work (1.3–1.6, Start panel, encryption, FATE's bits, Lantern parts 1–4). NOT merged yet: waiting for GitHub.**
+  - Merge: no clashes at all with main (the Council's answers stay as they are). Merged on the keeper branch only.
+  - Read the code: encryption (LUKS2; your password never written to disk; the room key lives inside the locked room; wrong password just asks again); the Start panel runs without a password but can only sleep, restart, switch off or hand over to FATE (which asks the password); the Lantern's firewall blocks everything coming in, blocks and logs lookups that go around it, blocks secret lookups, and with the VPN nothing leaves outside it; every new download (blocklist, company-and-country list, toolbox) is pinned by fingerprint.
+  - Fixed in the tests (mine): the Builder's new "test this exact cook" option could have let a test on main publish a cook from another branch; now a named cook must come from the branch being tested.
+  - First cook of the merge (before the Builder's last 3 commits) passed. Sizes, proper build: system room **284 → 417 MB** (sound back on, both laptops' drivers and firmware, firewall, VPN, encryption tools, blocklist 80,616 sites, company-and-country list 2.9 MB); the start room now holds each room's kernel (15 MB) and starter pack (45 MB, worth a look later); pendrive download 214 → 338 MB; `doas update` download 172 → 238 MB.
+  - The cook with the Builder's last 3 commits couldn't start: GitHub's image store (ghcr.io) failed twice, then GitHub Actions left it queued. Nothing is wrong in our code. Next session: cook keeper, test that exact cook, then merge into main if everything passes.
+  - Note: a pendrive already flashed with v32 can't update to this version (new layout: 256 MB start room, locked rooms); flash it fresh. Your laptops get it first-flash, so this is only for old test pendrives.
+  - For my list: pin the Void kitchen itself by fingerprint (it's fetched as "latest").
 - **2 Dec 2026: checked and merged the Builder's night work** (step 1.2: the Golem Key app; item 2: the Control Panel from one template).
   - Clash: only PLAN.md and DECISIONS.md, where the Council had already answered the Builder's two ❓ (closing the window; xbps for the Drivers page). Kept main's answers, kept the Builder's 📝 notes, and marked its two ❓ as answered. The code had no clash.
   - Read the code: every download for the app's engine is checked by a chain (MSYS2's keys pinned by fingerprint → the shop's signed list → each package's fingerprint); the first-start changes (bigger letterbox, room B, seed) only happen once, on a new pendrive; the panel's settings are kept by updates.
