@@ -11,6 +11,12 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 - ✅ Data room (made on the first start), letterbox (GOLEMBOX) with boot diary and token pickup
 - ✅ Control Panel: tabs, first pages, sand page changes, drift, the light, 5 animation levels
 
+## The proper build (what must be done before I flash, settled 2 Dec)
+- **Everything in the Builder's list below**: item 1 (Golem Key app, one pendrive for every laptop, Install tried on the virtual laptop), the whole Control Panel, the Lantern with rooms, cages, the Mask, Echo, and the terminal and editor.
+- **Near-perfect on the first flash**: since my laptops are never touched before it, the Builder and Keeper check every driver and setting against both models (Dell Latitude 3180, Asus TUF F15 FX506LH) as carefully as they can.
+- **Size target (about 200 MB) is nice to have**, not a must.
+- Every Keeper test passes. Then the Keeper asks me, publishes it, and I flash.
+
 ## Builder: the order (one at a time; the Council and I can change it)
 **Night shift, 2 Dec 2026 (tonight only):** the Builder does step 1.2 (a) to (d), then starts the Control Panel (item 2), jumping ahead of 1.3 to 1.6; only the Builder runs (to save tokens): it cooks and runs the virtual-laptop test on its own branch itself (a test on a side branch never publishes), stacking the steps on its branch. The Keeper checks and merges everything in the morning. Nothing is published.
 1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
