@@ -12,6 +12,9 @@
 # GOLEM2.0 inside talks to this script through a private line (virtio port "golem.key"):
 #   SAVE name / LOAD name / DELETE name / LIST   game-like saves (disk snapshots; loading restarts into it)
 #   NET ON / NET OFF                             internet through Windows' connection
+#   FILES / GET / PUT / SWAP                     the friend's files (see Files below); the SWAP folder
+# Windows sees only the SWAP folder (GOLEMBOX\SWAP): everything else of GOLEM2.0's is inside the
+# app's pendrive, locked with your password.
 # Test mode (GOLEMKEY_TEST=1): no window; the text port is a private line whose number goes into
 # test-port.txt, so the Windows test can log in and type (tests/key-test.ps1).
 $ErrorActionPreference = 'Stop'
@@ -21,6 +24,40 @@ $disk   = Join-Path $here 'golem-key.qcow2'
 $vars   = Join-Path $here 'vars.qcow2'
 $seed   = Join-Path $here 'seed.img'
 $test   = $env:GOLEMKEY_TEST -eq '1'
+
+# The friend's files, always open to GOLEM2.0 in the app (the Council, 2 Dec): it may see, copy and
+# change them. Paths and names travel as base64 (any letters, spaces), files in 64 KB pieces.
+#   FILES            the drives, and the SWAP folder      FILES path       what's in a folder
+#   GET at path      a 64 KB piece of a file ("OK size piece")
+#   PUT at path data write a piece (at 0 the file starts over)   SWAP   the SWAP folder's path
+$swap = Join-Path (Split-Path -Parent $here) 'SWAP'
+function B64($s) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$s)) }
+function Un64($s) { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s)) }
+function Files($cmd, $rest) {
+    try {
+        $a = @(); if ($rest) { $a = @($rest -split ' ') }
+        switch ($cmd) {
+            'SWAP'  { [void](New-Item -ItemType Directory -Force $swap); return 'OK ' + (B64 $swap) }
+            'FILES' {
+                if ($a.Count -eq 0) {
+                    [void](New-Item -ItemType Directory -Force $swap)
+                    $e = @(Get-PSDrive -PSProvider FileSystem | ForEach-Object { B64 ('D|' + $_.Root) }) + @(B64 ('D|' + $swap))
+                    return 'OK ' + ($e -join ' ') }
+                $e = @(Get-ChildItem -LiteralPath (Un64 $a[0]) -Force -ErrorAction Stop | ForEach-Object {
+                    if ($_.PSIsContainer) { B64 ('D|' + $_.Name) } else { B64 ('F|' + $_.Length + '|' + $_.Name) } })
+                return 'OK ' + ($e -join ' ') }
+            'GET'   {
+                $fs = [IO.File]::Open((Un64 $a[1]), 'Open', 'Read', 'ReadWrite')
+                try { $fs.Position = [long]$a[0]; $buf = New-Object byte[] 65536; $n = $fs.Read($buf, 0, 65536)
+                      return "OK $($fs.Length) " + [Convert]::ToBase64String($buf, 0, $n) } finally { $fs.Close() } }
+            'PUT'   {
+                $off = [long]$a[0]; $d = [byte[]]@(); if ($a.Count -gt 2) { $d = [Convert]::FromBase64String($a[2]) }
+                $fs = [IO.File]::Open((Un64 $a[1]), $(if ($off -eq 0) { 'Create' } else { 'OpenOrCreate' }), 'Write')
+                try { $fs.Position = $off; $fs.Write($d, 0, $d.Length) } finally { $fs.Close() }
+                return 'OK' }
+        }
+    } catch { return 'ERROR ' + ($_.Exception.Message -replace '[\r\n]+', ' ') }
+}
 
 function Say($text) {
     if ($test) { Write-Output $text; return }
@@ -111,6 +148,7 @@ do {
         if ($null -eq $line) { break }
         $pending = $kr.ReadLineAsync()
         $cmd, $name = ($line.Trim() -split ' ', 2)
+        if ($cmd -in 'FILES', 'GET', 'PUT', 'SWAP') { $kw.WriteLine((Files $cmd $name)); continue }
         if ($name -and $name -notmatch '^[A-Za-z0-9_-]{1,40}$') { $kw.WriteLine('ERROR names may use letters, digits, - and _ only'); continue }
         $arg = '{"device":"disk","name":"' + $name + '"}'
         switch ($cmd) {

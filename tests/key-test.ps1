@@ -78,6 +78,24 @@ Wait '$ ' | Out-Null
 Send "curl -s -m 20 -o /dev/null https://github.com && echo ONLINE-`$((40+2))"; Wait 'ONLINE-42' 60 | Out-Null; Wait '$ ' | Out-Null
 Ok "doas wifi turned the internet on through Windows' connection"
 
+# The friend's files: always open to GOLEM2.0 in the app (see, copy, change); Windows sees only SWAP.
+$ft = 'C:\friendtest'; New-Item -ItemType Directory -Force $ft | Out-Null
+Set-Content -NoNewline "$ft\hello.txt" 'hi from Windows'
+$big = New-Object byte[] 200000; (New-Object Random 7).NextBytes($big); [IO.File]::WriteAllBytes("$ft\big.bin", $big)
+$bigSum = (Get-FileHash "$ft\big.bin" -Algorithm SHA256).Hash.ToLower()
+Send "doas friend ls 'C:\friendtest'"; Wait 'big.bin' 60 'arise' | Out-Null; Wait '$ ' | Out-Null
+Send "doas friend get 'C:\friendtest\hello.txt'; doas friend get 'C:\friendtest\big.bin'"; Wait 'big.bin (200000 bytes)' 300 'arise' | Out-Null; Wait '$ ' | Out-Null
+Send "cat ~/hello.txt; echo; sha256sum ~/big.bin"
+if ((Wait $bigSum, 'No such' 60) -ne $bigSum) { Fail "a 200 KB file came over changed (or not at all)" }
+Wait '$ ' | Out-Null
+Send "echo changed-by-golem > ~/hello.txt; doas friend put ~/hello.txt 'C:\friendtest'; doas friend swap put ~/big.bin"
+Wait 'SWAP\big.bin (200000 bytes)' 300 'arise' | Out-Null; Wait '$ ' | Out-Null
+if ((Get-Content "$ft\hello.txt" -Raw).Trim() -ne 'changed-by-golem') { Fail "changing a friend's file from GOLEM2.0 didn't reach Windows" }
+$swapBig = Join-Path (Split-Path -Parent $dir) 'SWAP\big.bin'
+if (-not (Test-Path $swapBig) -or (Get-FileHash $swapBig -Algorithm SHA256).Hash.ToLower() -ne $bigSum) { Fail "the file put into SWAP didn't arrive whole" }
+Ok "the friend's files: GOLEM2.0 lists, copies and changes them (a 200 KB file arrives whole); SWAP gets files for Windows"
+Remove-Item -Recurse -Force $ft, (Split-Path -Parent $swapBig)
+
 Send "doas save make test-save"; if ((Wait 'Saved.', 'ERROR' 900 'arise') -ne 'Saved.') { Fail "making a save failed" }
 Wait '$ ' | Out-Null
 Send "doas save list"; Wait 'test-save' 60 'arise' | Out-Null; Wait '$ ' | Out-Null
