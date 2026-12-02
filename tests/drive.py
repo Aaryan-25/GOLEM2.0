@@ -73,10 +73,11 @@ ok("doas works (admin rights after your password)")
 
 # One password per start: the first screen logged in by itself after the unlock (and the Start panel
 # opened there). Close it, so the panel tests below can use the screen.
-send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; killall start 2>/dev/null; killall panel 2>/dev/null; true'")
+send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
 if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
-wait("$ ", timeout=60); time.sleep(3)
+wait("$ ", timeout=60)
+mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(5)     # CONTINUE > Back to where I was
 send("for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|start|sh) echo \"$c $(readlink $p/fd/0)\";; esac; done; echo PS-$((40+2))")
 if wait("PS-42", "panel /dev", timeout=30) != "PS-42":
     time.sleep(2); fail("the Start panel is still running after closing it (see the list above)")
