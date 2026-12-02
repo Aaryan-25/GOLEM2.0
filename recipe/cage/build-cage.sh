@@ -9,7 +9,7 @@ KV=$(ls "$ROOT/usr/lib/modules" | head -n1)
 W=/tmp/cage-root; rm -rf "$W"; mkdir -p "$W/bin" "$W/proc" "$W/sys" "$W/dev" "$W/home" "$W/tmp" "$W/lib/modules"
 cp "$BB" "$W/bin/busybox"
 [ -x "$BB" ] || { echo "No static toolbox for the cage"; exit 1; }
-for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg; do ln -s busybox "$W/bin/$a"; done
+for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg tr grep; do ln -s busybox "$W/bin/$a"; done
 # The drivers a pretend computer needs (disks, network, the disk's format), in the order they load.
 modprobe -d "$ROOT" -S "$KV" --show-depends virtio_pci virtio_blk virtio_net ext4 2>/dev/null \
   | sed -n 's/^insmod \([^ ]*\).*/\1/p' | awk '!seen[$0]++' > /tmp/cage-mods

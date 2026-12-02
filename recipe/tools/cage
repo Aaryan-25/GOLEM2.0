@@ -35,7 +35,7 @@ start() {   # start NAME MODE [COMMAND]
     accel=tcg; [ -w /dev/kvm ] && accel=kvm
     net="-nic none"; extra=""
     [ -e "$C/$n/net-on" ] && { net="-nic user,model=virtio-net-pci,romfile="; extra="golem.net=on"; }
-    inbox=""; [ -s "$C/$n/inbox.tar" ] && inbox="-drive file=$C/$n/inbox.tar,format=raw,if=virtio,readonly=on"
+    inbox=""; [ -s "$C/$n/inbox.tar" ] && { inbox="-drive file=$C/$n/inbox.tar,format=raw,if=virtio,readonly=on"; extra="$extra golem.inbox=1"; }
     cmd=""; [ "$mode" = run ] && cmd="golem.cmd=$(printf '%s' "$3" | $bb base64 -w 0)"
     $bb mkdir -p /sys/fs/cgroup/golem/cages 2>/dev/null
     /usr/local/bin/mask log cage "$n started ($mode, internet $([ -e "$C/$n/net-on" ] && echo on || echo off))" >/dev/null 2>&1

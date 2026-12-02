@@ -6,7 +6,10 @@ for m in $(cat /lib/modules/order); do insmod "/lib/modules/$m" 2>/dev/null; don
 sleep 1
 mount /dev/vda /home 2>/dev/null || echo "(the cage's disk didn't open)"
 # Files handed in: a plain pack on a second disk, unpacked into /home/inbox.
-[ -b /dev/vdb ] && { mkdir -p /home/inbox; tar -x -C /home/inbox -f /dev/vdb 2>/dev/null; }
+grep -q golem.inbox=1 /proc/cmdline && [ ! -e /dev/vdb ] && echo "(the disk with the files handed in didn't show up: $(ls /dev/ | tr '\n' ' '))"
+if [ -e /dev/vdb ]; then mkdir -p /home/inbox
+    (cd /home/inbox && tar -xf /dev/vdb) || echo "(the files handed in couldn't be unpacked: $(ls -l /dev/vd* 2>&1 | tr '\n' ' '))"
+fi
 for w in $(cat /proc/cmdline); do case "$w" in golem.name=*) name=${w#golem.name=} ;; golem.cmd=*) cmd=${w#golem.cmd=} ;; golem.net=on) net=1 ;; esac; done
 if [ -n "$net" ]; then
     ip link set lo up; ip link set eth0 up
