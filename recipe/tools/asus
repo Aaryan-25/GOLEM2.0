@@ -54,6 +54,7 @@ sync_now() {
         echo "$m" >> "$A/sync.txt"; echo "$m"
     done < "$L/asus-folders.txt"
     /usr/local/bin/mask log lantern "Asus sync" >/dev/null 2>&1
+    /usr/local/bin/mask outside             # (the outside check: the Asus and this laptop check each other)
 }
 
 case "$1" in
@@ -165,6 +166,10 @@ EOF
     [ -s "$L/asus.conf" ] || { daemon; echo "server=http://127.0.0.1:8080" > "$L/asus.conf"
         $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; }
 : > "$L/asus-is-me"
+    # (the outside check: every 5 minutes the Asus tells the laptops its own start room's fingerprints)
+    [ -s "$R/asus-outside.pid" ] && $bb kill -0 "$($bb cat "$R/asus-outside.pid")" 2>/dev/null || {
+        ( while :; do /usr/local/bin/mask outside >/dev/null 2>&1; $bb sleep 300; done ) </dev/null >/dev/null 2>&1 &
+        echo $! > "$R/asus-outside.pid"; }
     echo "This laptop is the Asus now: Headscale at http://$addr:8080"
     echo "Join key (24 hours): $k" ;;
 key)

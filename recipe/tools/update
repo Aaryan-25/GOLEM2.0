@@ -93,7 +93,7 @@ if [ -f /run/newroom/usr/local/lib/golem/system.sha256 ]; then
     $bb sha256sum /run/newroom/usr/local/lib/golem/system.sha256 | $bb cut -d' ' -f1 > "/mnt/golem/$there.sum"
 else $bb rm -f "/mnt/golem/$there.sum"; fi
 $bb rm -f /mnt/golem/fallback
-$bb mkdir -p /home/.mask; : > /home/.mask/learn          # (the security chip learns the new start)
+$bb mkdir -p /home/.mask; : > /home/.mask/learn; : > /home/.mask/learn-outside          # (the security chip learns the new start)
 $bb umount /mnt
 $bb umount /run/newroom
 /usr/bin/cryptsetup close golem-new 2>/dev/null

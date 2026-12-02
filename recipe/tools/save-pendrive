@@ -48,7 +48,7 @@ load)
     if [ -f /run/saveroom/usr/local/lib/golem/system.sha256 ]; then
         $bb sha256sum /run/saveroom/usr/local/lib/golem/system.sha256 | $bb cut -d' ' -f1 > "/mnt/golem/$there.sum"
     else $bb rm -f "/mnt/golem/$there.sum"; fi
-    $bb rm -f /mnt/golem/fallback; $bb mkdir -p /home/.mask; : > /home/.mask/learn
+    $bb rm -f /mnt/golem/fallback; $bb mkdir -p /home/.mask; : > /home/.mask/learn; : > /home/.mask/learn-outside
     echo "set default=$num" > /mnt/golem/room.cfg
     $bb umount /mnt; $bb umount /run/saveroom; /usr/bin/cryptsetup close golem-save
     echo "$2" > "$S/.restore"                                  # your files come back on the next start

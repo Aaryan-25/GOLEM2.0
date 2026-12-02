@@ -185,6 +185,8 @@ claude.show)
     row "Send a report" "" report "Sends what GOLEM2.0 sees now to golem-reports, for Claude."
     row "Show Claude's task" "" show "Shows the task Claude left in golem-reports (nothing runs yet)."
     [ -s /run/golem/task-shown ] && sure "Run it" "" run "Enter twice: runs the task you just read."
+    row "Part list at start" "$(get parts_send auto)" partsmode "auto: sent by itself when GOLEM2.0 goes online (only if parts changed). ask: on a new laptop, ask first."
+    row "Send the part list now" "" partsnow "Sends this laptop's part list (serials and MAC included) to golem-reports."
     ask "Ask Claude online" "" ask "Type your question, then Enter. Only your words go (through golem-reports); the answer comes back here."
     /usr/local/bin/ask 2>/dev/null | while read -r n st q; do
         [ "$n" = No ] && continue; q=$(echo "$q" | $bb tr '|' '/')
@@ -196,6 +198,8 @@ claude.do)
                  show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;
                  run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;
                  ask) /usr/local/bin/ask "$in" ;;
+                 partsmode) set_ parts_send "$(cycle parts_send "auto ask")"; echo "Part list at start: $(get parts_send auto)" ;;
+                 partsnow) /usr/local/bin/report parts 2>&1 | $bb tail -n 2 ;;
                  read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;
 
 truth.show)

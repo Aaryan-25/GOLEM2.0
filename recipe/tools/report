@@ -73,6 +73,11 @@ if [ "$1" = parts ]; then
     seal=$($bb sha256sum "$list" | $bb cut -d' ' -f1)
     if [ "$2" = auto ] && [ "$($bb cat "/home/.parts-sent/$laptop" 2>/dev/null)" = "$seal" ]; then
         result="part list already sent earlier, nothing changed (parts/$laptop.txt)"
+    elif [ "$2" = auto ] && [ ! -e "/home/.parts-sent/$laptop" ] \
+         && [ "$($bb grep '^parts_send=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)" = ask ]; then
+        # (the switch on SPELL > Send to Claude: ask the first time on each laptop)
+        result="part list NOT sent: a new laptop, and you chose to be asked first (SPELL > Send to Claude)"
+        /usr/local/bin/golem-watch alert "New laptop ($laptop): send its part list? SPELL > Send to Claude" >/dev/null 2>&1 &
     elif [ ! -s "$TOKEN_FILE" ]; then
         result="part list NOT sent: no token yet"
     else
