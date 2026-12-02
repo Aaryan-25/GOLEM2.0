@@ -73,10 +73,10 @@ ok("doas works (admin rights after your password)")
 
 # One password per start: the first screen logged in by itself after the unlock (and the Start panel
 # opened there). Close it, so the panel tests below can use the screen.
-send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); killall panel 2>/dev/null; true'")
+send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; killall panel 2>/dev/null; true'")
 if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
-wait("$ "); time.sleep(2)
+wait("$ ", timeout=60); time.sleep(2)
 ok("one password per start: the first screen logged in by itself after the unlock (its Start panel closed for the tests)")
 
 send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
