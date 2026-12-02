@@ -201,7 +201,7 @@ if r != "golem.room=b":
 ok("it started from room B, the updated room")
 
 mon("device_del penusb"); time.sleep(3)          # unplug the pendrive...
-mon("sendkey ctrl-alt-delete")                     # ...and restart (Ctrl+Alt+Del: no files needed from it)
+mon("system_reset")                                # ...and press the reset button (its running system just lost its disk)
 login("arise"); ok("with the pendrive unplugged, it started from the PC's disk; logged in with the password it was installed with")
 send("readlink -f /run/golem/rooms/a; grep -q ' /home ' /proc/mounts && cat ~/install-marker")
 if wait("hello", "$ ", timeout=30) != "hello":
