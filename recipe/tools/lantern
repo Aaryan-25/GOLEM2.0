@@ -234,6 +234,7 @@ vpn_on() {
     else
         $bb rm -f "$R/vpn-up"
         /usr/bin/modprobe -q tun; i=0; while [ ! -e /dev/net/tun ] && [ $i -lt 20 ]; do $bb sleep 0.1; i=$((i+1)); done
+        [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }   # (its door, if nobody made it)
         /usr/sbin/openvpn --config "$f" --dev golemvpn --dev-type tun --redirect-gateway def1 --daemon golem-vpn \
             --writepid "$R/openvpn.pid" --script-security 2 --up "/usr/local/bin/lantern vpn-up" --log "$REC/openvpn.txt" \
             || { vpn_off; rules lit; echo "OpenVPN didn't start with that file."; return 1; }

@@ -60,6 +60,9 @@ XBPS_ARCH=x86_64 xbps-install -Sy -r "$ROOT" -R "$SHOP" $PARTS
 xbps-query -r "$ROOT" -l > "$OUT/parts-received.txt"   # write down everything that arrived
 [ -e "$ROOT/usr/bin/python3" ] && { echo "Python arrived; GOLEM2.0 carries no Python"; exit 1; }
 chroot "$ROOT" /usr/bin/nft --version || { echo "The firewall (nft) doesn't run"; exit 1; }
+KV=$(ls "$ROOT/usr/lib/modules" | head -n1)
+{ ls "$ROOT/usr/lib/modules/$KV/kernel/drivers/net/tun.ko"* || grep -q 'kernel/drivers/net/tun.ko' "$ROOT/usr/lib/modules/$KV/modules.builtin"; } \
+    || { echo "The VPN's tunnel driver (tun) is missing"; exit 1; }
 # Why the language data (ICU) arrives: print who asks for it, up to a part on our list.
 why() { for p in $(xbps-query -r "$ROOT" -X "$1" 2>/dev/null); do n=$(xbps-uhelper getpkgname "$p")
         echo "$2$n needs $1"; why "$n" "$2  "; done; }
