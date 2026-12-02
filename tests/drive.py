@@ -165,7 +165,7 @@ wait("$ ")
 ok("a new USB device waits for my yes (red alert), and comes in when allowed")
 
 # The panic key: Ctrl+Alt+Esc goes dark and cuts every USB device but the pendrive.
-mon("sendkey ctrl-alt-esc"); time.sleep(4)
+time.sleep(3); mon("sendkey ctrl-alt-esc"); time.sleep(4)
 send("cat /run/golem/lantern/state; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo CUT-$((40+2))")
 wait("dark", timeout=20); wait("CUT-42", timeout=30); wait("$ ")
 send("doas sh -c 'grep -q PANIC /home/.lantern/records.txt && for d in /sys/bus/usb/devices/*-*; do case $d in *:*) ;; *) grep -qi keyboard $d/product 2>/dev/null && cat $d/authorized;; esac; done'")
