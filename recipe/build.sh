@@ -102,7 +102,8 @@ for k in "$ROOT"/usr/lib/modules/*/kernel; do
         [ -n "$d" ] || continue
         if [ "$keepword" = "keep:" ]; then          # everything in it except the named sub-folders
             for sub in "${k:?}/$d"/*; do
-                case " $keep " in *" ${sub##*/} "*) ;; *) rm -rf "$sub" ;; esac
+                hit=no; for kp in $keep; do case "${sub##*/}" in $kp) hit=yes ;; esac; done
+                [ $hit = yes ] || rm -rf "$sub"
             done
         else rm -rf "${k:?}/$d"; fi
     done

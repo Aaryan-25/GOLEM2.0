@@ -3,6 +3,7 @@
 name: another computer
 driver: i915 virtio_blk virtio_net virtio_pci usb_storage uas xhci_pci ehci_pci
 driver: e1000e r8169 iwlwifi rtw88_pci mt7921e ath10k_pci
+driver: dm_mod dm_crypt            # the lock on your rooms (every computer)
 firmware: iwlwifi-*
 firmware: rtw88/*
 firmware: rtw89/*

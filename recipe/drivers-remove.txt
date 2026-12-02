@@ -15,7 +15,7 @@ drivers/net/wireless/ralink
 drivers/media                # TV tuners, cameras, webcams
 drivers/staging              # unfinished drivers
 drivers/isdn                 # old phone-line internet
-drivers/md                   # disk arrays (RAID)
+drivers/md  keep: dm-mod.* dm-crypt.*   # disk arrays (RAID); keeps only the lock's two drivers (your rooms are locked)
 drivers/target               # storage servers
 drivers/iio                  # industrial sensors
 drivers/bluetooth            # Bluetooth (later, if you want it)
