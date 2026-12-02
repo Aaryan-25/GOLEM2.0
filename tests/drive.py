@@ -202,7 +202,7 @@ send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
 # FATE's bits (proper build): sound, printing, look packs.
-send("amixer get Master >/dev/null && doas /usr/local/lib/golem/pages sound do up && echo SOUND-$((40+2))")
+send("cat /proc/asound/cards; doas sh -c 'amixer get Master >/dev/null && /usr/local/lib/golem/pages sound do up && echo SOUND-$((40+2))'")
 wait("SOUND-42", timeout=30, password="arise"); wait("$ ")
 ok("sound: a sound card is found and the Sound page turns the volume up")
 send("doas sh -c 'echo printer=10.0.2.2 >> /etc/golem/settings.conf; golem-print test 10.0.2.2'")
