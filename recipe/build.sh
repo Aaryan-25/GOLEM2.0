@@ -16,7 +16,9 @@ xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl
 
 echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
 BB=busybox-1.37.0
-curl -sSfL -o /tmp/$BB.tar.bz2 https://busybox.net/downloads/$BB.tar.bz2
+curl -sSfL --connect-timeout 30 -o /tmp/$BB.tar.bz2 https://busybox.net/downloads/$BB.tar.bz2 ||
+  curl -sSfL -o /tmp/$BB.tar.bz2 https://sources.voidlinux.org/$BB/$BB.tar.bz2   # (busybox.net is often down: Void's copy;
+                                                                                  #  the fingerprint below checks either)
 # Check the source is exactly the one we expect (its fingerprint); stop if anyone changed it.
 echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/$BB.tar.bz2" | sha256sum -c -
 tar -xjf /tmp/$BB.tar.bz2 -C /tmp
