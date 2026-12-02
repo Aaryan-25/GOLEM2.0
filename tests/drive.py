@@ -18,6 +18,10 @@ def wait(*words, timeout=120, password=None, quiet=False):
     global seen
     end = time.time() + timeout
     while time.time() < end:
+        for w in words:                            # (it may already have arrived, with earlier text)
+            if w in seen:
+                seen = seen[seen.index(w) + len(w):]
+                return w
         try:
             data = s.recv(4096).decode(errors="replace")
         except socket.timeout:
@@ -73,7 +77,7 @@ ok("doas works (admin rights after your password)")
 
 # One password per start: the first screen logged in by itself after the unlock (and the Start panel
 # opened there). Close it, so the panel tests below can use the screen.
-send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
+send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
 if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
 wait("$ ", timeout=60)
