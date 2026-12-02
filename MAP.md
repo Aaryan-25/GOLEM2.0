@@ -25,6 +25,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | graphics.sh | Builds our own Mesa (graphics-drivers.txt), SDL, the font and the Control Panel |
 | graphics-drivers.txt | The only graphics drivers built: Intel (iris, crocus) + the fallback (swrast) |
 | panel/panel.c | The Control Panel (C + SDL): draws every page from ONE template (rows of label, value, help + choices), F finds, typing, Enter twice for risky ones, the look (Face, text size, night light, filter, animations) at once, red alert overlay |
+| panel/start-pages | The Start panel's pages (same template): CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER |
+| tools/start, files/profile-start.sh | The Start panel after login on the first text screen (`start` reopens it); FATE opens the Control Panel (password) |
 | panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
 | panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
@@ -60,8 +62,9 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, laptop, golem-install, panel, golem-input, golem-watch |
-| /usr/local/lib/golem/pages | The Control Panel's pages |
+| /usr/local/bin/wifi, phone, report, task, update, save, laptop, golem-install, start, panel, golem-input, golem-watch |
+| /usr/local/lib/golem/pages, start-pages | The Control Panel's and the Start panel's pages |
+| /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |
 | /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
 | /usr/local/share/golem/ | The Caladea font |

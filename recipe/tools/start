@@ -1,0 +1,10 @@
+#!/usr/local/bin/sh
+# start: the Start panel. Opens by itself after you log in on the first text screen; type "start" to
+# open it again. CONTINUE comes back here; FATE opens the Control Panel (it asks your password).
+while :; do
+    doas -n /usr/local/bin/panel start 2>/dev/null; code=$?
+    case $code in
+        10) doas /usr/local/bin/panel ;;           # FATE: the Control Panel, then back to the Start panel
+        *)  break ;;                               # CONTINUE (or the panel couldn't open)
+    esac
+done

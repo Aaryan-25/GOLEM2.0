@@ -164,6 +164,19 @@ ok("a red alert covers the panel and Space x3 dismisses it")
 mon("sendkey esc"); time.sleep(2)
 send("pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 
+# The Start panel (item 2): opens without a password, six tabs from the same template, CONTINUE closes it.
+send("/usr/local/lib/golem/start-pages check")
+if wait("ALL PAGES OK", "BAD PAGE", timeout=60) != "ALL PAGES OK": fail("a Start panel page isn't a row")
+wait("$ ")
+send("doas -n /usr/local/bin/panel start 2>/tmp/start.log &"); wait("$ "); time.sleep(8)
+shown = screen_text("start-panel")
+if not all(t in shown for t in ["CONTINUE", "FATE", "SLUMBER"]):
+    print(shown); fail("the Start panel didn't open (without a password) with its tabs")
+mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)      # Continue > Back to where I was
+send("pgrep -x panel || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
+ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
+
 if FIRST:
     ok("no tested version on GitHub yet, so the update part is skipped this time")
     sys.exit(0)

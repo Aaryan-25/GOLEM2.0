@@ -71,7 +71,7 @@ if [ -n "$MISSING" ]; then
     echo "Toolbox is missing:$MISSING"; echo "Toolbox has:"; echo "$HAVE" | tr '\n' ' '; echo; exit 1
 fi
 # ...and every "$bb TOOL" our own scripts use must be on the toolbox list (else it fails only on the laptop).
-USED=$(grep -ho '\$bb [a-z0-9_.-]*' files/start files/udhcpc.script tools/* panel/pages panel/golem-watch | cut -d' ' -f2 | sort -u)
+USED=$(grep -ho '\$bb [a-z0-9_.-]*' files/start files/udhcpc.script tools/* panel/pages panel/start-pages panel/golem-watch | cut -d' ' -f2 | sort -u)
 for t in $USED; do echo "$HAVE" | grep -qx "$t" || MISSING="$MISSING $t"; done
 if [ -n "$MISSING" ]; then echo "Our scripts use tools the toolbox lacks:$MISSING"; exit 1; fi
 echo "Toolbox has every tool we use."
@@ -200,7 +200,8 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save tools/laptop tools/golem-install "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save" "$ROOT/usr/local/bin/laptop" "$ROOT/usr/local/bin/golem-install"
+cp tools/update tools/save tools/laptop tools/golem-install tools/start "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save" "$ROOT/usr/local/bin/laptop" "$ROOT/usr/local/bin/golem-install" "$ROOT/usr/local/bin/start"
+mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.

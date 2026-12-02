@@ -1,0 +1,38 @@
+#!/usr/local/bin/sh
+# The Start panel's pages (same template and format as the Control Panel's: see pages).
+# 📝 based on old Golem: realm/realm.py (TABS: CONTINUE, GADA, ECHO, FATE, SUMMON/MEMORIES, SLUMBER).
+# It runs as admin without a password (like the power button); FATE leaves it so the Control Panel
+# can ask your password as always (the "start" loop does that).
+bb=/usr/local/bin/busybox
+page=$1; verb=$2; act=$3
+if [ "$page" = index ]; then cat <<'X'
+CONTINUE|Continue|continue|back text screen shell
+GADA|GADA|gada|editor terminal code
+ECHO|ECHO|echo|ai chat brains
+FATE|FATE|fate|control panel settings
+MEMORIES|MEMORIES|memories|apps drawer
+SLUMBER|SLUMBER|slumber|sleep restart switch off power
+X
+exit 0; fi
+if [ "$page" = check ]; then
+    for id in $("$0" index | $bb cut -d'|' -f3); do "$0" "$id" show | $bb grep -qv '^[a-z]*|' && { echo "BAD PAGE: $id"; exit 1; }; done
+    echo "ALL PAGES OK"; exit 0
+fi
+case "$page.$verb" in
+continue.show) echo "row|Back to where I was||back|Closes the Start panel (type start to open it again)." ;;
+continue.do)   echo "EXIT 0" ;;
+gada.show)     echo "text|Later||The editor and terminal, GADA, come in item 6." ;;
+echo.show)     echo "text|Later||Echo, your own offline AIs, comes in item 5." ;;
+fate.show)     echo "row|Open the Control Panel||fate|It asks your password (it changes the system)." ;;
+fate.do)       echo "EXIT 10" ;;
+memories.show) echo "text|Later||The apps drawer comes later." ;;
+slumber.show)
+    echo "sure|Sleep||sleep|Enter twice: the laptop sleeps; press a key or the power button to wake it."
+    echo "sure|Restart||reboot|Enter twice: restarts GOLEM2.0."
+    echo "sure|Switch off||poweroff|Enter twice: switches off properly." ;;
+slumber.do)
+    case $act in sleep) $bb sync; echo mem > /sys/power/state 2>/dev/null || echo "This computer can't sleep." ;;
+                 reboot) $bb reboot ;; poweroff) $bb poweroff ;; esac ;;
+*.show) echo "text|Nothing here yet.||" ;;
+esac
+exit 0
