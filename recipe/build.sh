@@ -12,7 +12,7 @@ mkdir -p "$ROOT" "$OUT"
 echo "== Step 1: get the cooking tools (used only here, never put in GOLEM2.0)"
 # GRUB's tool makes the boot menu file; the others make and fill the rooms.
 xbps-install -Syu xbps
-xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk
+xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk cpio
 
 echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
 BB=busybox-1.37.0
@@ -218,6 +218,10 @@ mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/g
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
 for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c        # the Mask's eyes while running
+# The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
+cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
+sh cage/build-qemu.sh "$ROOT" | tee -a "$OUT/parts-received.txt"
+sh cage/build-cage.sh "$ROOT" /tmp/busybox | tee -a "$OUT/parts-received.txt"
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"

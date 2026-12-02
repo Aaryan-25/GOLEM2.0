@@ -1,0 +1,24 @@
+#!/bin/sh
+# The first program inside a cage (its tiny Linux). Your files are never here: only the cage's own
+# disk (/home) and the files you handed in (/home/inbox).
+mount -t proc none /proc; mount -t sysfs none /sys; mount -t devtmpfs none /dev
+for m in $(cat /lib/modules/order); do insmod "/lib/modules/$m" 2>/dev/null; done
+sleep 1
+mount /dev/vda /home 2>/dev/null || echo "(the cage's disk didn't open)"
+# Files handed in: a plain pack on a second disk, unpacked into /home/inbox.
+[ -b /dev/vdb ] && { mkdir -p /home/inbox; tar -x -C /home/inbox -f /dev/vdb 2>/dev/null; }
+for w in $(cat /proc/cmdline); do case "$w" in golem.name=*) name=${w#golem.name=} ;; golem.cmd=*) cmd=${w#golem.cmd=} ;; golem.net=on) net=1 ;; esac; done
+if [ -n "$net" ]; then
+    ip link set lo up; ip link set eth0 up
+    printf '#!/bin/sh\n[ "$1" = bound ] && { ip addr add "$ip/$mask" dev "$interface"; ip route add default via "$router"; for d in $dns; do echo "nameserver $d"; done > /etc/resolv.conf; }\n' > /tmp/dhcp; chmod +x /tmp/dhcp
+    mkdir -p /etc; udhcpc -i eth0 -s /tmp/dhcp -q -n >/dev/null 2>&1
+fi
+cd /home
+if [ -n "$cmd" ]; then
+    echo "$cmd" | base64 -d > /tmp/cmd 2>/dev/null; sh /tmp/cmd 2>&1; echo "== CAGE DONE =="
+else
+    echo "Cage \"$name\": a tiny Linux on a pretend computer. Nothing of yours is here."
+    echo "Your files handed in: /home/inbox. Leave with: poweroff"
+    sh </dev/ttyS0 >/dev/ttyS0 2>&1
+fi
+sync; umount /home 2>/dev/null; poweroff -f

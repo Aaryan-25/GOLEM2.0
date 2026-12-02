@@ -294,6 +294,22 @@ send("room trusted sh -c 'cat ~/secret-marker'"); wait("s3cret", timeout=30, pas
 send("doas sh -c '/usr/local/bin/mask truth 20 | grep -q \"room | online\" && echo ROOMLOG-$((40+2))'"); wait("ROOMLOG-42", timeout=30, password="arise"); wait("$ ")
 ok("the Online room: its own folder, the internet, and only its sites when it has a list; the Trusted room: my files")
 
+# Zones, part 2: cages. A whole pretend computer with a tiny Linux; files go in, nothing of mine is
+# there; internet off by default; reset to clean with one command.
+send("doas cage new test1"); wait("made (internet off)", timeout=60, password="arise"); wait("$ ")
+send("echo virus-sample > /tmp/sample.txt; doas cage put test1 /tmp/sample.txt"); wait("Handed in", timeout=30, password="arise"); wait("$ ")
+send("doas cage run test1 'cat /home/inbox/tmp/sample.txt; echo kept > /home/mark; [ -e /home/lilgolemwitch ] && echo MINE || echo NOT-$((40+2))-MINE; ip link show eth0 >/dev/null 2>&1 && echo NETCARD || echo NO-$((40+2))-NET'")
+r = wait("virus-sample", "== CAGE DONE ==", timeout=900, password="arise")
+if r != "virus-sample": fail("the file handed in wasn't in the cage")
+wait("NOT-42-MINE", timeout=60); wait("NO-42-NET", timeout=60); wait("== CAGE DONE ==", timeout=120); wait("$ ", timeout=120)
+send("doas cage run test1 'cat /home/mark'"); wait("kept", timeout=900, password="arise"); wait("== CAGE DONE ==", timeout=120); wait("$ ", timeout=120)
+send("doas cage reset test1; doas cage run test1 '[ -e /home/mark ] && echo DIRTY || echo CLEAN-$((40+2))'")
+wait("CLEAN-42", timeout=900, password="arise"); wait("$ ", timeout=120)
+ok("cages: a whole pretend computer with a tiny Linux; files handed in; none of mine inside; no internet unless opened; reset to clean")
+send("doas cage net test1 on; doas cage run test1 'ip addr show eth0 | grep -q \"inet \" && echo CAGE-$((40+2))-ONLINE'")
+wait("CAGE-42-ONLINE", timeout=900, password="arise"); wait("$ ", timeout=120)
+ok("a cage's internet can be opened (the Lantern watches it like any program)")
+
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 

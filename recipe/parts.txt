@@ -31,3 +31,6 @@ wireguard-tools       # the Lantern's VPN, WireGuard kind (wg)
 openvpn               # the Lantern's VPN, OpenVPN kind
 tailscale             # the Lantern's private tunnel to the Asus (with my own Headscale on the Asus, not their servers)
 rsync                 # the Asus cloud: syncs the folders I choose
+glib                  # the cages' engine (our own small QEMU) needs these three helpers
+pixman
+libslirp

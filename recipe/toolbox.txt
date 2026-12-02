@@ -36,6 +36,7 @@ chown
 
 # Programs
 killall
+insmod        # loads a driver inside a cage's tiny Linux
 kill          # stops one program by its number (the Lantern's record keeper)
 pgrep
 sleep
