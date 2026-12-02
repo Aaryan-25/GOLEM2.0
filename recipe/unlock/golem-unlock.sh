@@ -29,7 +29,7 @@ ask() {
     rm -f /tmp/pw.*; pids=""
     for c in /dev/console /dev/ttyS0; do
         [ -c $c ] || continue
-        ( stty -echo < $c 2>/dev/null; printf '\nGOLEM2.0: your password: ' > $c
+        ( stty sane -echo < $c 2>/dev/null; printf '\nGOLEM2.0: your password: ' > $c
           read -r p < $c && printf '%s' "$p" > /tmp/pw.${c##*/}.tmp && mv /tmp/pw.${c##*/}.tmp /tmp/pw.${c##*/}
           stty echo < $c 2>/dev/null; printf '\n' > $c ) &
         pids="$pids $!"
