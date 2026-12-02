@@ -132,7 +132,7 @@ NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -
 send(NET + " || echo NO-$((40+2))-NET")
 if wait("HTTP/2 200", "NO-42-NET", timeout=90, password="arise") != "HTTP/2 200":
     wait("$ ", timeout=20)
-    send("doas sh -c 'cat /etc/resolv.conf /run/golem/lantern/upstream; ip route; tail -n 8 /home/.lantern/lookups.txt; /usr/sbin/nft list chain inet lantern output'; curl -sv -m 10 -o /dev/null https://github.com 2>&1 | tail -n 6; echo DIAG-$((40+2))")
+    send("doas sh -c 'cat /etc/resolv.conf /run/golem/lantern/upstream /etc/nsswitch.conf; /usr/local/bin/busybox ip route; grep -v locally-known /home/.lantern/lookups.txt | tail -n 25; for p in /proc/[0-9]*; do [ \"$(cat $p/comm)\" = dnsmasq ] && grep Uid $p/status; done; grep dnsmasq /etc/passwd; cat /proc/net/udp; /usr/sbin/nft list chain inet lantern output'; curl -sv -m 10 -o /dev/null https://github.com 2>&1 | tail -n 6; echo DIAG-$((40+2))")
     wait("DIAG-42", timeout=60, password="arise"); fail("couldn't get online after lighting the Lantern (what it saw is above)")
 wait("$ ")
 ok("online (curl reached GitHub) after lighting the Lantern")
