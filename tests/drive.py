@@ -13,7 +13,7 @@ for _ in range(50):
 s.settimeout(1)
 seen = ""
 
-def wait(*words, timeout=120, password=None):
+def wait(*words, timeout=120, password=None, quiet=False):
     """Read the screen until one of the words shows up. Answers doas/passwd questions on the way."""
     global seen
     end = time.time() + timeout
@@ -29,6 +29,7 @@ def wait(*words, timeout=120, password=None):
                 return w
         if password and "password:" in seen.lower().split("\n")[-1]:
             seen = ""; send(password)
+    if quiet: return None
     fail(f"waited {timeout}s for {words}, never saw it")
 
 def send(line):
@@ -44,8 +45,18 @@ def fail(why):
 def ok(what):
     print("OK:", what)
 
+import subprocess
+def mon(cmd):
+    m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
+def screen_text(name):
+    mon(f"screendump {name}.png -f png"); time.sleep(1)
+    subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
+    return open(f"{name}.txt").read()
+
 def login(password):
-    wait("login:", timeout=240); send("lilgolemwitch")
+    if wait("login:", timeout=240, quiet=True) != "login:":     # (no login: show what the screen says)
+        print(screen_text("no-login")); fail("waited 240s for the login screen, never saw it (screen above)")
+    send("lilgolemwitch")
     wait("assword:"); send(password)
     if wait("$ ", "incorrect", timeout=30) != "$ ":
         fail(f"login with password {password!r} refused")
@@ -104,13 +115,6 @@ wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
 
 # ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
-import subprocess
-def mon(cmd):
-    m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
-def screen_text(name):
-    mon(f"screendump {name}.png -f png"); time.sleep(1)
-    subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
-    return open(f"{name}.txt").read()
 
 # Every page of the template shows rows in the right shape, with no errors (item 2).
 send("doas /usr/local/lib/golem/pages check")
