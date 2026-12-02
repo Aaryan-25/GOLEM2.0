@@ -143,6 +143,7 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Lantern**: it is the firewall (nftables, my own rules allowed), can use a VPN I choose (WireGuard/OpenVPN, on/off), and keeps its records as plain readable files an Echo I allow can review. Opening encrypted traffic to see inside (always on, everything) is an extension I add myself, not core.
 - **In the proper build**: everything encrypted with my password at every start (except GOLEMBOX's Windows-readable parts and the boot menu); sound; game-like saves on the pendrive system too; the keyboard light's red-alert pulse, printing, the touchpad page. **Bluetooth after the proper build**, through the Lantern. **Raspberry Pi stays much later.**
 - **Look packs**: the look's later items (start and lock screens, waking up, transitions, carved letters, opening animation, sounds) are outside files imported in MIMIC, with rules that keep them light (grayscale PNG, image strips following the animation level, short WAV, loaded only when shown). The import system is in the proper build; the looks are made separately. **Windows cages stay in IDEAS.**
+- **One password per start** (Builder's ❓, 2 Dec evening): after typing the password to unlock, GOLEM2.0 logs in by itself; locking after idle still asks it.
 
 ## 2 Dec 2026 (Builder): 📝 decided by itself, PLAN 1.3 one pendrive for every laptop
 - 📝 decided by itself: laptop cards (recipe/laptops/*.txt) for the Dell Latitude 3180, the Asus TUF F15 FX506LH and any other computer: how each is recognised and every driver and firmware it needs; the cook keeps them all and stops if one is missing; the diary and About say which laptop it is.
@@ -157,4 +158,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: `doas golem-passwd` / SPELL > Password changes the password everywhere (login and lock).
 - 📝 decided by itself: each room's kernel and starter pack live in the start room (outside the lock), which grows from 64 to 256 MB; the system file is 992 MB so the lock fits in the 1 GB room.
 - 📝 decided by itself: `update from ADDRESS` (the virtual laptop test installs its own cook, so updates are tested before publishing; the published v32 can't open a locked room).
-- ❓ for the Council: should the login ask the password again right after the start unlocked the rooms?
+- (❓ answered by the Council, 2 Dec evening: one password per start, see above.)
