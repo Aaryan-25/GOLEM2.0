@@ -156,8 +156,8 @@ ok("lookups around the Lantern, secret lookups (DNS over HTTPS and TLS) are all 
 
 # Every new USB device waits for my yes.
 mon("device_add usb-kbd,id=newkbd"); time.sleep(4)
-send("doas sh -c 'id=$(/usr/local/bin/lantern usb | grep -i keyboard | cut -d\" \" -f1); echo NEW=$id; cat /sys/bus/usb/devices/$id/authorized; grep -q \"waiting for your yes\" /run/golem/alerts.log && echo ALERT-$((40+2)); /usr/local/bin/lantern usb allow $id; cat /sys/bus/usb/devices/$id/authorized'")
-wait("NEW=", password="arise")
+send("doas sh -c 'id=$(/usr/local/bin/lantern usb | grep -i keyboard | cut -d\" \" -f1); echo NEW-$((40+2)) $id; cat /sys/bus/usb/devices/$id/authorized; grep -q \"waiting for your yes\" /run/golem/alerts.log && echo ALERT-$((40+2)); /usr/local/bin/lantern usb allow $id; cat /sys/bus/usb/devices/$id/authorized'")
+wait("NEW-42", password="arise")
 if wait("\n0", "\n1", timeout=20) != "\n0": fail("a new USB keyboard got in without my yes")
 wait("ALERT-42", timeout=20); wait("let in", timeout=20)
 if wait("\n1", "\n0", timeout=20) != "\n1": fail("allowing the USB keyboard didn't let it in")
