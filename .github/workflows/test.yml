@@ -53,9 +53,9 @@ jobs:
         run: |
           mkdir -p out/vpn-test && cd out/vpn-test
           # WireGuard: this computer is 10.99.0.1, GOLEM2.0 is 10.99.0.2 (it reaches us at 10.0.2.2:51820).
-          wg genkey > h.key; wg pubkey < h.key > h.pub; wg genkey > g.key; wg pubkey < g.key > g.pub
+          umask 077; wg genkey > h.key; wg pubkey < h.key > h.pub; wg genkey > g.key; wg pubkey < g.key > g.pub; umask 022
           sudo ip link add wgtest type wireguard
-          sudo wg set wgtest listen-port 51820 private-key h.key peer "$(cat g.pub)" allowed-ips 10.99.0.2/32
+          sudo wg set wgtest listen-port 51820 private-key /dev/stdin peer "$(cat g.pub)" allowed-ips 10.99.0.2/32 < h.key
           sudo ip addr add 10.99.0.1/24 dev wgtest; sudo ip link set wgtest up
           printf '[Interface]\nPrivateKey = %s\nAddress = 10.99.0.2/24\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = %s\nEndpoint = 10.0.2.2:51820\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 5\n' \
             "$(cat g.key)" "$(cat h.pub)" > wgtest.conf
