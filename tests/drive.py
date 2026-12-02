@@ -184,7 +184,7 @@ ok("the company-and-country list knows who an address belongs to (GitHub, US), w
 send("curl -s -m 25 --limit-rate 2k -o /dev/null https://github.com/ & sleep 5; doas lantern live | grep -i github")
 wait("|curl|", timeout=40, password="arise"); wait("$ ", timeout=40)
 ok("live connections show the site, company, country and program (curl to GitHub)")
-send("sleep 22; doas sh -c '/usr/sbin/conntrack -F >/dev/null 2>&1; sleep 3; grep \"| curl | github.com |\" /home/.lantern/connections.txt | grep -q GitHub && echo REC-$((40+2))'")
+send("sleep 22; doas sh -c '/usr/sbin/conntrack -F >/dev/null 2>&1; sleep 3; grep \"| curl | github.com | .*:443 tcp | .* | [A-Z][A-Z] | .* | sent \" /home/.lantern/connections.txt && echo REC-$((40+2))'")
 wait("REC-42", timeout=90, password="arise"); wait("$ ")
 ok("every connection is written down when it ends (when, program, site, company, country, how long, how much)")
 
