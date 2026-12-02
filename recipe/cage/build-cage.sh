@@ -8,13 +8,7 @@ ROOT=$1; BB=$2
 KV=$(ls "$ROOT/usr/lib/modules" | head -n1)
 W=/tmp/cage-root; rm -rf "$W"; mkdir -p "$W/bin" "$W/proc" "$W/sys" "$W/dev" "$W/home" "$W/tmp" "$W/lib/modules"
 cp "$BB" "$W/bin/busybox"
-# (the toolbox uses the system's C library: it goes in too, at the same places)
-# (asked of the dynamic loader itself: "ldd" is a bash script, and the kitchen may have no bash)
-LIBS=$(/lib64/ld-linux-x86-64.so.2 --list "$BB" | grep -o '/[^ ]*')
-[ -n "$LIBS" ] || { echo "Couldn't find what the toolbox needs"; exit 1; }
-mkdir -p "$W/lib64" "$W/usr/lib"
-for lib in $LIBS; do mkdir -p "$W$(dirname "$lib")"; cp -L "$lib" "$W$lib"
-    n=$(basename "$lib"); [ -e "$W/lib64/$n" ] || cp -L "$lib" "$W/lib64/$n"; [ -e "$W/usr/lib/$n" ] || cp -L "$lib" "$W/usr/lib/$n"; done
+[ -x "$BB" ] || { echo "No static toolbox for the cage"; exit 1; }
 for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg; do ln -s busybox "$W/bin/$a"; done
 # The drivers a pretend computer needs (disks, network, the disk's format), in the order they load.
 modprobe -d "$ROOT" -S "$KV" --show-depends virtio_pci virtio_blk virtio_net ext4 2>/dev/null \

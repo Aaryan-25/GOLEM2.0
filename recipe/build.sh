@@ -34,7 +34,10 @@ sed 's/#.*//' "$HERE/toolbox-settings.txt" | while read -r line; do   # and the 
 done
 yes "" | make -s oldconfig >/dev/null                  # fill in anything left with defaults
 make -s -j"$(nproc)"
-cp busybox /tmp/busybox; cd "$HERE"
+cp busybox /tmp/busybox
+# The same toolbox, but needing nothing else (static): for the cages' tiny Linux.
+sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config; make -s -j"$(nproc)" >/dev/null 2>&1 && cp busybox /tmp/busybox-static
+cd "$HERE"
 echo "The toolbox has: $(/tmp/busybox --list | tr '\n' ' ')"
 
 echo "== Step 1c: the Golem Key app's engine (QEMU for Windows, from MSYS2; fingerprints checked)"
@@ -221,7 +224,7 @@ gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c        # the Mask
 # The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
 cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
 sh cage/build-qemu.sh "$ROOT" > /tmp/qemu.txt || { cat /tmp/qemu.txt; echo "The cages' engine didn't build"; exit 1; }
-sh cage/build-cage.sh "$ROOT" /tmp/busybox > /tmp/cage.txt || { cat /tmp/cage.txt; echo "The cage's tiny Linux didn't build"; exit 1; }
+sh cage/build-cage.sh "$ROOT" /tmp/busybox-static > /tmp/cage.txt || { cat /tmp/cage.txt; echo "The cage's tiny Linux didn't build"; exit 1; }
 cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
 # Echo (item 5): its engine is a separate download (echo-pack.tar.xz next to the pendrive file); the
 # system only carries the command and the pack's fingerprint.
