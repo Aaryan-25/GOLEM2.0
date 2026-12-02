@@ -12,7 +12,9 @@ cp "$BB" "$W/bin/busybox"
 # (asked of the dynamic loader itself: "ldd" is a bash script, and the kitchen may have no bash)
 LIBS=$(/lib64/ld-linux-x86-64.so.2 --list "$BB" | grep -o '/[^ ]*')
 [ -n "$LIBS" ] || { echo "Couldn't find what the toolbox needs"; exit 1; }
-for lib in $LIBS; do mkdir -p "$W$(dirname "$lib")"; cp -L "$lib" "$W$lib"; done
+mkdir -p "$W/lib64" "$W/usr/lib"
+for lib in $LIBS; do mkdir -p "$W$(dirname "$lib")"; cp -L "$lib" "$W$lib"
+    n=$(basename "$lib"); [ -e "$W/lib64/$n" ] || cp -L "$lib" "$W/lib64/$n"; [ -e "$W/usr/lib/$n" ] || cp -L "$lib" "$W/usr/lib/$n"; done
 for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg; do ln -s busybox "$W/bin/$a"; done
 # The drivers a pretend computer needs (disks, network, the disk's format), in the order they load.
 modprobe -d "$ROOT" -S "$KV" --show-depends virtio_pci virtio_blk virtio_net ext4 2>/dev/null \
