@@ -9,7 +9,7 @@ ROOT=$1
 QV=v11.1.4; QC=d82d183997549b1c62836a19621dad1cb48fbaf5
 KEEP=/downloads-qemu/qemu-$QC-$(sha256sum "$0" | cut -c1-12).tar
 if [ ! -s "$KEEP" ]; then
-    xbps-install -y glib-devel pixman-devel libslirp-devel meson ninja python3 pkg-config flex bison zlib-devel git >/dev/null
+    xbps-install -y bash glib-devel pixman-devel libslirp-devel meson ninja python3 pkg-config flex bison zlib-devel git >/dev/null
     rm -rf /tmp/qemu && git clone -q --depth 1 --branch "$QV" https://github.com/qemu/qemu /tmp/qemu
     [ "$(git -C /tmp/qemu rev-parse HEAD)" = "$QC" ] || { echo "QEMU's source isn't the pinned one"; exit 1; }
     cd /tmp/qemu

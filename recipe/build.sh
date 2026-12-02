@@ -220,8 +220,9 @@ for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c        # the Mask's eyes while running
 # The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
 cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
-sh cage/build-qemu.sh "$ROOT" | tee -a "$OUT/parts-received.txt"
-sh cage/build-cage.sh "$ROOT" /tmp/busybox | tee -a "$OUT/parts-received.txt"
+sh cage/build-qemu.sh "$ROOT" > /tmp/qemu.txt || { cat /tmp/qemu.txt; echo "The cages' engine didn't build"; exit 1; }
+sh cage/build-cage.sh "$ROOT" /tmp/busybox > /tmp/cage.txt || { cat /tmp/cage.txt; echo "The cage's tiny Linux didn't build"; exit 1; }
+cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
