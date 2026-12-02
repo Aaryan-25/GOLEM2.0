@@ -40,7 +40,7 @@ jobs:
       - name: Get the virtual laptop (QEMU) and its UEFI firmware
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr
+          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr wireguard-tools openvpn
           xz -dk out/golem2.img.xz
           truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
           truncate -s 8G pc.img             # the virtual laptop's own empty disk (to try "Install onto this PC")
@@ -48,6 +48,36 @@ jobs:
           printf 'test-token-for-the-virtual-laptop\r\n' > github-token.txt
           mcopy -i out/golem2.img@@2305M github-token.txt ::/github-token.txt
           echo "Letterbox before start:"; mdir -i out/golem2.img@@2305M ::/
+
+      - name: Pretend VPN servers (WireGuard and OpenVPN) on this computer, for the Lantern's VPN test
+        run: |
+          mkdir -p out/vpn-test && cd out/vpn-test
+          # WireGuard: this computer is 10.99.0.1, GOLEM2.0 is 10.99.0.2 (it reaches us at 10.0.2.2:51820).
+          wg genkey > h.key; wg pubkey < h.key > h.pub; wg genkey > g.key; wg pubkey < g.key > g.pub
+          sudo ip link add wgtest type wireguard
+          sudo wg set wgtest listen-port 51820 private-key h.key peer "$(cat g.pub)" allowed-ips 10.99.0.2/32
+          sudo ip addr add 10.99.0.1/24 dev wgtest; sudo ip link set wgtest up
+          printf '[Interface]\nPrivateKey = %s\nAddress = 10.99.0.2/24\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = %s\nEndpoint = 10.0.2.2:51820\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 5\n' \
+            "$(cat g.key)" "$(cat h.pub)" > wgtest.conf
+          # OpenVPN: 10.98.0.1 here, with its own small certificate authority.
+          o() { openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout $1.key -subj /CN=$1 "${@:2}"; }
+          o ca -x509 -days 2 -out ca.crt
+          for n in server client; do
+            o $n -out $n.csr
+            u=$([ $n = server ] && echo serverAuth || echo clientAuth)
+            openssl x509 -req -in $n.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 -out $n.crt \
+              -extfile <(printf "extendedKeyUsage=$u\nkeyUsage=digitalSignature,keyAgreement\n")
+          done
+          sudo openvpn --daemon --dev tun9 --proto udp --port 1194 --server 10.98.0.0 255.255.255.0 --topology subnet \
+            --ca ca.crt --cert server.crt --key server.key --dh none --push "dhcp-option DNS 1.1.1.1" --log $PWD/server.log
+          { printf 'client\ndev tun\nproto udp\nremote 10.0.2.2 1194\nnobind\nremote-cert-tls server\n'
+            echo "<ca>"; cat ca.crt; echo "</ca>"; echo "<cert>"; cat client.crt; echo "</cert>"; echo "<key>"; cat client.key; echo "</key>"; } > ovtest.ovpn
+          # Both tunnels reach the internet through this computer.
+          sudo sysctl -qw net.ipv4.ip_forward=1
+          sudo iptables -t nat -A POSTROUTING -s 10.99.0.0/24 -j MASQUERADE
+          sudo iptables -t nat -A POSTROUTING -s 10.98.0.0/24 -j MASQUERADE
+          sudo iptables -P FORWARD ACCEPT
+          rm -f h.key g.key ca.key server.key
 
       - name: Start GOLEM2.0 and use it like a person
         env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
@@ -78,6 +108,7 @@ jobs:
           (cd out && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)   # this cook, for "update from" (10.0.2.2 inside)
           (nohup sh -c 'nc -l 9100 > printed.txt' >/dev/null 2>&1 &)        # a pretend network printer (10.0.2.2:9100 inside)
           python3 tests/drive.py
+          sudo tail -n 5 out/vpn-test/server.log || true
           grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2

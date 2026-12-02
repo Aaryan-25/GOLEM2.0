@@ -204,6 +204,10 @@ lantern.show)
         row "  ...every time" "always" "always $id" "Enter: let it in now and whenever it's plugged in."
         row "  ...keep it out" "no" "no $id" "Enter: it stays switched off."
     done < /run/golem/lantern/usb-waiting 2>/dev/null
+    von=$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)
+    for v in /etc/golem/lantern/vpn/*; do [ -f "$v" ] || continue
+        row "VPN: ${v##*/}" "$([ "${v##*/}" = "$von" ] && echo on || echo off)" "vpn ${v##*/}" "Enter: on or off. While it's on, everything goes through it (nothing can go around it)."; done
+    ask "Add a VPN" "" vpnadd "Type where its file is (WireGuard .conf or OpenVPN .ovpn), then Enter."
     row "Blocklist" "$(get lantern_blocklist on)" blocklist "Tracker and advert sites (about 80,000) answer \"nowhere\"."
     ask "Block a site" "" block "Type a site name (like example.com), then Enter. It and everything under it are blocked."
     ask "Unblock a site" "" unblock "Type a site name from your own list, then Enter."
@@ -214,6 +218,9 @@ lantern.do)
         toggle) if [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ]; then /usr/local/bin/lantern dark; else /usr/local/bin/lantern lit; fi ;;
         allow\ *|always\ *|no\ *) /usr/local/bin/lantern usb $act ;;
         blocklist) /usr/local/bin/lantern blocklist "$(cycle lantern_blocklist "on off")" ;;
+        vpn\ *) if [ "$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)" = "${act#vpn }" ]; then /usr/local/bin/lantern vpn off
+                else /usr/local/bin/lantern vpn on "${act#vpn }"; fi ;;
+        vpnadd) /usr/local/bin/lantern vpn add "$in" ;;
         block|unblock) /usr/local/bin/lantern $act "$in" ;;
     esac ;;
 

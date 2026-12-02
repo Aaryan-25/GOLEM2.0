@@ -46,8 +46,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) and its lookup servers (only the Lantern's lookup helper asks them); the first time online after each start, it sends the part list (`report parts`) in the background |
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
 | tools/wifi, tools/phone | Getting online (only while the Lantern is lit) |
-| tools/lantern | The Lantern (WEAVE > Lantern): the firewall (nftables, dark at every start, lit from the panel, your own rules in /etc/golem/lantern/my-rules.nft), the panic (Ctrl+Alt+Esc), every new USB device waiting for your yes, the lookup helper with the blocklist, secret lookups (DNS over HTTPS/TLS) stopped, plain records |
-| lantern/where.c | `lantern-where`: which company and country an address belongs to (from a small file made while cooking from open, public-domain lists; nothing is asked online), and which program owns a connection |
+| tools/lantern | The Lantern (WEAVE > Lantern): the firewall (nftables, dark at every start, lit from the panel, your own rules in /etc/golem/lantern/my-rules.nft), the panic (Ctrl+Alt+Esc), every new USB device waiting for your yes, the VPN (WireGuard or OpenVPN files in /etc/golem/lantern/vpn; while on, nothing goes around it), live connections and connection records, the lookup helper with the blocklist, secret lookups (DNS over HTTPS/TLS) stopped, plain records |
+| lantern/where.c | `lantern-where`: which company and country an address belongs to (from a small file made while cooking from open, public-domain lists; nothing is asked online), which program owns a connection, and a site name's addresses (for the VPN's server) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -77,7 +77,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
-| /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft) |
+| /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
 | /usr/lib/udev/rules.d/90-golem-lantern-usb.rules, /etc/resolv.conf | New USB devices to the Lantern; every lookup asks 127.0.0.1 (the Lantern) |
 | /home/.lantern/ | The Lantern's plain readable records (admin only): lookups.txt (every lookup), connections.txt (every connection when it ends: when, program, site, company, country, how long, how much), records.txt (USB, panics), where.db |
 | /run/golem/lantern/ | The Lantern now: state (dark/lit), rules.nft, the blocklist unpacked, the network's lookup servers (upstream), USB devices waiting |

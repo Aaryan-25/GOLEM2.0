@@ -4,6 +4,7 @@
  *
  *   lantern-where ADDRESS...      prints "ADDRESS|company|country" for each (IPv4 or IPv6)
  *   lantern-where app tcp|udp PORT    which program owns this laptop's end of a connection (its name)
+ *   lantern-where resolve NAME    the addresses of a site name (asked through the Lantern), one per line
  *   lantern-where build OUT COUNTRY4.csv COUNTRY6.csv ASN4.csv ASN6.csv
  *                                 (while cooking) turns the open address lists into one small file
  * The lists: sapics/ip-location-db, "user-country" and "origin-asn" (public domain, PDDL),
@@ -13,6 +14,7 @@
  */
 #include <arpa/inet.h>
 #include <dirent.h>
+#include <netdb.h>
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -166,8 +168,21 @@ static int app(const char *proto, unsigned port) {
     puts("?"); return 0;
 }
 
+static int resolve(const char *name) {
+    struct addrinfo hints = {0}, *res, *r; hints.ai_socktype = SOCK_DGRAM;
+    if (getaddrinfo(name, NULL, &hints, &res)) return 1;
+    for (r = res; r; r = r->ai_next) {
+        char ip[64] = "";
+        if (r->ai_family == AF_INET) inet_ntop(AF_INET, &((struct sockaddr_in *)r->ai_addr)->sin_addr, ip, sizeof ip);
+        else if (r->ai_family == AF_INET6) inet_ntop(AF_INET6, &((struct sockaddr_in6 *)r->ai_addr)->sin6_addr, ip, sizeof ip);
+        if (*ip) puts(ip);
+    }
+    freeaddrinfo(res); return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "build")) return build(argc, argv);
+    if (argc == 3 && !strcmp(argv[1], "resolve")) return resolve(argv[2]);
     if (argc == 4 && !strcmp(argv[1], "app")) return app(argv[2], (unsigned)atoi(argv[3]));
     if (argc < 2) { fprintf(stderr, "use: lantern-where ADDRESS...\n"); return 1; }
     const char *path = getenv("LANTERN_WHERE") ? getenv("LANTERN_WHERE") : DB;     /* (tests) */

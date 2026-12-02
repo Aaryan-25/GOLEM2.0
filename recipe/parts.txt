@@ -27,3 +27,5 @@ expat                 # small helper Mesa needs
 nftables              # the Lantern's firewall (Linux's own, nftables): dark at every start
 dnsmasq               # the Lantern's lookup helper: every site-name lookup, the blocklist, plain records
 conntrack-tools       # the Lantern sees every connection (live, and records when each one ends)
+wireguard-tools       # the Lantern's VPN, WireGuard kind (wg)
+openvpn               # the Lantern's VPN, OpenVPN kind

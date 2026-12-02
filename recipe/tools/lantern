@@ -12,6 +12,11 @@
 #   lantern usb new PATH    (the hardware-waker) a new USB device arrived: it waits, red alert
 #   lantern blocklist on|off   the list of tracker and advert sites (lookups answer "nowhere")
 #   lantern block SITE | unblock SITE   your own list
+#   lantern vpn             your VPNs (WireGuard .conf or OpenVPN .ovpn files) and which one is on
+#   lantern vpn add FILE | on NAME | off | remove NAME
+#                           while one is on, EVERYTHING goes through it: anything trying to go around
+#                           it is stopped (only the VPN's own server can be reached directly), and the
+#                           Lantern's lookups go through it too
 #   lantern live            every connection open now: site, address, company, country, program, amount
 #   lantern records         the latest records (plain files in /home/.lantern, admin only):
 #                           lookups.txt (every lookup), connections.txt (every connection when it ends:
@@ -59,7 +64,11 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
     if [ "$1" = lit ]; then
         echo "    ct state established,related accept"
         echo "    udp dport 67 accept comment \"getting an address\""
-        echo "    meta skuid dnsmasq meta l4proto { tcp, udp } th dport 53 accept comment \"the Lantern's own lookups\""
+        if [ -s "$R/vpn" ]; then read -r vname vkind vdev veps vport vproto < "$R/vpn"
+            echo "    meta skuid dnsmasq oifname \"$vdev\" meta l4proto { tcp, udp } th dport 53 accept comment \"the Lantern's own lookups, through the VPN\""
+        else
+            echo "    meta skuid dnsmasq meta l4proto { tcp, udp } th dport 53 accept comment \"the Lantern's own lookups\""
+        fi
         echo "    meta l4proto { tcp, udp } th dport 53 counter drop comment \"lookups around the Lantern\""
         echo "    meta l4proto { tcp, udp } th dport 853 counter drop comment \"secret lookups (DNS over TLS)\""
         echo "    ip daddr @doh4 counter drop comment \"secret lookups (DNS over HTTPS)\""
@@ -67,7 +76,16 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
         echo "    icmp type echo-request accept"
         echo "    icmpv6 type { echo-request, nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept"
         [ -s "$L/my-rules.nft" ] && /usr/bin/sed 's/^/    /' "$L/my-rules.nft"
-        echo "    accept"
+        if [ -s "$R/vpn" ]; then
+            echo "    oifname \"$vdev\" accept comment \"through the VPN\""
+            for e in $(echo "$veps" | $bb tr ',' ' '); do
+                case "$e" in *:*) echo "    ip6 daddr $e $vproto dport $vport accept comment \"the VPN's server\"" ;;
+                             *)   echo "    ip daddr $e $vproto dport $vport accept comment \"the VPN's server\"" ;; esac
+            done
+            echo "    counter drop comment \"outside the VPN\""
+        else
+            echo "    accept"
+        fi
     fi
     echo "  }"
     echo "}"
@@ -84,7 +102,7 @@ lookups() {   # the lookup helper's settings, then (re)start it
     else : > "$R/blocklist"; fi
     [ -e "$R/upstream" ] || : > "$R/upstream"
     $bb mkdir -p "$REC"; $bb chmod 700 "$REC"; $bb chown dnsmasq "$REC" 2>/dev/null
-    $bb killall dnsmasq 2>/dev/null; $bb sleep 0.3
+    $bb killall dnsmasq 2>/dev/null; i=0; while $bb pgrep '^dnsmasq$' >/dev/null && [ $i -lt 30 ]; do $bb sleep 0.1; i=$((i+1)); done
     /usr/sbin/dnsmasq --conf-file=/etc/golem/lantern/dnsmasq.conf
 }
 
@@ -144,7 +162,7 @@ live() {
 }
 
 dark() {
-    rules dark; echo dark > "$R/state"
+    vpn_off; rules dark; echo dark > "$R/state"
     $bb killall udhcpc wpa_supplicant 2>/dev/null
     [ -s "$R/watch.pid" ] && $bb kill "$($bb cat "$R/watch.pid")" 2>/dev/null; $bb rm -f "$R/watch.pid"
     $bb killall conntrack 2>/dev/null
@@ -157,7 +175,7 @@ dark() {
 lit() {
     rules lit; echo lit > "$R/state"
     for c in $(cards); do $bb ip link set "$c" up 2>/dev/null; done
-    $bb pgrep -x dnsmasq >/dev/null || lookups
+    $bb pgrep '^dnsmasq$' >/dev/null || lookups
     [ -s "$R/watch.pid" ] && $bb kill -0 "$($bb cat "$R/watch.pid")" 2>/dev/null || {
         "$0" watch </dev/null >/dev/null 2>&1 & echo $! > "$R/watch.pid"; }
     echo "The Lantern is lit: you can go online (Wi-Fi, the phone, or a cable)."
@@ -170,6 +188,60 @@ bootdisk_usb() {   # the USB device the pendrive GOLEM2.0 runs from hangs off (a
 
 usbname() { echo "$($bb cat "$1/manufacturer" 2>/dev/null) $($bb cat "$1/product" 2>/dev/null)" | /usr/bin/sed 's/^ *//; s/ *$//'; }
 usbid() { echo "$($bb cat "$1/idVendor" 2>/dev/null):$($bb cat "$1/idProduct" 2>/dev/null):$($bb cat "$1/serial" 2>/dev/null)"; }
+
+vpn_off() {
+    [ -s "$R/vpn" ] || return 0
+    read -r vname vkind vdev veps vport vproto < "$R/vpn"
+    [ -s "$R/openvpn.pid" ] && $bb kill "$($bb cat "$R/openvpn.pid")" 2>/dev/null; $bb rm -f "$R/openvpn.pid" "$R/vpn-up"
+    $bb sleep 1; $bb ip link del golemvpn 2>/dev/null
+    for e in $(echo "$veps" | $bb tr ',' ' '); do $bb ip route del "$e" 2>/dev/null; done
+    [ -s "$R/vpn.route" ] && $bb ip route replace $($bb cat "$R/vpn.route") 2>/dev/null; $bb rm -f "$R/vpn.route"
+    [ -e "$R/upstream.novpn" ] && /usr/bin/mv "$R/upstream.novpn" "$R/upstream"
+    $bb rm -f "$R/vpn"
+    echo "$($bb date '+%F %T') VPN off: $vname" >> "$REC/records.txt" 2>/dev/null
+}
+vpn_on() {
+    n=$1; f=$L/vpn/$1
+    [ -n "$n" ] && [ -f "$f" ] || { echo "No VPN called \"$n\". Add its file first."; return 1; }
+    [ "$(state)" = lit ] || { echo "The Lantern is dark. Light it first."; return 1; }
+    vpn_off
+    val() { $bb grep -i "^[[:space:]]*$1[[:space:]]*=" "$f" | $bb cut -d= -f2- | $bb tr -d ' \r' | $bb tr '\n' ','; }
+    case "$f" in
+    *.conf) kind=wireguard; ep=$(val Endpoint); ep=${ep%,}; host=${ep%:*}; port=${ep##*:}; proto=udp ;;
+    *.ovpn) kind=openvpn
+            set -- $($bb grep -m1 '^[[:space:]]*remote[[:space:]]' "$f"); host=$2; port=${3:-1194}; proto=$4
+            [ -n "$proto" ] || proto=$($bb grep -m1 '^[[:space:]]*proto[[:space:]]' "$f" | $bb tr -s ' \t' ' ' | $bb cut -d' ' -f2)
+            case "$proto" in tcp*) proto=tcp ;; *) proto=udp ;; esac ;;
+    esac
+    [ -n "$host" ] && [ -n "$port" ] || { echo "The VPN file doesn't say which server to use."; return 1; }
+    eps=$(/usr/local/bin/lantern-where resolve "${host#[}" 2>/dev/null | $bb grep -v '^$' | $bb sort -u | $bb tr '\n' ',')
+    eps=${eps%,}; [ -n "$eps" ] || { echo "Couldn't find the VPN's server ($host)."; return 1; }
+    $bb ip route show default | /usr/bin/head -n 1 > "$R/vpn.route"
+    via=$(/usr/bin/sed 's/^default //' "$R/vpn.route")
+    for e in $(echo "$eps" | $bb tr ',' ' '); do case "$e" in *:*) ;; *) $bb ip route replace "$e" $via 2>/dev/null ;; esac; done
+    echo "$n $kind golemvpn $eps $port $proto" > "$R/vpn"; rules lit
+    /usr/bin/cp "$R/upstream" "$R/upstream.novpn" 2>/dev/null
+    if [ $kind = wireguard ]; then
+        $bb grep -iE '^[[:space:]]*(\[|PrivateKey|ListenPort|FwMark|PublicKey|PresharedKey|AllowedIPs|Endpoint|PersistentKeepalive)' "$f" > "$R/wg.conf"
+        $bb chmod 600 "$R/wg.conf"
+        $bb ip link add golemvpn type wireguard && /usr/bin/wg setconf golemvpn "$R/wg.conf"; ok=$?; $bb rm -f "$R/wg.conf"
+        [ $ok = 0 ] || { vpn_off; rules lit; echo "The WireGuard file didn't work."; return 1; }
+        for a in $(val Address | $bb tr ',' ' '); do $bb ip addr add "$a" dev golemvpn; done
+        $bb ip link set golemvpn up
+        $bb ip route replace default dev golemvpn
+        d=$(val DNS | $bb tr ',' ' '); [ -n "$d" ] && { : > "$R/upstream.new"; for x in $d; do echo "nameserver $x" >> "$R/upstream.new"; done
+                                                  /usr/bin/mv "$R/upstream.new" "$R/upstream"; }
+    else
+        $bb rm -f "$R/vpn-up"
+        /usr/sbin/openvpn --config "$f" --dev golemvpn --dev-type tun --redirect-gateway def1 --daemon golem-vpn \
+            --writepid "$R/openvpn.pid" --script-security 2 --up "/usr/local/bin/lantern vpn-up" --log "$REC/openvpn.txt" \
+            || { vpn_off; rules lit; echo "OpenVPN didn't start with that file."; return 1; }
+        i=0; while [ ! -e "$R/vpn-up" ] && [ $i -lt 30 ]; do $bb sleep 1; i=$((i+1)); done
+        [ -e "$R/vpn-up" ] || { vpn_off; rules lit; echo "OpenVPN couldn't reach its server (see /home/.lantern/openvpn.txt)."; return 1; }
+    fi
+    echo "$($bb date '+%F %T') VPN on: $n ($kind, server $eps)" >> "$REC/records.txt" 2>/dev/null
+    echo "VPN on: $n. Everything goes through it now."
+}
 
 case "$1" in
 boot)
@@ -243,10 +315,32 @@ block|unblock)
 records)
     $bb tail -n "${2:-20}" "$REC/connections.txt" 2>/dev/null; $bb tail -n 5 "$REC/records.txt" 2>/dev/null ;;
 live) live ;;
+vpn)
+    $bb mkdir -p "$L/vpn"; $bb chmod 700 "$L/vpn"
+    case "$3" in */*|.*) [ "$2" = add ] || { echo "Just the name, please."; exit 1; } ;; esac
+    case "$2" in
+    add)  case "$3" in *.conf|*.ovpn) ;; *) echo "A VPN file ends in .conf (WireGuard) or .ovpn (OpenVPN)."; exit 1 ;; esac
+          [ -f "$3" ] || { echo "No file $3."; exit 1; }
+          /usr/bin/cp "$3" "$L/vpn/${3##*/}" && $bb chmod 600 "$L/vpn/${3##*/}" && echo "Added: ${3##*/}" ;;
+    on)   vpn_on "$3" ;;
+    off)  [ -s "$R/vpn" ] && { vpn_off; [ "$(state)" = lit ] && rules lit; echo "VPN off."; } || echo "No VPN is on." ;;
+    remove) [ "$($bb cut -d' ' -f1 "$R/vpn" 2>/dev/null)" = "$3" ] && { vpn_off; rules lit; }
+          $bb rm -f "$L/vpn/$3" && echo "Removed: $3" ;;
+    *)    on=$($bb cut -d' ' -f1 "$R/vpn" 2>/dev/null)
+          for v in "$L"/vpn/*; do [ -f "$v" ] && echo "${v##*/} $([ "${v##*/}" = "$on" ] && echo on || echo off)"; done
+          [ -n "$($bb ls "$L/vpn" 2>/dev/null)" ] || echo "No VPN files yet." ;;
+    esac ;;
+vpn-up)   # (OpenVPN, once its tunnel is open) the lookup servers it gives, for the Lantern's lookups
+    : > "$R/upstream.new"
+    for i in 1 2 3 4 5 6 7 8 9; do eval o=\$foreign_option_$i
+        case "$o" in "dhcp-option DNS "*) echo "nameserver ${o#dhcp-option DNS }" >> "$R/upstream.new" ;; esac; done
+    [ -s "$R/upstream.new" ] && /usr/bin/mv "$R/upstream.new" "$R/upstream"
+    : > "$R/vpn-up" ;;
 watch) watch ;;
 ""|status)
     echo "The Lantern is $(state)."
-    echo "Lookups: through the Lantern ($($bb pgrep -x dnsmasq >/dev/null && echo running || echo NOT running)); blocklist $(get lantern_blocklist on)."
-    w=$($bb grep -c . "$R/usb-waiting" 2>/dev/null); echo "USB devices waiting: ${w:-0}" ;;
+    echo "Lookups: through the Lantern ($($bb pgrep '^dnsmasq$' >/dev/null && echo running || echo NOT running)); blocklist $(get lantern_blocklist on)."
+    w=$($bb grep -c . "$R/usb-waiting" 2>/dev/null); echo "USB devices waiting: ${w:-0}"
+    echo "VPN: $([ -s "$R/vpn" ] && $bb cut -d' ' -f1,2 "$R/vpn" || echo off)" ;;
 *) /usr/bin/sed -n '2,20p' "$0"; exit 1 ;;
 esac

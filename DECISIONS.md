@@ -175,3 +175,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: the lookup helper is dnsmasq; the blocklist is StevenBlack's hosts list (MIT, pinned to one version, fingerprint-checked), on by default; records are plain files in /home/.lantern.
 - 📝 decided by itself: live connections and connection records (when, program, site, company, country, how long, how much); company and country from public-domain lists (sapics/ip-location-db), pinned, fingerprint-checked, 3 MB packed, looked up on the laptop only.
 - 📝 decided by itself: the toolbox's source (busybox.net is often down) is kept between cooks in GitHub's cache; still fingerprint-checked.
+- 📝 decided by itself: the VPN takes WireGuard (.conf) and OpenVPN (.ovpn) files; while one is on, everything goes through it and nothing can go around it (only its server is reachable directly); lookups go through it too.

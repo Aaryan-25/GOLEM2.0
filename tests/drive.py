@@ -77,7 +77,7 @@ ok("doas works (admin rights after your password)")
 
 # One password per start: the first screen logged in by itself after the unlock (and the Start panel
 # opened there). Close it, so the panel tests below can use the screen.
-send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! /usr/local/bin/busybox pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
+send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! /usr/local/bin/busybox pgrep '^panel$' >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
 if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
 wait("$ ", timeout=60)
@@ -184,6 +184,27 @@ send("sleep 22; doas sh -c '/usr/sbin/conntrack -F >/dev/null 2>&1; sleep 3; gre
 wait("REC-42", timeout=90, password="arise"); wait("$ ")
 ok("every connection is written down when it ends (when, program, site, company, country, how long, how much)")
 
+# The VPN (WireGuard and OpenVPN): the test computer runs both servers. While on, nothing goes around it.
+send("cd /tmp && curl -s -O http://10.0.2.2:8000/vpn-test/wgtest.conf && curl -s -O http://10.0.2.2:8000/vpn-test/ovtest.ovpn; cd; doas sh -c '/usr/local/bin/lantern vpn add /tmp/wgtest.conf; /usr/local/bin/lantern vpn add /tmp/ovtest.ovpn'")
+wait("Added: ovtest.ovpn", timeout=30, password="arise"); wait("$ ")
+for name, inside, kind in (("wgtest.conf", "10.99.0.1", "WireGuard"), ("ovtest.ovpn", "10.98.0.1", "OpenVPN")):
+    send(f"doas lantern vpn on {name}")
+    if wait(f"VPN on: {name}", "didn't", "Couldn't", "couldn't", timeout=90, password="arise") != f"VPN on: {name}":
+        wait("$ ", timeout=20); send("doas sh -c 'tail -n 15 /home/.lantern/openvpn.txt; /usr/bin/wg show'"); wait("$ ", timeout=20, password="arise")
+        fail(f"the {kind} VPN didn't come on")
+    wait("$ ")
+    send(f"curl -sf -m 15 -o /dev/null http://{inside}:8000/version.txt && echo TUN-$((40+2))")
+    wait("TUN-42", timeout=40); wait("$ ")
+    send("curl -s -m 5 -o /dev/null http://10.0.2.2:8000/version.txt || echo AROUND-$((40+2))")
+    wait("AROUND-42", timeout=30); wait("$ ")
+    send("curl -sI -m 20 https://github.com | grep HTTP")
+    wait("HTTP/2 200", timeout=60); wait("$ ")
+    send("doas lantern vpn off"); wait("VPN off.", password="arise"); wait("$ ")
+    ok(f"the {kind} VPN: on, everything goes through it (its server and the internet), nothing goes around it; off again")
+send("curl -sf -m 10 -o /dev/null http://10.0.2.2:8000/version.txt && echo BACK-$((40+2))")
+wait("BACK-42", timeout=30); wait("$ ")
+ok("with the VPN off, the normal way out works again")
+
 # ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
 send("i=0; while [ $i -lt 30 ] && [ ! -s /run/parts-result ]; do sleep 1; i=$((i+1)); done; cat /run/parts-result")
@@ -226,7 +247,7 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
     if "Wi-Fi" not in shown:
         print(shown); fail(f"panel ({lvl_name}): pressing E didn't open WEAVE with Wi-Fi")
     mon("sendkey esc"); time.sleep(2)
-    send("cat /tmp/panel.log; /usr/local/bin/busybox pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+    send("cat /tmp/panel.log; /usr/local/bin/busybox pgrep '^panel$' || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
     ok(f"Control Panel works with animations: {lvl_name} (opens, tabs switch with sand, Esc closes)")
 
 # F finds anything; a red alert covers the panel until Space x3 (whole-panel choices, 2 Dec).
@@ -250,7 +271,7 @@ if "ALERT" in shown:
     print(shown); fail("the red alert didn't go away after Space x3")
 ok("a red alert covers the panel and Space x3 dismisses it")
 mon("sendkey esc"); time.sleep(2)
-send("/usr/local/bin/busybox pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("/usr/local/bin/busybox pgrep '^panel$' || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 
 # The Start panel (item 2): opens without a password, six tabs from the same template, CONTINUE closes it.
 send("/usr/local/lib/golem/start-pages check")
@@ -261,7 +282,7 @@ shown = screen_text("start-panel")
 if not all(t in shown for t in ["CONTINUE", "FATE", "SLUMBER"]):
     print(shown); fail("the Start panel didn't open (without a password) with its tabs")
 mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)      # Continue > Back to where I was
-send("/usr/local/bin/busybox pgrep -x panel || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("/usr/local/bin/busybox pgrep '^panel$' || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
@@ -280,7 +301,7 @@ wait("$ ")
 send("echo 'start-screen: colour.png' > ~/looks/testpack/look.txt; doas golem-look check /home/lilgolemwitch/looks/testpack")
 if wait("has colours", "OK:", timeout=30, password="arise") != "has colours": fail("a colour picture wasn't refused")
 wait("$ ")
-send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; /usr/local/bin/busybox pgrep -x panel >/dev/null && echo PACK-$((40+2)) || { echo NOPACK; cat /tmp/start.log; }; doas /usr/local/bin/busybox killall panel")
+send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; /usr/local/bin/busybox pgrep '^panel$' >/dev/null && echo PACK-$((40+2)) || { echo NOPACK; cat /tmp/start.log; }; doas /usr/local/bin/busybox killall panel")
 if wait("PACK-42", "NOPACK", timeout=60, password="arise") != "PACK-42":
     wait("$ ", timeout=20); print(screen_text("pack-panel")); fail("the Start panel didn't stay open with the look pack (its messages above)")
 wait("$ ", password="arise")
