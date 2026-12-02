@@ -78,7 +78,9 @@ if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
 wait("$ ", timeout=60); time.sleep(3)
 send("for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|start|sh) echo \"$c $(readlink $p/fd/0)\";; esac; done; echo PS-$((40+2))")
-wait("PS-42", timeout=30); wait("$ ")
+if wait("PS-42", "panel /dev", timeout=30) != "PS-42":
+    time.sleep(2); fail("the Start panel is still running after closing it (see the list above)")
+wait("$ ")
 ok("one password per start: the first screen logged in by itself after the unlock (its Start panel closed for the tests)")
 
 send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
