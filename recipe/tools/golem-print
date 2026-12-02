@@ -14,9 +14,10 @@ send() {   # send PRINTER < data
 case "$1" in
     list) list ;;
     test) p=${2:-$(list | $bb tail -n1)}; [ -n "$p" ] || { echo "No printer found."; exit 1; }
-          printf 'GOLEM2.0 test page\r\n\r\nIf you can read this, printing works.\r\nPrinted %s\r\n\f' "$($bb date)" | send "$p" && echo "Sent to $p." ;;
+          printf 'GOLEM2.0 test page\r\n\r\nIf you can read this, printing works.\r\nPrinted %s\r\n\f' "$($bb date)" | send "$p" \
+              && echo "Sent to $p." || echo "Couldn't reach the printer $p." ;;
     "") echo "Use: golem-print list | golem-print FILE [PRINTER] | golem-print test" ;;
     *)  [ -f "$1" ] || { echo "No file $1."; exit 1; }
         p=${2:-$(list | $bb tail -n1)}; [ -n "$p" ] || { echo "No printer found."; exit 1; }
-        send "$p" < "$1" && echo "Sent $1 to $p." ;;
+        send "$p" < "$1" && echo "Sent $1 to $p." || echo "Couldn't reach the printer $p." ;;
 esac

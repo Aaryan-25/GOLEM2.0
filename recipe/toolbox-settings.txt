@@ -29,3 +29,4 @@ CONFIG_FEATURE_TAR_CREATE=y        # tar can make packs (saves), not only open t
 CONFIG_FEATURE_SEAMLESS_GZ=y       # tar -z: packs and opens gzip'd packs directly
 CONFIG_FEATURE_TAR_FROM=y          # tar -X: leave some folders out (a save never holds older saves)
 CONFIG_NC_SERVER=n
+CONFIG_NC_EXTRA=y                  # nc -w: give up on a printer that doesn't answer
