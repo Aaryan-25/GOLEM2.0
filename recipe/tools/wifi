@@ -5,6 +5,9 @@
 #       doas wifi off                      disconnect
 bb=/usr/local/bin/busybox
 conf=/etc/golem/wifi.conf
+# The Lantern decides: while it's dark, nothing goes online.
+[ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || [ "$1" = off ] || {
+    echo "The Lantern is dark. Light it first: WEAVE > Lantern (or: doas lantern lit)."; exit 1; }
 
 # Inside the Golem Key app there's no Wi-Fi card: the internet comes through Windows' connection,
 # switched on and off by the app (it's off at every start).

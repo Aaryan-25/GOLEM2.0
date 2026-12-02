@@ -5,6 +5,8 @@
  *                                  dims; idle_lock minutes: the session ends, so the login asks your
  *                                  password again (a real lock screen comes later). Any key undims.
  *                                  Re-reads /etc/golem/settings.conf on HUP (the Power page sends it).
+ *                                  Ctrl+Alt+Esc anywhere: the Lantern's panic key (goes dark at once,
+ *                                  every USB device cut; "lantern panic").
  *   golem-input repeat slow|normal|fast    how soon and how fast a held key repeats (every keyboard)
  *   golem-input look               the black-and-white filter and night light on the text screens
  *                                  (their 16 colours), from settings.conf
@@ -37,19 +39,25 @@ static int minutes(const char *key, const char *def) {
     return !strcmp(v, "never") ? 0 : atoi(v);
 }
 
-/* Every input device (keyboards, touchpads...). */
+/* Every input device (keyboards, touchpads...). New ones are added as they appear (a keyboard
+ * plugged in, or let in by the Lantern), gone ones are dropped; open ones are kept. */
 #define MAXD 32
 static struct pollfd fds[MAXD];
+static char fdname[MAXD][64];
 static int nfds;
+static void drop_device(int i) {
+    close(fds[i].fd); nfds--;
+    fds[i] = fds[nfds]; memcpy(fdname[i], fdname[nfds], sizeof fdname[i]);
+}
 static void open_devices(void) {
-    for (int i = 0; i < nfds; i++) close(fds[i].fd);
-    nfds = 0;
     DIR *d = opendir("/dev/input"); struct dirent *e;
     while (d && (e = readdir(d)) && nfds < MAXD) {
         if (strncmp(e->d_name, "event", 5)) continue;
+        int have = 0; for (int i = 0; i < nfds; i++) if (!strcmp(fdname[i], e->d_name)) have = 1;
+        if (have) continue;
         char p[300]; snprintf(p, sizeof p, "/dev/input/%s", e->d_name);
         int fd = open(p, O_RDONLY | O_NONBLOCK);
-        if (fd >= 0) { fds[nfds].fd = fd; fds[nfds].events = POLLIN; nfds++; }
+        if (fd >= 0) { fds[nfds].fd = fd; fds[nfds].events = POLLIN; snprintf(fdname[nfds], sizeof fdname[nfds], "%.60s", e->d_name); nfds++; }
     }
     if (d) closedir(d);
 }
@@ -131,19 +139,33 @@ static int someone_logged_in(void) {     /* a shell on a text screen */
     if (d) closedir(d);
     return yes;
 }
+/* The panic key: Ctrl+Alt+Esc (held Ctrl and Alt, any side, then Esc). */
+static int ctrl, alt;
+static void panic_key(const struct input_event *ev) {
+    if (ev->type != EV_KEY) return;
+    if (ev->code == KEY_LEFTCTRL || ev->code == KEY_RIGHTCTRL) ctrl = ev->value != 0;
+    else if (ev->code == KEY_LEFTALT || ev->code == KEY_RIGHTALT) alt = ev->value != 0;
+    else if (ev->code == KEY_ESC && ev->value == 1 && ctrl && alt) {
+        pid_t p = fork();
+        if (p == 0) { execl("/usr/local/bin/lantern", "lantern", "panic", (char *)0); _exit(1); }
+    }
+}
 static void idle(void) {
     signal(SIGHUP, on_hup);
+    signal(SIGCHLD, SIG_IGN);                  /* the panic key's helper cleans up after itself */
     DIR *d = opendir("/sys/class/backlight"); struct dirent *e;
     while (d && (e = readdir(d))) if (e->d_name[0] != '.') snprintf(light, sizeof light, "/sys/class/backlight/%s", e->d_name);
     if (d) closedir(d);
     int dim = 0, lock = 0; time_t last = time(NULL), rescan = 0; int dimmed = 0;
     for (;;) {
         if (reload) { reload = 0; dim = minutes("idle_dim", "2"); lock = minutes("idle_lock", "5"); }
-        if (time(NULL) - rescan > 10) { open_devices(); rescan = time(NULL); }    /* new keyboards */
+        if (time(NULL) - rescan >= 1) { open_devices(); rescan = time(NULL); }    /* new keyboards */
         if (poll(fds, nfds, 1000) > 0) {
             struct input_event ev; int any = 0;
-            for (int i = 0; i < nfds; i++)
-                if (fds[i].revents & POLLIN) while (read(fds[i].fd, &ev, sizeof ev) == sizeof ev) any = 1;
+            for (int i = nfds - 1; i >= 0; i--) {
+                if (fds[i].revents & POLLIN) while (read(fds[i].fd, &ev, sizeof ev) == sizeof ev) { any = 1; panic_key(&ev); }
+                if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) drop_device(i);     /* unplugged */
+            }
             if (any) { last = time(NULL); if (dimmed) { backlight(0); dimmed = 0; } }
         }
         long quiet = time(NULL) - last;

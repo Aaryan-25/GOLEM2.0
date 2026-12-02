@@ -1,0 +1,10 @@
+#!/usr/local/bin/sh
+# The first screen's login: one password per start. The start already asked your password to unlock
+# your rooms, so the first login of each start happens by itself. After that (locked after idle, or
+# logged out) the login asks your password again. Rooms not opened by a password: it always asks.
+bb=/usr/local/bin/busybox
+if [ -e /dev/mapper/golem-root ] && [ ! -e /run/golem/logged-in-once ]; then
+    $bb mkdir -p /run/golem; : > /run/golem/logged-in-once
+    exec $bb login -f lilgolemwitch
+fi
+exec $bb login

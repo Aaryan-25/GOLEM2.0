@@ -1,0 +1,39 @@
+#!/usr/local/bin/sh
+# laptop: which laptop GOLEM2.0 is on, from its laptop cards (/usr/local/lib/golem/laptops).
+#   laptop          its name (e.g. "Dell Latitude 3180", or "another computer")
+#   laptop card     the card it uses
+#   laptop check    every card's drivers and firmware are on this system (the tests use this)
+# One pendrive for every laptop: the right drivers load by themselves (the kernel matches each
+# part to its driver); the cards make sure every driver and firmware each laptop needs is kept.
+bb=/usr/local/bin/busybox
+CARDS=/usr/local/lib/golem/laptops
+low() { echo "$1" | $bb tr 'A-Z' 'a-z'; }
+vendor=$(low "$($bb cat /sys/class/dmi/id/sys_vendor 2>/dev/null)")
+model=$(low "$($bb cat /sys/class/dmi/id/product_name 2>/dev/null)")
+
+card=$CARDS/any.txt
+for c in "$CARDS"/*.txt; do
+    m=$($bb grep '^match:' "$c" | $bb cut -d: -f2- | $bb cut -d'#' -f1 | sed 's/^ *//; s/ *$//') 2>/dev/null
+    [ -n "$m" ] || continue
+    v=$(low "${m%%|*}"); p=$(low "${m#*|}")
+    case "$vendor" in *"$v"*) case "$model" in *"$p"*) card=$c ;; esac ;; esac
+done
+
+case "$1" in
+    card)  echo "$card" ;;
+    check)
+        lost=""; kv=$($bb cat /proc/sys/kernel/osrelease)
+        for c in "$CARDS"/*.txt; do
+            for m in $($bb grep '^driver:' "$c" | $bb cut -d: -f2- | $bb cut -d'#' -f1); do
+                re=$(echo "$m" | $bb tr '_-' '..')
+                $bb grep -Eq "/$re\.ko" "/usr/lib/modules/$kv/modules.dep" "/usr/lib/modules/$kv/modules.builtin" 2>/dev/null \
+                    || lost="$lost ${c##*/}:$m"
+            done
+            for pat in $($bb grep '^firmware:' "$c" | $bb cut -d: -f2- | $bb cut -d'#' -f1); do
+                ok=no; for f in /usr/lib/firmware/$pat /usr/lib/firmware/$pat.zst /usr/lib/firmware/$pat.xz; do [ -e "$f" ] && ok=yes; done
+                [ $ok = yes ] || lost="$lost ${c##*/}:$pat"
+            done
+        done
+        if [ -z "$lost" ]; then echo "ALL LAPTOPS OK"; else echo "MISSING:$lost"; exit 1; fi ;;
+    *)     sed -n 's/^name: //p' "$card" ;;
+esac

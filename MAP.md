@@ -9,7 +9,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | README.md, PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, MAP.md | The project's pages (see README) |
 | CHAT-PROMPTS.md | The prompt that starts each chat |
 | .gitignore | Files the computer makes by itself, kept out of the repo |
-| **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen; uploads the pendrive file, the system room and the parts list |
+| **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen (the toolbox's source kept between cooks, since busybox.net is often down); uploads the pendrive file, the system room and the parts list |
 | **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox (and hands the Golem Key app to a second job on GitHub's Windows computer, tests/key-test.ps1); uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
 | tests/key-test.ps1 | The Golem Key app test on GitHub's Windows computer: makes the app's pendrive from the seed, logs in, checks memory, internet off/on, saves (make, list, delete, load = restart into it), proper shutdown, nothing left behind |
 | tests/drive.py | The pretend person: types on the text port and checks every answer (also that going online makes the part list, with serials and MAC addresses, and notes it in the diary) |
@@ -25,20 +25,35 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | graphics.sh | Builds our own Mesa (graphics-drivers.txt), SDL, the font and the Control Panel |
 | graphics-drivers.txt | The only graphics drivers built: Intel (iris, crocus) + the fallback (swrast) |
 | panel/panel.c | The Control Panel (C + SDL): draws every page from ONE template (rows of label, value, help + choices), F finds, typing, Enter twice for risky ones, the look (Face, text size, night light, filter, animations) at once, red alert overlay |
+| panel/start-pages | The Start panel's pages (same template): CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER |
+| tools/start, files/profile-start.sh | The Start panel after login on the first text screen (`start` reopens it); FATE opens the Control Panel (password) |
 | panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
-| panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
+| panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, the text screens' look (filter, night light), and the Lantern's panic key (Ctrl+Alt+Esc) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
-| files/grub.cfg | The boot menu: finds the pendrive, starts room A or B (golem/room.cfg in the start room decides which) |
+| unlock/module-setup.sh, golem-unlock.sh | The starter pack's unlock step: asks your password at every start (screen or text port) and opens the locked system room; on the very first start it locks the room with "arise" first |
+| tools/golem-autologin | The first screen's login: one password per start (logs in by itself after the unlock; asks after an idle lock) |
+| tools/save-pendrive | Game-like saves on the pendrive or an installed PC: a copy of the system room + your files, in /home/.saves (locked); loading goes through the other room and brings your files back on the next start |
+| tools/golem-print | Printing without a print system: USB printers, or a network printer on port 9100 (WEAVE > Printing) |
+| tools/golem-look | Look packs: checks a pack (grayscale PNG, image strips with timing, short WAV) and imports it into /home/.looks (MIMIC > Import look) |
+| tools/golem-passwd | Changes your password everywhere: the login and the rooms' lock (SPELL > Password uses it) |
+| files/grub.cfg | The boot menu: uses the disk it was started from (pendrive or a PC it was installed on), starts room A or B by their own IDs (golem/room.cfg in the start room decides which) |
 | files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
 | files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), the panel's helpers (golem-input idle, golem-watch), Ctrl+Alt+Del, safe shutdown |
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
 | files/doas.conf | Who may use doas: only me, after my password |
-| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone); the first time online after each start, it sends the part list (`report parts`) in the background |
+| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) and its lookup servers (only the Lantern's lookup helper asks them); the first time online after each start, it sends the part list (`report parts`) in the background |
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
-| tools/wifi, tools/phone | Getting online |
+| tools/wifi, tools/phone | Getting online (only while the Lantern is lit) |
+| tools/lantern | The Lantern (WEAVE > Lantern): the firewall (nftables, dark at every start, lit from the panel, your own rules in /etc/golem/lantern/my-rules.nft), the panic (Ctrl+Alt+Esc), every new USB device waiting for your yes, the VPN (WireGuard or OpenVPN files in /etc/golem/lantern/vpn; while on, nothing goes around it), live connections and connection records, the lookup helper with the blocklist, secret lookups (DNS over HTTPS/TLS) stopped, plain records |
+| lantern/where.c | `lantern-where`: which company and country an address belongs to (from a small file made while cooking from open, public-domain lists; nothing is asked online), which program owns a connection, and a site name's addresses (for the VPN's server) |
+| files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
+| files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
+| laptops/*.txt | The laptop cards: how each laptop is recognised (maker and model) and every driver and firmware it needs (Dell Latitude 3180, Asus TUF F15 FX506LH, any other computer). The cook keeps them all and stops if one is missing |
+| tools/golem-install | Install onto this PC (SPELL page): erases a disk of this PC (never the pendrive or a USB drive; only after ERASE) and copies the boot menu, this system and your files there |
+| tools/laptop | Which laptop this is (from the cards); `laptop check` (tests) |
 | tools/update | Updates into the other room (inside the Golem Key app: one automatic save first) |
 | tools/save | Game-like saves, inside the Golem Key app only: list, make, load, delete (asks Windows over the private line "golem.key"); also switches the app's internet for `wifi` |
 | key/engine.sh | While cooking: gets QEMU for Windows from MSYS2 (pinned keys → signed list → each package's fingerprint), keeps only the engine and the helper files it names; lists every package in engine-received.txt |
@@ -50,6 +65,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | 1 | golem-start (FAT, 64 MB) | The boot menu (EFI/BOOT/BOOTX64.EFI), and golem/room.cfg (which room starts) |
 | 2 | golem-a (1 GB) | System room A |
 | 3 | golem-b (1 GB) | System room B (empty until the first update) |
+| 1 | golem-start (FAT, 256 MB) | The boot menu, and each room's kernel and starter pack (golem/a, golem/b): outside the lock, so it can start them |
+| 2, 3 | golem-a, golem-b (1 GB each) | The system rooms, **locked with your password** (LUKS2) |
 | 4 | golem-box (exFAT, 32 GB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, your token file until it's picked up, and the Golem Key app (GOLEM-KEY.cmd; golem-key/: engine, key.ps1, seed.img until the app's first run, then golem-key.qcow2 with all saves (disk saves), vars.qcow2). In the pendrive file it's a small FAT32 room just big enough for the app; the first start grows it to 32 GB exFAT (half the free space on a smaller pendrive) and makes the app's seed (a copy of the start room and the running system room) |
 | 5 | golem-data (the rest) | The data room: /home (made on the first start) |
 
@@ -57,8 +74,16 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, panel, golem-input, golem-watch |
-| /usr/local/lib/golem/pages | The Control Panel's pages | Our tools and the Control Panel |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, start, panel, golem-input, golem-watch |
+| /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
+| /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
+| /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
+| /usr/lib/udev/rules.d/90-golem-lantern-usb.rules, /etc/resolv.conf | New USB devices to the Lantern; every lookup asks 127.0.0.1 (the Lantern) |
+| /home/.lantern/ | The Lantern's plain readable records (admin only): lookups.txt (every lookup), connections.txt (every connection when it ends: when, program, site, company, country, how long, how much), records.txt (USB, panics), where.db |
+| /run/golem/lantern/ | The Lantern now: state (dark/lit), rules.nft, the blocklist unpacked, the network's lookup servers (upstream), USB devices waiting |
+| /usr/local/lib/golem/pages, start-pages | The Control Panel's and the Start panel's pages |
+| /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |
+| /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
 | /usr/local/share/golem/ | The Caladea font |
 | /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |
@@ -66,6 +91,9 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/golem/version | Which version this is |
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
 | /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
+| /etc/golem/rooms.key | The room key (random, made on the first start, admin-only, inside the locked system room): opens the data room by itself; lets updates and Install copy the lock |
+| /home/.saves/, /home/.looks/ | Your pendrive saves and imported look packs (inside the locked data room) |
+| /run/golem/rooms/ | Shortcuts to the rooms of the disk GOLEM2.0 started from (start, a, b, box, data); every tool uses these |
 | /run/golem/alert, alerts.log | The red alert showing now, and this start's alerts (gone at power-off) |
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
 | /home/.update/history.txt | Every update: from which version and room to which |

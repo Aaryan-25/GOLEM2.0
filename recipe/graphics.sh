@@ -60,6 +60,7 @@ gcc -O2 -Wall -o "$ROOT/usr/local/bin/panel" panel/panel.c -I/tmp/stb \
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-input" panel/golem-input.c
 mkdir -p "$ROOT/usr/local/lib/golem"
 install -m 755 panel/pages "$ROOT/usr/local/lib/golem/pages"
+install -m 755 panel/start-pages "$ROOT/usr/local/lib/golem/start-pages"
 install -m 755 panel/golem-watch "$ROOT/usr/local/bin/golem-watch"
 
 # Let programs find the libraries in /usr/local/lib.

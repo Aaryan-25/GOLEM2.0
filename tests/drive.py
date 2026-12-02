@@ -13,11 +13,15 @@ for _ in range(50):
 s.settimeout(1)
 seen = ""
 
-def wait(*words, timeout=120, password=None):
+def wait(*words, timeout=120, password=None, quiet=False):
     """Read the screen until one of the words shows up. Answers doas/passwd questions on the way."""
     global seen
     end = time.time() + timeout
     while time.time() < end:
+        for w in words:                            # (it may already have arrived, with earlier text)
+            if w in seen:
+                seen = seen[seen.index(w) + len(w):]
+                return w
         try:
             data = s.recv(4096).decode(errors="replace")
         except socket.timeout:
@@ -29,6 +33,7 @@ def wait(*words, timeout=120, password=None):
                 return w
         if password and "password:" in seen.lower().split("\n")[-1]:
             seen = ""; send(password)
+    if quiet: return None
     fail(f"waited {timeout}s for {words}, never saw it")
 
 def send(line):
@@ -44,8 +49,23 @@ def fail(why):
 def ok(what):
     print("OK:", what)
 
+import subprocess
+def mon(cmd):
+    m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
+def screen_text(name):
+    mon(f"screendump {name}.png -f png"); time.sleep(1)
+    subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
+    return open(f"{name}.txt").read()
+
 def login(password):
-    wait("login:", timeout=240); send("lilgolemwitch")
+    # Your rooms are locked: every start but the very first asks your password before anything else.
+    r = wait("login:", "your password:", timeout=400, quiet=True)
+    if r == "your password:":
+        send(password); r = wait("login:", "wrong password", timeout=240, quiet=True)
+        if r == "wrong password": fail("the start refused the password to unlock the rooms")
+    if r != "login:":     # (no login: show what the screen says)
+        print(screen_text("no-login")); fail("waited for the login screen, never saw it (screen above)")
+    send("lilgolemwitch")
     wait("assword:"); send(password)
     if wait("$ ", "incorrect", timeout=30) != "$ ":
         fail(f"login with password {password!r} refused")
@@ -55,8 +75,30 @@ login("arise"); ok("reached the login screen and logged in")
 send("doas sh -c 'echo DOAS-$((40+2))'"); wait("DOAS-42", password="arise"); wait("$ ")
 ok("doas works (admin rights after your password)")
 
-send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))"); wait("DATA-42"); wait("$ ")
+# One password per start: the first screen logged in by itself after the unlock (and the Start panel
+# opened there). Close it, so the panel tests below can use the screen.
+send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! /usr/local/bin/busybox pgrep '^panel$' >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
+if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
+    fail("the first screen didn't log in by itself after the unlock")
+wait("$ ", timeout=60)
+mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(5)     # CONTINUE > Back to where I was
+send("for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|start|sh) echo \"$c $(readlink $p/fd/0)\";; esac; done; echo PS-$((40+2))")
+if wait("PS-42", "panel /dev", timeout=30) != "PS-42":
+    time.sleep(2); fail("the Start panel is still running after closing it (see the list above)")
+wait("$ ")
+ok("one password per start: the first screen logged in by itself after the unlock (its Start panel closed for the tests)")
+
+send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
+if wait("DATA-42", timeout=60, quiet=True) != "DATA-42":     # (show why, then stop)
+    send("ls -l /run/golem/rooms/; cat /proc/cmdline; ls -l /dev/disk/by-partlabel/ /dev/disk/by-partuuid/; ls /sys/class/block/; echo END-$((40+2))")
+    wait("END-42", timeout=30); fail("your data room isn't in use (see above)")
+wait("$ ")
 ok("your data room was made and is in use")
+send("doas sh -c 'for r in a data; do cryptsetup isLuks /run/golem/rooms/$r || echo NOT${x}LOCKED-$r; done; [ -e /dev/mapper/golem-root ] && echo LOCKED-$((40+2))'")
+if wait("LOCKED-42", "NOTLOCKED-", timeout=60, password="arise") != "LOCKED-42":
+    fail("a room isn't locked with the password")
+wait("$ ")
+ok("the system room and the data room are locked (encrypted); the system was opened with the password")
 
 send("cat /etc/golem/version"); wait("$ ")
 send("[ ! -e /usr/bin/dracut ] && [ ! -d /usr/lib/dracut ] && [ -e /boot/initramfs.img ] && echo NODRACUT-$((40+2))")
@@ -65,17 +107,109 @@ ok("the starter-pack maker (dracut) is off the system; the starter pack itself i
 
 # PLAN 1.2 step (a): the first start grew the letterbox and made it exFAT. The test's pretend
 # pendrive is 8 GB, so it gets half the free space (about 3 GB) instead of 32 GB; check it's over 2 GB.
-send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size); [ $n -gt 4194304 ] && mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1090*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
+send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /run/golem/rooms/box))/size); [ $n -gt 4194304 ] && mount -t exfat /run/golem/rooms/box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1282*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
 wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
 ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, kept its files and has the Golem Key app with its seed")
+send("laptop; laptop check")
+if wait("ALL LAPTOPS OK", "MISSING", timeout=30) != "ALL LAPTOPS OK":
+    wait("$ "); fail("a laptop card's driver or firmware is missing on the system")
+wait("$ ")
+ok("one pendrive for every laptop: the Dell's, the Asus's and other computers' drivers and firmware are all here")
 
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
 ok("the token from the letterbox is stored where only admin can read it")
 
-send("doas busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n && curl -sI https://github.com | grep HTTP")
+# ---- The Lantern (PLAN item 3): dark at every start ----
+send("doas lantern; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo DARK-$((40+2))")
+if wait("The Lantern is lit", "The Lantern is dark", password="arise") != "The Lantern is dark":
+    fail("the Lantern wasn't dark at the start")
+wait("DARK-42", timeout=30); wait("$ ")
+send("doas wifi list"); wait("The Lantern is dark. Light it first", password="arise"); wait("$ ")
+ok("the Lantern is dark at the start: nothing goes out, and Wi-Fi waits until it's lit")
+
+NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n' && curl -sI https://github.com | grep HTTP"
+send(NET + " || echo NO-$((40+2))-NET")
+if wait("HTTP/2 200", "NO-42-NET", timeout=90, password="arise") != "HTTP/2 200":
+    wait("$ ", timeout=20)
+    send("doas sh -c 'cat /etc/resolv.conf /run/golem/lantern/upstream /etc/nsswitch.conf; /usr/local/bin/busybox ip route; grep -v locally-known /home/.lantern/lookups.txt | tail -n 25; /usr/local/bin/lantern-where resolve github.com; dmesg | grep LANTERN | tail -n 5; /usr/sbin/nft list chain inet lantern output'; curl -sv -m 10 -o /dev/null https://github.com 2>&1 | tail -n 6; echo DIAG-$((40+2))")
+    wait("DIAG-42", timeout=60, password="arise"); fail("couldn't get online after lighting the Lantern (what it saw is above)")
+wait("$ ")
+ok("online (curl reached GitHub) after lighting the Lantern")
+
+send("doas sh -c 'grep -q \"query.*github.com from 127.0.0.1\" /home/.lantern/lookups.txt && grep -q nameserver /run/golem/lantern/upstream && echo LOOK-$((40+2))'")
+wait("LOOK-42", timeout=30, password="arise"); wait("$ ")
+ok("the site-name lookup went through the Lantern and is in its plain records")
+
+send("curl -s -m 5 -o /dev/null http://4436230.fls.doubleclick.net/; doas sh -c 'grep -q \"4436230.fls.doubleclick.net is 0.0.0.0\" /home/.lantern/lookups.txt && echo BLOCK-$((40+2))'")
+wait("BLOCK-42", timeout=30, password="arise"); wait("$ ")
+ok("a tracker site from the blocklist answers nowhere")
+
+send("doas lantern block example.org; curl -s -m 5 -o /dev/null http://example.org/ || doas sh -c 'grep -q \"example.org is NXDOMAIN\" /home/.lantern/lookups.txt && echo MINE-$((40+2))'; doas lantern unblock example.org")
+wait("MINE-42", timeout=40, password="arise"); wait("unblocked", password="arise"); wait("$ ")
+ok("a site I block myself can't be reached (and unblocking works)")
+
+send("curl -s -m 3 http://1.2.3.4:53/; curl -s -m 3 https://8.8.8.8/; curl -s -m 3 http://1.2.3.4:853/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep -c 'packets [1-9].*drop comment'")
+r = wait("\n3", "\n2", "\n1", "\n0", timeout=40, password="arise"); wait("$ ")
+if r != "\n3": fail("not every way around the Lantern's lookups was blocked (" + r.strip() + " of 3)")
+ok("lookups around the Lantern, secret lookups (DNS over HTTPS and TLS) are all stopped")
+
+# Every new USB device waits for my yes.
+mon("device_add usb-kbd,id=newkbd"); time.sleep(4)
+send("doas sh -c 'id=$(/usr/local/bin/lantern usb | grep -i keyboard | cut -d\" \" -f1); echo NEW-$((40+2)) $id; cat /sys/bus/usb/devices/$id/authorized; grep -q \"waiting for your yes\" /run/golem/alerts.log && echo ALERT-$((40+2)); /usr/local/bin/lantern usb allow $id; cat /sys/bus/usb/devices/$id/authorized'")
+wait("NEW-42", password="arise")
+if wait("\n0", "\n1", timeout=20) != "\n0": fail("a new USB keyboard got in without my yes")
+wait("ALERT-42", timeout=20); wait("let in", timeout=20)
+if wait("\n1", "\n0", timeout=20) != "\n1": fail("allowing the USB keyboard didn't let it in")
+wait("$ ")
+ok("a new USB device waits for my yes (red alert), and comes in when allowed")
+
+# The panic key: Ctrl+Alt+Esc goes dark and cuts every USB device but the pendrive.
+time.sleep(3); mon("sendkey ctrl-alt-esc"); time.sleep(4)
+send("cat /run/golem/lantern/state; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo CUT-$((40+2))")
+wait("dark", timeout=20); wait("CUT-42", timeout=30); wait("$ ")
+send("doas sh -c 'grep -q PANIC /home/.lantern/records.txt && for d in /sys/bus/usb/devices/*-*; do case $d in *:*) ;; *) grep -qi keyboard $d/product 2>/dev/null && cat $d/authorized;; esac; done'")
+if wait("\n0", "\n1", timeout=20, password="arise") != "\n0": fail("the panic key didn't cut the USB keyboard")
+wait("$ ")
+ok("the panic key (Ctrl+Alt+Esc) went dark at once and cut USB; this pendrive kept working")
+mon("device_del newkbd")
+send(NET)
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
-ok("online (curl reached GitHub)")
+ok("lit again after the panic")
+
+# Live connections and records: company and country, which program, how much.
+send("doas lantern-where 140.82.112.3")
+wait("GitHub, Inc.", timeout=30, password="arise"); wait("$ ")
+ok("the company-and-country list knows who an address belongs to (GitHub, US), without asking anyone")
+send("curl -s -m 25 --limit-rate 2k -o /dev/null https://github.com/ & sleep 5; doas lantern live | grep -i github")
+wait("|curl|", timeout=40, password="arise"); wait("$ ", timeout=40)
+ok("live connections show the site, company, country and program (curl to GitHub)")
+send("sleep 22; doas sh -c '/usr/sbin/conntrack -F >/dev/null 2>&1; sleep 3; grep \"| curl | github.com |\" /home/.lantern/connections.txt | grep -q GitHub && echo REC-$((40+2))'")
+wait("REC-42", timeout=90, password="arise"); wait("$ ")
+ok("every connection is written down when it ends (when, program, site, company, country, how long, how much)")
+
+# The VPN (WireGuard and OpenVPN): the test computer runs both servers. While on, nothing goes around it.
+send("cd /tmp && curl -s -O http://10.0.2.2:8000/vpn-test/wgtest.conf && curl -s -O http://10.0.2.2:8000/vpn-test/ovtest.ovpn; cd; doas sh -c '/usr/local/bin/lantern vpn add /tmp/wgtest.conf; /usr/local/bin/lantern vpn add /tmp/ovtest.ovpn'")
+wait("Added: ovtest.ovpn", timeout=30, password="arise"); wait("$ ")
+for name, inside, kind in (("wgtest.conf", "10.99.0.1", "WireGuard"), ("ovtest.ovpn", "10.98.0.1", "OpenVPN")):
+    send(f"doas lantern vpn on {name}")
+    if wait(f"VPN on: {name}", "didn't", "Couldn't", "couldn't", timeout=90, password="arise") != f"VPN on: {name}":
+        wait("$ ", timeout=20); send("doas sh -c 'tail -n 15 /home/.lantern/openvpn.txt; /usr/bin/wg show'"); wait("$ ", timeout=20, password="arise")
+        fail(f"the {kind} VPN didn't come on")
+    wait("$ ")
+    send(f"curl -sf -m 15 -o /dev/null http://{inside}:8000/version.txt && echo TUN-$((40+2))")
+    wait("TUN-42", timeout=40); wait("$ ")
+    send("curl -s -m 5 -o /dev/null http://10.0.2.2:8000/version.txt || echo AROUND-$((40+2))")
+    wait("AROUND-42", timeout=30); wait("$ ")
+    send("curl -sI -m 20 https://github.com | grep HTTP")
+    wait("HTTP/2 200", timeout=60); wait("$ ")
+    send("doas lantern vpn off"); wait("VPN off.", password="arise"); wait("$ ")
+    ok(f"the {kind} VPN: on, everything goes through it (its server and the internet), nothing goes around it; off again")
+send("curl -sf -m 10 -o /dev/null http://10.0.2.2:8000/version.txt && echo BACK-$((40+2))")
+wait("BACK-42", timeout=30); wait("$ ")
+ok("with the VPN off, the normal way out works again")
+# (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
+send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 
 # ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
@@ -94,18 +228,11 @@ ok("the part list includes serial numbers and the network address (MAC), as chos
 send("doas sh -c \"grep -qiE 'Red Hat|Virtio' /tmp/parts.txt && echo NAMES-\\$((40+2))\"")
 wait("NAMES-42", timeout=30, password="arise"); wait("$ ")
 ok("the part list shows part names (the trimmed hardware name list still works)")
-send("doas sh -c 'mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
+send("doas sh -c 'mount -t exfat /run/golem/rooms/box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
 wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
 
 # ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
-import subprocess
-def mon(cmd):
-    m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
-def screen_text(name):
-    mon(f"screendump {name}.png -f png"); time.sleep(1)
-    subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
-    return open(f"{name}.txt").read()
 
 # Every page of the template shows rows in the right shape, with no errors (item 2).
 send("doas /usr/local/lib/golem/pages check")
@@ -119,13 +246,14 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
     wait("$ ", password="arise"); time.sleep(8)
     shown = screen_text(f"panel-{lvl}-start")
     if "SPELL" not in shown or "Update" not in shown:
-        print(shown); fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
+        print(shown); send("cat /tmp/panel.log; doas sh -c 'for p in /proc/[0-9]*; do ls -l $p/fd 2>/dev/null | grep -q dri && { q=$(grep PPid $p/status | cut -f2); r=$(grep PPid /proc/$q/status | cut -f2); echo HOLDS-SCREEN $p $(cat $p/comm) PARENT $q $(tr \\\\0 \" \" < /proc/$q/cmdline) GRANDPARENT $r $(tr \\\\0 \" \" < /proc/$r/cmdline) $(readlink /proc/$r/fd/0); }; done'; echo LOG-$((40+2))"); wait("LOG-42", timeout=30, password="arise")
+        fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
     mon("sendkey e"); time.sleep(0.4); screen_text(f"panel-{lvl}-sand")   # mid page change (sand)
     time.sleep(2.5); shown = screen_text(f"panel-{lvl}-weave")
     if "Wi-Fi" not in shown:
         print(shown); fail(f"panel ({lvl_name}): pressing E didn't open WEAVE with Wi-Fi")
     mon("sendkey esc"); time.sleep(2)
-    send("cat /tmp/panel.log; pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+    send("cat /tmp/panel.log; /usr/local/bin/busybox pgrep '^panel$' || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
     ok(f"Control Panel works with animations: {lvl_name} (opens, tabs switch with sand, Esc closes)")
 
 # F finds anything; a red alert covers the panel until Space x3 (whole-panel choices, 2 Dec).
@@ -149,28 +277,101 @@ if "ALERT" in shown:
     print(shown); fail("the red alert didn't go away after Space x3")
 ok("a red alert covers the panel and Space x3 dismisses it")
 mon("sendkey esc"); time.sleep(2)
-send("pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("/usr/local/bin/busybox pgrep '^panel$' || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 
-if FIRST:
-    ok("no tested version on GitHub yet, so the update part is skipped this time")
-    sys.exit(0)
+# The Start panel (item 2): opens without a password, six tabs from the same template, CONTINUE closes it.
+send("/usr/local/lib/golem/start-pages check")
+if wait("ALL PAGES OK", "BAD PAGE", timeout=60) != "ALL PAGES OK": fail("a Start panel page isn't a row")
+wait("$ ")
+send("doas -n /usr/local/bin/panel start 2>/tmp/start.log &"); wait("$ "); time.sleep(8)
+shown = screen_text("start-panel")
+if not all(t in shown for t in ["CONTINUE", "FATE", "SLUMBER"]):
+    print(shown); fail("the Start panel didn't open (without a password) with its tabs")
+mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)      # Continue > Back to where I was
+send("/usr/local/bin/busybox pgrep '^panel$' || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
+ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
-send("doas passwd lilgolemwitch")
-wait("ew password:", password="arise"); send("golemtest")
-wait("etype"); send("golemtest"); wait("$ ")
-ok("password changed to a test one (to check update keeps it)")
+# FATE's bits (proper build): sound, printing, look packs.
+send("cat /proc/asound/cards; doas sh -c 'amixer get Master >/dev/null && /usr/local/lib/golem/pages sound do up && echo SOUND-$((40+2))'")
+wait("SOUND-42", timeout=30, password="arise"); wait("$ ")
+ok("sound: a sound card is found and the Sound page turns the volume up")
+send("doas sh -c 'echo printer=10.0.2.2 >> /etc/golem/settings.conf; /usr/local/bin/golem-print test 10.0.2.2'")
+if wait("Sent to", "No printer", "Couldn't reach", timeout=60, password="arise") != "Sent to": fail("printing a test page failed")
+wait("$ "); ok("printing: a test page was sent to the network printer (checked on the other side after the test)")
+send("mkdir -p ~/looks/testpack && cd ~/looks/testpack && for f in look.txt grey.png colour.png; do curl -s -O http://10.0.2.2:8000/looks-test/$f; done; cd")
+wait("$ ")
+send("doas golem-look import /home/lilgolemwitch/looks/testpack")
+if wait("Imported", "Not a valid", timeout=30, password="arise") != "Imported": fail("a good look pack wasn't imported")
+wait("$ ")
+send("echo 'start-screen: colour.png' > ~/looks/testpack/look.txt; doas golem-look check /home/lilgolemwitch/looks/testpack")
+if wait("has colours", "OK:", timeout=30, password="arise") != "has colours": fail("a colour picture wasn't refused")
+wait("$ ")
+send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; /usr/local/bin/busybox pgrep '^panel$' >/dev/null && echo PACK-$((40+2)) || { echo NO-$((40+2))-PACK; cat /tmp/start.log; }; doas /usr/local/bin/busybox killall panel")
+if wait("NO-42-PACK", "PACK-42", timeout=60, password="arise") != "PACK-42":
+    wait("$ ", timeout=20, password="arise"); print(screen_text("pack-panel")); fail("the Start panel didn't stay open with the look pack (its messages above)")
+wait("$ ", password="arise")
+ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
 
-send("doas update again")
+
+# Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
+# (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
+send("echo hello > ~/install-marker; doas golem-install disks")
+if wait("/dev/vda|", "$ ", timeout=30, password="arise") != "/dev/vda|":
+    fail("Install doesn't offer the PC's own disk")
+wait("$ ")
+send("doas golem-install to /dev/vda NO"); wait("Nothing done", timeout=30, password="arise"); wait("$ ")
+send("doas golem-install to /dev/vda ERASE")
+if wait("Installed.", "failed", "Couldn't", "didn't", timeout=900, password="arise") != "Installed.":
+    fail("installing onto the PC's disk failed")
+wait("$ ")
+ok("installed onto the PC's own disk (only after the word ERASE)")
+
+# Game-like saves on the pendrive: save, change a file, load the save; after the restart below the
+# file is back as it was in the save.
+send("echo before > ~/save-marker; doas save make s1")
+if wait("Saved.", "failed", "Not enough", timeout=900, password="arise") != "Saved.": fail("making a save on the pendrive failed")
+wait("$ ")
+send("doas save list"); wait("s1", timeout=30, password="arise"); wait("$ ")
+send("echo after > ~/save-marker; doas save load s1")
+if wait("Ready.", "failed", "Couldn't", timeout=900, password="arise") != "Ready.": fail("loading a save on the pendrive failed")
+wait("$ ")
+ok("saves on the pendrive: made, listed, and loaded (it comes back on the next start)")
+
+send("doas golem-passwd")
+wait("Current password:", password="arise"); send("arise")
+wait("New password:"); send("golemtest")
+wait("again:"); send("golemtest")
+if wait("Password changed", "Nothing changed", "didn't", timeout=120) != "Password changed":
+    fail("changing the password (login and lock) failed")
+wait("$ ")
+ok("password changed to a test one, for the login and the lock on the rooms (to check update keeps it)")
+
+# The update installs THIS cook (the test computer serves it at 10.0.2.2:8000), so it's tested before publishing.
+send("doas update from http://10.0.2.2:8000 again")
 wait("Type y", timeout=120, password="golemtest"); send("y")
 if wait("Done.", "Update stopped", timeout=900) != "Done.":
     fail("update stopped (see tests-typed.txt)")
-wait("$ "); ok("update wrote the newest tested version into room B")
+wait("$ "); ok("update wrote this version into room B, locked with the same password")
 
 send("doas reboot"); wait("ssword:", timeout=30); send("golemtest")
 login("golemtest"); ok("restarted and logged in with the KEPT password")
 
-send("grep -o 'golem-[ab]' /proc/cmdline"); r = wait("golem-b", "golem-a", timeout=30)
-if r != "golem-b":
+send("grep -o 'golem.room=[ab]' /proc/cmdline"); r = wait("golem.room=b", "golem.room=a", timeout=30)
+if r != "golem.room=b":
     fail("it started room A again, not the updated room B")
 ok("it started from room B, the updated room")
+send("cat ~/save-marker"); r = wait("before", "after", timeout=30); wait("$ ")
+if r != "before": fail("the loaded save didn't bring the file back as it was")
+ok("the loaded save brought your files back as they were (a file changed after saving came back)")
+
+mon("device_del penusb"); time.sleep(3)          # unplug the pendrive...
+mon("system_reset")                                # ...and press the reset button (its running system just lost its disk)
+login("arise"); ok("with the pendrive unplugged, it started from the PC's disk; logged in with the password it was installed with")
+send("readlink -f /run/golem/rooms/a; grep -q ' /home ' /proc/mounts && cat ~/install-marker")
+if wait("hello", "$ ", timeout=30) != "hello":
+    fail("the installed system lacks your files or its data room")
+wait("$ ")
+send("readlink -f /run/golem/rooms/a | grep -q vda && echo ONPC-$((40+2))"); wait("ONPC-42", timeout=30); wait("$ ")
+ok("the installed system runs from the PC's disk, with its own data room holding your files")
 print("PASS: everything works")

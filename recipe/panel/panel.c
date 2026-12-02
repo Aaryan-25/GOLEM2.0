@@ -5,7 +5,8 @@
  *   Enter      choose                     Esc         back (or leave the panel)
  *   F          find anything (type a word, Enter jumps to the page)
  *
- * Tabs: SPELL (the system) - WEAVE (connections and devices) - MIMIC (the look) - TRUE NAME (about)
+ * Tabs: SPELL (the system) - WEAVE (connections and devices) - MIMIC (the look) - TRUE NAME (about), from the pages file.
+ * "panel start": the Start panel (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER), same template, its own pages file.
  * Every page is drawn from ONE template: a list of rows (label, value, help) plus choices.
  * The pages themselves live in /usr/local/lib/golem/pages (a shell file); this program only draws
  * them and runs the choice you pick. 📝 based on old Golem: panel/panel.py.
@@ -23,6 +24,9 @@
 #include <sys/wait.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#include "stb_image.h"                 /* look packs' pictures (grayscale PNG) */
 
 #define FONT_REG "/usr/local/share/golem/Caladea-Regular.ttf"
 #define FONT_BOLD "/usr/local/share/golem/Caladea-Bold.ttf"
@@ -38,6 +42,7 @@ static int chosen = AUTO, level = MID;
 static SDL_Window *win;
 static Uint8 ink = 255, paper = 0;        /* white-on-black, or black-on-white (the Face) */
 static SDL_Renderer *ren;
+static SDL_Texture *scenery;                /* a look pack's start screen (Start panel only) */
 static int W, H;
 
 typedef struct { stbtt_bakedchar ch[96]; SDL_Texture *tex; float size; } Font;
@@ -82,7 +87,7 @@ static void text(Font *f, const char *s, float x, float y, float alpha) {
 
 /* ---------- Settings ---------- */
 #define SETTINGS "/etc/golem/settings.conf"
-#define PAGES_SH "/usr/local/lib/golem/pages"
+static const char *PAGES_SH = "/usr/local/lib/golem/pages";      /* "panel start": the Start panel's pages */
 static char face[32] = "white-on-black", textsize[16] = "normal", night[16] = "off", bw[8] = "off";
 static void setting(const char *key, char *out, size_t n) {
     FILE *f = fopen(SETTINGS, "r"); char line[160]; size_t k = strlen(key);
@@ -92,8 +97,8 @@ static void setting(const char *key, char *out, size_t n) {
 }
 
 /* ---------- Tabs and pages (read from the pages file) ---------- */
-static const char *TABS[] = {"SPELL", "WEAVE", "MIMIC", "TRUE NAME"};
-#define NTABS 4
+static char TABS[8][24];                    /* the tabs, in the order the pages file names them */
+static int NTABS;
 #define MAXP 48
 typedef struct { int tab; char name[48], id[24], words[96]; } Page;
 static Page PAGES[MAXP];
@@ -138,6 +143,7 @@ static void add_page(char *l) {
     for (char *t = strtok(l, "|"); t && n < 4; t = strtok(NULL, "|")) f[n++] = t;
     if (n < 3) return;
     p->tab = -1; for (int i = 0; i < NTABS; i++) if (!strcmp(f[0], TABS[i])) p->tab = i;
+    if (p->tab < 0 && NTABS < 8) { snprintf(TABS[NTABS], 24, "%s", f[0]); p->tab = NTABS++; }
     if (p->tab < 0) return;
     snprintf(p->name, 48, "%s", f[1]); snprintf(p->id, 24, "%s", f[2]); snprintf(p->words, 96, "%s", n > 3 ? f[3] : "");
     NPAGES++;
@@ -156,8 +162,10 @@ static void add_row(char *l) {
     snprintf(r->action, 128, "%s", f[3] ? f[3] : ""); snprintf(r->help, 200, "%s", f[4] ? f[4] : "");
     nrows++;
 }
-static int look_changed;
-static void add_line(char *l) { if (!strcmp(l, "LOOK")) look_changed = 1; else say(l); }
+static int look_changed, exit_with = -1;      /* "EXIT n": the panel closes with code n (the Start panel) */
+static void add_line(char *l) {
+    if (!strcmp(l, "LOOK")) look_changed = 1; else if (!strncmp(l, "EXIT ", 5)) exit_with = atoi(l + 5); else say(l);
+}
 
 static int page_ids[MAXP], npage_ids;
 static void list_pages(void) {
@@ -298,6 +306,10 @@ static void draw_all(void) {
     }
     fill(W * 0.33f, H * 0.2f, 1, H * 0.7f, 0.25f);
 
+    if (scenery) {                                   /* the look pack's start screen, faint, behind the right side */
+        SDL_SetTextureAlphaModFloat(scenery, 0.3f);
+        SDL_FRect r = {content.x, content.y, content.w, content.h}; SDL_RenderTexture(ren, scenery, NULL, &r);
+    }
     /* The right side, gathering out of sand after a page change */
     float since = (SDL_GetTicks() - change_at) / 1000.0f;
     if (level != ULTRA && since < 1.2f && ngrains) {
@@ -368,6 +380,28 @@ static int measure(void) {
 
 /* Reads the look from the settings and applies it at once: Face, text size, night light, filter, animations. */
 static int measured = -1;
+/* Look pack: the Start panel shows its start-screen picture behind its right side (loaded only while
+   the Start panel is open). The pack's look.txt says which file: "start-screen: picture.png". */
+static void load_scenery(void) {
+    char pack[64] = "none", path[400], line[300];
+    setting("look_pack", pack, sizeof pack);
+    if (!strcmp(pack, "none") || strchr(pack, '/')) return;
+    snprintf(path, sizeof path, "/home/.looks/%s/look.txt", pack);
+    FILE *f = fopen(path, "r"); if (!f) return;
+    char file[200] = "";
+    while (fgets(line, sizeof line, f))
+        if (!strncmp(line, "start-screen:", 13)) sscanf(line + 13, "%199s", file);
+    fclose(f);
+    if (!*file || strstr(file, "..")) return;
+    snprintf(path, sizeof path, "/home/.looks/%s/%s", pack, file);
+    int w, h, n; unsigned char *g = stbi_load(path, &w, &h, &n, 1);          /* grayscale */
+    if (!g) return;
+    unsigned char *rgba = malloc((size_t)w * h * 4);
+    for (int i = 0; i < w * h; i++) { rgba[4*i] = rgba[4*i+1] = rgba[4*i+2] = g[i]; rgba[4*i+3] = 255; }
+    SDL_Surface *sf = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, rgba, w * 4);
+    if (sf) { scenery = SDL_CreateTextureFromSurface(ren, sf); SDL_DestroySurface(sf); }
+    free(rgba); stbi_image_free(g);
+}
 void load_look(void) {
     char anim[16] = "auto";
     setting("face", face, sizeof face); setting("textsize", textsize, sizeof textsize);
@@ -394,7 +428,7 @@ static void check_alert(void) {
 }
 
 int main(int argc, char **argv) {
-    (void)argc; (void)argv;
+    if (argc > 1 && !strcmp(argv[1], "start")) PAGES_SH = "/usr/local/lib/golem/start-pages";
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "panel: can't open the screen: %s\n", SDL_GetError()); return 1; }
     win = SDL_CreateWindow("GOLEM2.0", 0, 0, SDL_WINDOW_FULLSCREEN);
     ren = win ? SDL_CreateRenderer(win, NULL) : NULL;
@@ -406,6 +440,7 @@ int main(int argc, char **argv) {
     pages_run("index", "", "", add_page);
     if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
     load_look();
+    if (argc > 1 && !strcmp(argv[1], "start")) load_scenery();
     list_pages(); open_page();
     fprintf(stderr, "panel: drawing with %s, animations: %s, %d pages\n", SDL_GetRendererName(ren), LEVEL_NAME[level], NPAGES);
 
@@ -454,6 +489,7 @@ int main(int argc, char **argv) {
             }
             got = SDL_PollEvent(&e);
         }
+        if (exit_with >= 0) { if (scenery) SDL_DestroyTexture(scenery); SDL_Quit(); return exit_with; }
         check_alert();
         draw_all();
         SDL_RenderPresent(ren);

@@ -1,0 +1,35 @@
+#!/usr/local/bin/sh
+# golem-passwd: change your password everywhere at once: the login, and the lock on your rooms
+# (the system rooms A and B ask it at every start). Use: doas golem-passwd
+# (Plain "passwd" would change only the login, and the start would still ask the old one.)
+# If you forget it, your files can't be opened by anyone, you included: that's what the lock is for.
+bb=/usr/local/bin/busybox
+# (The Control Panel's Password page gives them in PW_OLD and PW_NEW instead of asking.)
+ask() { case "$1" in Current*) [ -n "$PW_OLD" ] && { printf '%s' "$PW_OLD"; return; } ;; New*|Type*) [ -n "$PW_NEW" ] && { printf '%s' "$PW_NEW"; return; } ;; esac
+        printf '%s' "$1" > /dev/tty; $bb stty -echo < /dev/tty; read -r v < /dev/tty; $bb stty echo < /dev/tty; echo > /dev/tty; printf '%s' "$v"; }
+case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b; other=a ;; *) here=a; other=b ;; esac
+room=/run/golem/rooms/$here
+umask 077; $bb mkdir -p /run/golem; old=/run/golem/pw.old; new=/run/golem/pw.new
+trap '$bb rm -f $old $new /run/golem/pw.hdr' EXIT
+
+locked=no; /usr/bin/cryptsetup isLuks "$room" 2>/dev/null && locked=yes
+if [ $locked = yes ]; then
+    ask "Current password: " > $old
+    /usr/bin/cryptsetup open --test-passphrase --key-file $old "$room" 2>/dev/null || { echo "That's not your current password. Nothing changed."; exit 1; }
+fi
+ask "New password: " > $new
+[ -s $new ] || { echo "Empty. Nothing changed."; exit 1; }
+[ "$(ask "Type it again: ")" = "$($bb cat $new)" ] || { echo "They don't match. Nothing changed."; exit 1; }
+
+if [ $locked = yes ]; then
+    /usr/bin/cryptsetup luksChangeKey -q --key-file $old --pbkdf argon2id --pbkdf-memory 262144 "$room" $new \
+        || { echo "Couldn't change the lock. Nothing changed."; exit 1; }
+    # The other room has the same lock (updates copy it), so it gets the new password too.
+    if /usr/bin/cryptsetup isLuks "/run/golem/rooms/$other" 2>/dev/null; then
+        /usr/bin/cryptsetup luksHeaderBackup "$room" --header-backup-file /run/golem/pw.hdr \
+          && /usr/bin/cryptsetup luksHeaderRestore -q "/run/golem/rooms/$other" --header-backup-file /run/golem/pw.hdr
+    fi
+fi
+{ $bb cat $new; echo; $bb cat $new; echo; } | $bb passwd lilgolemwitch >/dev/null 2>&1 \
+    || { echo "The lock changed, but the login didn't: run this again."; exit 1; }
+echo "Password changed (login and the lock on your rooms)."

@@ -1,0 +1,24 @@
+# Asus TUF Gaming F15 FX506LH (15.6", Intel Core i5-10300H "Comet Lake", GTX 1650)
+match: ASUSTeK|FX506LH                  # (the model name reads like "TUF Gaming FX506LH_FX506LH")
+name: Asus TUF Gaming F15 FX506LH
+# Wi-Fi 6 card: Asus fits MediaTek MT7921 in this family (the FX506LI has it); Realtek and Intel
+# cards also appear, so all three are kept.
+driver: i915                        # graphics: Intel UHD 630 (the NVIDIA GTX 1650 comes with Echo)
+driver: mt7921e                     # Wi-Fi: MediaTek MT7921
+driver: rtw88_8822ce rtw88_8821ce rtw89_8852ae   # Wi-Fi: the Realtek options
+driver: iwlwifi iwlmvm              # Wi-Fi: the Intel AX201 option
+driver: r8169                       # wired internet (Realtek RTL8111)
+driver: nvme                        # its SSD
+driver: i2c_hid_acpi                # the touchpad
+driver: intel_lpss_pci pinctrl_cannonlake i2c_designware_platform   # what the touchpad hangs on
+driver: asus_nb_wmi asus_wmi        # Fn keys, keyboard light, battery charge limit
+# Firmware:
+firmware: i915/kbl_dmc_*            # graphics power saving (Comet Lake uses Kaby Lake's)
+firmware: mediatek/WIFI_RAM_CODE_MT7961_1.bin
+firmware: mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin
+firmware: rtw88/rtw8822c_fw.bin
+firmware: rtw89/rtw8852a_fw*.bin
+firmware: iwlwifi-QuZ-*             # Intel AX201 on Comet Lake
+firmware: rtl_nic/rtl8168h-*        # Realtek wired internet (gigabit)
+driver: snd_hda_intel snd_sof_pci_intel_cnl   # sound (the plain way, or SOF if its mics need it)
+# Later (their items): NVIDIA (Echo), Bluetooth, the webcam, the keyboard's colour light.

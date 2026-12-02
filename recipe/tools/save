@@ -1,5 +1,6 @@
 #!/usr/local/bin/sh
-# save: game-like saves, only inside the Golem Key app (GOLEM2.0 running in Windows).
+# save: game-like saves. Inside the Golem Key app it asks Windows (disk saves of the app's pendrive);
+# on the pendrive (or an installed PC) save-pendrive does it.
 # A save holds everything on the app's pendrive (system, settings, your files), made while it runs;
 # programs that were running aren't in it. Loading one restarts GOLEM2.0 into it.
 # Use:  doas save list            your saves
@@ -14,7 +15,7 @@ for p in /sys/class/virtio-ports/*; do
     [ "$($bb cat "$p/name" 2>/dev/null)" = golem.key ] && line=/dev/${p##*/}
 done
 [ "$1" = line ] && { echo "$line"; exit 0; }
-[ -n "$line" ] || { echo "Saves work only inside the Golem Key app."; exit 1; }
+[ -n "$line" ] || exec /usr/local/bin/save-pendrive "$@"      # (on the pendrive or an installed PC)
 
 ask() {   # ask "REQUEST": send it to the app, print its answer (saving can take a minute)
     exec 3<>"$line"

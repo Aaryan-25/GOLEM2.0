@@ -4,6 +4,9 @@
 
 i915/bxt_*        # the Dell's graphics (Intel HD 500, "Apollo Lake")
 iwlwifi-*         # Intel Wi-Fi, all cards (the Dell's AC-7265 too). Only the newest version of each is kept.
+intel/iwlwifi/*   # (newer firmware packages keep the Intel Wi-Fi files here; the names above are shortcuts to them)
 rtw88/*           # Realtek Wi-Fi (common in budget laptops)
 rtw89/*           # Realtek Wi-Fi, newer cards
 rtlwifi/*         # Realtek Wi-Fi, older cards and USB Wi-Fi sticks
+intel/sof*        # sound on newer Intel laptops (SOF: the Asus's kind), with its wiring files (sof-tplg)
+intel/avs/*       # sound on some Intel laptops (the other Intel sound driver)

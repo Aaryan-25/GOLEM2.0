@@ -91,7 +91,7 @@ if [ "$1" = parts ]; then
     fi
     # Note it in the boot diary in the letterbox, so you can read it from Windows too.
     $bb mkdir -p /run/golembox
-    if [ -e /dev/disk/by-partlabel/golem-box ] && { $bb mount -t exfat /dev/disk/by-partlabel/golem-box /run/golembox 2>/dev/null || $bb mount -t vfat /dev/disk/by-partlabel/golem-box /run/golembox 2>/dev/null; }; then
+    if [ -e /run/golem/rooms/box ] && { $bb mount -t exfat /run/golem/rooms/box /run/golembox 2>/dev/null || $bb mount -t vfat /run/golem/rooms/box /run/golembox 2>/dev/null; }; then
         echo "== $($bb date): $result" >> /run/golembox/GOLEM-DIARY.TXT
         $bb umount /run/golembox
     fi

@@ -36,17 +36,23 @@ if [ "$page" = index ]; then cat <<'EOF'
 SPELL|Update|update|new version tested
 SPELL|Power|power|restart switch off shut down idle dim lock screen
 SPELL|Install onto this PC|install|disk
+SPELL|Password|password|lock change login encryption
 SPELL|Running|running|programs processes memory close kill
 SPELL|Startup|startup|starts boot services
 SPELL|Storage|storage|space disk clean free full
 SPELL|Saves|saves|game load save golem key app
 SPELL|Send to Claude|claude|report task
 SPELL|Truth log|truth|log mask
+WEAVE|Lantern|lantern|internet firewall dark lit panic usb blocklist trackers adverts lookups dns records
+WEAVE|Live connections|live|lantern connections sites companies countries programs records
 WEAVE|Wi-Fi|wifi|internet network online
 WEAVE|Phone key|phone|tethering usb internet
+WEAVE|Sound|sound|volume speakers headphones mute mic microphone
 WEAVE|Keys|keys|shortcuts
 WEAVE|Drivers|drivers|missing parts hardware
 WEAVE|Devices|devices|projector webcam camera printer screen usb
+WEAVE|Printing|printing|printer print paper
+WEAVE|Touchpad|touchpad|mouse pointer tap
 WEAVE|Clock|clock|time date
 WEAVE|Brightness|brightness|screen light dim
 WEAVE|Battery|battery|charge limit 80 health
@@ -58,6 +64,7 @@ MIMIC|Text size|textsize|font letters bigger smaller
 MIMIC|Night light|nightlight|warm evening eyes
 MIMIC|Red alert|alert|warning battery full
 MIMIC|Keyboard light|keylight|asus backlight
+MIMIC|Import look|looks|look pack start screen lock screen animation sounds theme
 TRUE NAME|About|about|version room memory laptop
 TRUE NAME|All keys|allkeys|keyboard shortcuts help
 TRUE NAME|Golem's principles|principles|rules
@@ -99,7 +106,29 @@ power.do)
         lock) v=$(cycle idle_lock "5 10 15 30 never"); set_ idle_lock "$v"; echo "Lock after: $v" ;;
     esac; $bb killall -HUP golem-input 2>/dev/null ;;
 
-install.show) later "Installing GOLEM2.0 onto this PC comes in step 1.5 (tried on the virtual laptop first)." ;;
+install.show)
+    txt "Install onto this PC" "" "Erases the chosen disk and puts GOLEM2.0 there (your password, settings and files come along). Tried on the virtual laptop for now."
+    n=0; /usr/local/bin/golem-install disks | while IFS='|' read -r dev size model; do
+        echo "ask|$dev  $model|$size|to $dev|Type ERASE (in capitals) to erase this whole disk and install. Anything on it is lost."
+    done
+    [ -n "$(/usr/local/bin/golem-install disks)" ] || txt "No disk to use" "" "No disk of this PC can be used (the pendrive and USB drives never are; at least 8 GB)." ;;
+install.do) /usr/local/bin/golem-install to "${act#to }" "$in" 2>&1 | $bb tail -n 3 ;;
+
+password.show)
+    txt "Your password" "" "It opens your locked rooms at every start and is your login. If you forget it, nobody can open your files, you included."
+    if [ -s /run/golem/pw.panel ]; then
+        echo "secret|New password||new|Type the new password, then Enter."
+        echo "secret|New password again||again|Type it again to change it everywhere (login and lock)."
+    else echo "secret|Current password||current|Type your current password, then Enter."; fi ;;
+password.do)
+    umask 077; $bb mkdir -p /run/golem
+    case $act in
+        current) printf '%s' "$in" > /run/golem/pw.panel; echo "Now the new password." ;;
+        new)     printf '%s' "$in" > /run/golem/pw.panel.new; echo "Now type it again." ;;
+        again)   if [ "$in" != "$($bb cat /run/golem/pw.panel.new 2>/dev/null)" ]; then echo "They don't match. Try again."
+                 else PW_OLD=$($bb cat /run/golem/pw.panel) PW_NEW=$in /usr/local/bin/golem-passwd < /dev/null 2>&1 | $bb tail -n 2; fi
+                 $bb rm -f /run/golem/pw.panel /run/golem/pw.panel.new ;;
+    esac ;;
 
 running.show)
     txt "Running now" "memory" "Everything running, biggest first. Enter: close it (Enter twice)."
@@ -143,10 +172,10 @@ storage.do)
     echo "Cleaned: $(( $(df -m /home | $bb tail -n1 | $bb tr -s ' ' | $bb cut -d' ' -f4) - before )) MB freed." ;;
 
 saves.show)
-    if ! inapp; then txt "Saves" "" "Saves work inside the Golem Key app (GOLEM2.0 in Windows). On the pendrive, the other room is your way back."; exit 0; fi
+    inapp || txt "Saves" "" "Each save holds the system and your files, locked in your data room. Loading one restarts into it."
     ask "Make a save" "" make "Type a name (letters, digits, - and _). It holds the system, settings and your files (not running programs)."
     /usr/local/bin/save list 2>/dev/null | while read -r s; do
-        sure "Load $s" "" "load $s" "Enter twice: GOLEM2.0 restarts into this save (anything not saved since is lost)."
+        sure "Load $s" "" "load $s" "Enter twice: go back to this save (in the app it restarts at once; on the pendrive, restart afterwards). Anything not saved since is lost."
         sure "Delete $s" "" "delete $s" "Enter twice: delete this save."
     done ;;
 saves.do)
@@ -165,6 +194,45 @@ claude.do)
 truth.show) later "The truth log comes with the Mask (item 4)." ;;
 
 # ---------------------------------------------------------------- WEAVE
+lantern.show)
+    st=$($bb cat /run/golem/lantern/state 2>/dev/null || echo dark)
+    row "The Lantern" "$st" toggle "Enter: lit or dark. Dark at every start: nothing goes in or out until you light it."
+    txt "Panic key" "Ctrl+Alt+Esc" "Goes dark at once and cuts every USB device (except the pendrive GOLEM2.0 runs from)."
+    while IFS='|' read -r id name; do
+        [ -n "$id" ] && [ -e "/sys/bus/usb/devices/$id" ] || continue
+        row "USB waiting: ${name:-$id}" "allow" "allow $id" "Enter: let it in this time."
+        row "  ...every time" "always" "always $id" "Enter: let it in now and whenever it's plugged in."
+        row "  ...keep it out" "no" "no $id" "Enter: it stays switched off."
+    done < /run/golem/lantern/usb-waiting 2>/dev/null
+    von=$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)
+    for v in /etc/golem/lantern/vpn/*; do [ -f "$v" ] || continue
+        row "VPN: ${v##*/}" "$([ "${v##*/}" = "$von" ] && echo on || echo off)" "vpn ${v##*/}" "Enter: on or off. While it's on, everything goes through it (nothing can go around it)."; done
+    ask "Add a VPN" "" vpnadd "Type where its file is (WireGuard .conf or OpenVPN .ovpn), then Enter."
+    row "Blocklist" "$(get lantern_blocklist on)" blocklist "Tracker and advert sites (about 80,000) answer \"nowhere\"."
+    ask "Block a site" "" block "Type a site name (like example.com), then Enter. It and everything under it are blocked."
+    ask "Unblock a site" "" unblock "Type a site name from your own list, then Enter."
+    txt "Lookups" "through the Lantern" "Every site-name lookup goes through the Lantern; secret lookups (DNS over HTTPS/TLS) are blocked."
+    txt "Records" "/home/.lantern" "Plain readable files: every lookup, USB devices and panics (admin only)." ;;
+lantern.do)
+    case $act in
+        toggle) if [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ]; then /usr/local/bin/lantern dark; else /usr/local/bin/lantern lit; fi ;;
+        allow\ *|always\ *|no\ *) /usr/local/bin/lantern usb $act ;;
+        blocklist) /usr/local/bin/lantern blocklist "$(cycle lantern_blocklist "on off")" ;;
+        vpn\ *) if [ "$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)" = "${act#vpn }" ]; then /usr/local/bin/lantern vpn off
+                else /usr/local/bin/lantern vpn on "${act#vpn }"; fi ;;
+        vpnadd) /usr/local/bin/lantern vpn add "$in" ;;
+        block|unblock) /usr/local/bin/lantern $act "$in" ;;
+    esac ;;
+
+live.show)
+    row "Look again" "" again "Shows every connection open now."
+    /usr/local/bin/lantern live | while IFS='|' read -r site addr co cc app amt; do
+        [ "$site" = "(nothing)" ] && { txt "Nothing is connected" "" "Nothing goes in or out right now."; continue; }
+        txt "${site:-$addr}" "$app" "$co, $cc. $addr. $amt so far."
+    done
+    txt "Records" "/home/.lantern/connections.txt" "Every connection when it ends: when, program, site, company, country, how long, how much." ;;
+live.do) echo "Looked again." ;;
+
 wifi.show)
     if inapp; then
         row "Internet through Windows" "$([ -e /run/golem/net-on ] && echo on || echo off)" toggle "Enter: on or off. In the app the internet is off at every start."; exit 0; fi
@@ -186,6 +254,21 @@ phone.show)
     row "Connect through the phone" "" go "Gets online through your phone's internet." ;;
 phone.do) /usr/local/bin/phone ;;
 
+sound.show)
+    /usr/bin/amixer -q get Master >/dev/null 2>&1 || { txt "Sound" "" "No sound card found (or its driver is missing: Drivers page)."; exit 0; }
+    m=$(/usr/bin/amixer get Master); v=$(echo "$m" | $bb grep -o -m1 '[0-9]*%'); case "$m" in *"[off]"*) on=muted ;; *) on=on ;; esac
+    c=$(/usr/bin/amixer get Capture 2>/dev/null); case "$c" in *"[on]"*) mic=on ;; *) mic=off ;; esac
+    row "Louder" "$v" up "Speakers, or headphones when they're plugged in (they switch by themselves)."
+    row "Quieter" "" down "At once."
+    row "Mute" "$on" mute "Enter: mute or unmute."
+    row "Microphone" "$mic" mic "Enter: on or off. Off at every start, until you turn it on."
+    row "Test sound" "" test "Plays a short tone on each side." ;;
+sound.do)
+    case $act in up) /usr/bin/amixer -q set Master 5%+ unmute ;; down) /usr/bin/amixer -q set Master 5%- ;;
+                 mute) /usr/bin/amixer -q set Master toggle ;; mic) /usr/bin/amixer -q set Capture toggle ;;
+                 test) /usr/bin/speaker-test -t sine -f 440 -l 1 >/dev/null 2>&1 & echo "Playing..." ;; esac
+    set_ volume "$(/usr/bin/amixer get Master | $bb grep -o -m1 '[0-9]*%')" ;;
+
 keys.show) later "Changing keys comes with the terminal and editor (item 6): today only the panel has keys (see All keys)." ;;
 
 drivers.show)
@@ -205,10 +288,33 @@ devices.show)
     for c in /sys/class/drm/card*-*; do [ -f "$c/status" ] && txt "Screen ${c##*-}" "$($bb cat "$c/status")" "A screen output (a projector shows up here when plugged in)." ; done
     for v in /sys/class/video4linux/*; do [ -f "$v/name" ] && txt "Camera" "$($bb cat "$v/name")" "A webcam."; done
     for u in /sys/bus/usb/devices/*; do
-        [ -f "$u/bInterfaceClass" ] && [ "$($bb cat "$u/bInterfaceClass")" = 07 ] && txt "Printer" "$($bb cat "${u%:*}/product" 2>/dev/null)" "Printing comes later (no printer helper yet)."
+        [ -f "$u/bInterfaceClass" ] && [ "$($bb cat "$u/bInterfaceClass")" = 07 ] && txt "Printer" "$($bb cat "${u%:*}/product" 2>/dev/null)" "Print on the Printing page."
     done
     for b in /sys/block/sd*; do [ -e "$b" ] && [ "$($bb cat "$b/removable")" = 1 ] && txt "USB drive ${b##*/}" "$(( $($bb cat "$b/size") / 2097152 )) GB" "A removable drive."; done
     txt "(nothing else)" "" "Webcams, projectors, printers and USB drives show here when plugged in." ;;
+
+printing.show)
+    txt "Printing" "" "Sends a page straight to a printer: USB, or one on your network. Most printers take PDF or PostScript."
+    /usr/local/bin/golem-print list | while read -r p; do row "Test page on $p" "" "test $p" "Prints a one-page test."; done
+    ask "Network printer" "$(get printer none)" net "Type its address (like 192.168.1.20). Enter with nothing to remove it."
+    ask "Print a file" "" file "Type the file's path (like /home/lilgolemwitch/notes.pdf); it goes to the last printer above." ;;
+printing.do)
+    case $act in test\ *) /usr/local/bin/golem-print test "${act#test }" ;;
+                 net) set_ printer "$in"; echo "Network printer: ${in:-none}" ;;
+                 file) /usr/local/bin/golem-print "$in" ;; esac ;;
+
+touchpad.show)
+    found=no
+    for i in /sys/class/input/input*; do
+        n=$($bb cat "$i/name" 2>/dev/null); case "$n" in *[Tt]ouch[Pp]ad*|*Synaptics*|*ELAN*) ;; *) continue ;; esac
+        found=yes; st=on; [ "$($bb cat "$i/inhibited" 2>/dev/null)" = 1 ] && st=off
+        row "$n" "$st" "toggle ${i##*/}" "Enter: on or off (off: it ignores your fingers; handy while typing)."
+    done
+    [ $found = yes ] || txt "Touchpad" "" "No touchpad found."
+    txt "Tap, speed, scrolling" "" "Come with the first things that use the pointer (GADA, Echo); nothing uses it yet." ;;
+touchpad.do)
+    i=/sys/class/input/${act#toggle }; v=$( [ "$($bb cat "$i/inhibited")" = 1 ] && echo 0 || echo 1 )
+    echo $v > "$i/inhibited" && echo "Touchpad $( [ $v = 1 ] && echo off || echo on )." ;;
 
 clock.show)
     txt "Now" "$($bb date '+%d %b %Y  %H:%M')" "The clock never sets itself."
@@ -246,7 +352,7 @@ battery.do)
 
 keyboard.show)
     row "Key repeat" "$(get key_repeat normal)" repeat "Enter: slow, normal or fast. How soon and how quickly a held key repeats."
-    txt "Touchpad" "" "Touchpad settings come when something uses the pointer (no windows yet)." ;;
+    txt "Touchpad" "" "On the Touchpad page." ;;
 keyboard.do) v=$(cycle key_repeat "normal fast slow"); set_ key_repeat "$v"; /usr/local/bin/golem-input repeat "$v"; echo "Key repeat: $v" ;;
 
 # ---------------------------------------------------------------- MIMIC
@@ -280,12 +386,33 @@ keylight.do)
     echo $v > "$k/brightness"; set_ keylight $v; echo "Keyboard light: $v" ;;
     # 📝 based on old Golem: keylight/keylight.py (levels; the red-alert pulse comes later)
 
+looks.show)
+    txt "Look packs" "" "Start screen, lock screen, animations and sounds made separately: put a pack's folder in GOLEMBOX/looks or in your looks folder."
+    $bb mkdir -p /run/golem/lookbox; $bb mount /run/golem/rooms/box /run/golem/lookbox 2>/dev/null
+    for d in /run/golem/lookbox/looks/*/ /home/lilgolemwitch/looks/*/; do
+        [ -f "$d/look.txt" ] && row "Import $($bb basename "$d")" "" "import $d" "Checks it (grayscale pictures, short sounds...) and copies it into your locked data room."
+    done
+    for d in /home/.looks/*/; do
+        [ -d "$d" ] || continue; n=$($bb basename "$d")
+        row "Use $n" "$( [ "$(get look_pack none)" = "$n" ] && echo "in use")" "use $n" "Shows this look from now on (sand and drift stay)."
+        sure "Remove $n" "" "remove $n" "Enter twice: removes the imported copy."
+    done
+    row "Use none" "$( [ "$(get look_pack none)" = none ] && echo "in use")" "use none" "GOLEM2.0's own plain look."
+    $bb umount /run/golem/lookbox 2>/dev/null ;;
+looks.do)
+    case $act in
+        import\ *) $bb mkdir -p /run/golem/lookbox; $bb mount /run/golem/rooms/box /run/golem/lookbox 2>/dev/null
+                   /usr/local/bin/golem-look import "${act#import }" 2>&1 | $bb tail -n 6; $bb umount /run/golem/lookbox 2>/dev/null ;;
+        use\ *)    set_ look_pack "${act#use }"; echo "Look: ${act#use }"; echo LOOK ;;
+        remove\ *) $bb rm -rf "/home/.looks/${act#remove }"; [ "$(get look_pack)" = "${act#remove }" ] && set_ look_pack none; echo "Removed." ;;
+    esac ;;
+
 # ---------------------------------------------------------------- TRUE NAME
 about.show)
     txt "Version" "$($bb cat /etc/golem/version)" ""
-    txt "Room" "$($bb grep -o 'golem-[ab]' /proc/cmdline | $bb cut -d- -f2 | $bb tr ab AB)" "Updates go into the other room."
+    txt "Room" "$($bb grep -o 'golem.room=[ab]' /proc/cmdline | $bb cut -d= -f2 | $bb tr ab AB)" "Updates go into the other room."
     inapp && txt "Running in" "the Golem Key app (Windows)" ""
-    txt "Laptop" "$($bb cat /sys/class/dmi/id/sys_vendor 2>/dev/null) $($bb cat /sys/class/dmi/id/product_name 2>/dev/null)" ""
+    txt "Laptop" "$(/usr/local/bin/laptop)" "Recognised from what the laptop reports; its drivers load by themselves."
     set -- $($bb free -m | $bb grep Mem:); txt "Memory" "$3 MB used of $2 MB" ""
     set -- $(df -m /home 2>/dev/null | $bb tail -n1); txt "Data room" "$4 MB free of $2 MB" ""
     txt "GitHub token" "$([ -s /etc/golem/github-token ] && echo set || echo 'not set')" "Put github-token.txt in GOLEMBOX to give it."

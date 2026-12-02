@@ -1,0 +1,53 @@
+#!/usr/local/bin/sh
+# Game-like saves on the pendrive (or a PC GOLEM2.0 was installed on). Run by "save" (doas save ...).
+# A save holds everything: a copy of the running system room (settings, password, version) and all your
+# files. Saves live in your locked data room (/home/.saves), so they're locked with your password too.
+# Loading one puts its system into the other room (the way updates do: your current room stays as it was
+# until you restart) and brings your files back on that next start. Rooms A/B still serve updates.
+bb=/usr/local/bin/busybox
+S=/home/.saves
+stop() { echo "$1"; /usr/bin/cryptsetup close golem-save 2>/dev/null; exit 1; }
+case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b; there=a; num=0 ;; *) here=a; there=b; num=1 ;; esac
+ok_name() { case "$1" in ""|*[!A-Za-z0-9_-]*) stop "Names may use letters, digits, - and _ only." ;; esac; }
+$bb mkdir -p "$S"; $bb chmod 700 "$S"
+
+case "$1" in
+list) for d in "$S"/*/; do [ -f "$d/system.img.gz" ] && $bb basename "$d"; done ;;
+make)
+    ok_name "$2"; d="$S/$2"
+    free=$(df -m /home | $bb tail -n1 | $bb tr -s ' ' | $bb cut -d' ' -f4)
+    need=$(( $(du -sm --exclude=.saves --exclude=.update /home | $bb cut -f1) + 500 ))
+    [ "$free" -gt "$need" ] || stop "Not enough space for a save (needs about $need MB, $free MB free). Storage page: clean up, or delete an old save."
+    echo "Saving \"$2\" (system, settings and your files; a few minutes)..."
+    $bb rm -rf "$d.new"; $bb mkdir -p "$d.new"
+    $bb sync; $bb mount -o remount,ro / 2>/dev/null                    # a still copy of the system room
+    $bb dd if=/dev/mapper/golem-root bs=1M 2>/dev/null | $bb gzip -1 > "$d.new/system.img.gz"; r=$?
+    $bb mount -o remount,rw /
+    [ $r = 0 ] || { $bb rm -rf "$d.new"; stop "Saving the system failed."; }
+    printf './.saves\n./.update\n./.lantern/where.db\n' > /tmp/save-skip      # (older saves, updates, and a list made again by itself)
+    (set -o pipefail; cd /home && $bb tar -cf - -X /tmp/save-skip . | $bb gzip -1 > "$d.new/home.tar.gz") || { $bb rm -rf "$d.new"; stop "Saving your files failed."; }
+    { echo "version=$($bb cat /etc/golem/version)"; echo "date=$($bb date)"; } > "$d.new/about"
+    $bb rm -rf "$d"; mv "$d.new" "$d"; echo "Saved." ;;
+delete) ok_name "$2"; [ -d "$S/$2" ] || stop "No save with that name."; $bb rm -rf "${S:?}/$2"; echo "Deleted." ;;
+load)
+    ok_name "$2"; d="$S/$2"; [ -f "$d/system.img.gz" ] || stop "No save with that name."
+    room=/run/golem/rooms/$there; [ -b "$room" ] || stop "Room $there not found."
+    echo "Putting \"$2\" into room $there (your current room stays as it is until you restart)..."
+    /usr/bin/cryptsetup luksHeaderBackup "/run/golem/rooms/$here" --header-backup-file /run/golem-save.hdr \
+      && /usr/bin/cryptsetup luksHeaderRestore -q "$room" --header-backup-file /run/golem-save.hdr \
+      && /usr/bin/cryptsetup open --key-file /etc/golem/rooms.key "$room" golem-save || { $bb rm -f /run/golem-save.hdr; stop "Couldn't lock room $there."; }
+    $bb rm -f /run/golem-save.hdr
+    $bb gunzip -c "$d/system.img.gz" | $bb dd of=/dev/mapper/golem-save bs=1M 2>/dev/null || stop "Writing failed. Your current room is untouched."
+    $bb sync; $bb mkdir -p /run/saveroom
+    $bb mount /dev/mapper/golem-save /run/saveroom || stop "Can't open the loaded room."
+    $bb cp -p /etc/golem/rooms.key /run/saveroom/etc/golem/rooms.key        # (the key of today's data room)
+    $bb mount /run/golem/rooms/start /mnt || stop "Can't open the start room."
+    $bb mkdir -p "/mnt/golem/$there"
+    $bb cp "$($bb readlink -f /run/saveroom/boot/vmlinuz)" "/mnt/golem/$there/vmlinuz" \
+      && $bb cp "$($bb readlink -f /run/saveroom/boot/initramfs.img)" "/mnt/golem/$there/initramfs.img"
+    echo "set default=$num" > /mnt/golem/room.cfg
+    $bb umount /mnt; $bb umount /run/saveroom; /usr/bin/cryptsetup close golem-save
+    echo "$2" > "$S/.restore"                                  # your files come back on the next start
+    echo "Ready. Restart to go back to \"$2\" (doas reboot)." ;;
+*) echo "Use: save list | make NAME | load NAME | delete NAME" ;;
+esac

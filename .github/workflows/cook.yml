@@ -11,10 +11,22 @@ jobs:
       - name: Get the recipe from the repo
         uses: actions/checkout@v4
 
+      # busybox.net is often down: its source is kept between cooks (the recipe still checks its fingerprint).
+      - name: Keep the toolbox's source between cooks
+        uses: actions/cache@v4
+        with:
+          path: downloads
+          key: busybox-1.37.0-3311dff32e74
+      - name: Get the toolbox's source if it isn't kept yet
+        run: |
+          mkdir -p downloads
+          [ -s downloads/busybox-1.37.0.tar.bz2 ] || curl --retry 6 --retry-all-errors --retry-delay 30 -sSfL \
+            -o downloads/busybox-1.37.0.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 || true
+
       - name: Follow the recipe inside a Void Linux kitchen
         run: |
           docker run --rm --privileged -e GOLEM_VERSION=${{ github.run_number }} \
-            -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" \
+            -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" -v "$PWD/downloads:/downloads" \
             ghcr.io/void-linux/void-glibc-full:latest \
             sh /recipe/build.sh
 

@@ -19,5 +19,13 @@ findutils             # find files (the starter-pack maker needs it)
 pam                   # the password checker doas uses (without it, doas refuses everyone)
 e2fsprogs             # makes your data room on the first start
 exfatprogs            # makes the 32 GB letterbox (exFAT, so Windows opens it) on the first start
+cryptsetup            # locks your rooms with your password (LUKS2), opened at every start
+alsa-utils            # sound: volume, mute, the mic switch (amixer) and the test sound (speaker-test)
+sof-firmware          # sound on newer Intel laptops (the Asus's kind) needs this firmware
 libdrm                # lets the graphics (Mesa) talk to the screen
 expat                 # small helper Mesa needs
+nftables              # the Lantern's firewall (Linux's own, nftables): dark at every start
+dnsmasq               # the Lantern's lookup helper: every site-name lookup, the blocklist, plain records
+conntrack-tools       # the Lantern sees every connection (live, and records when each one ends)
+wireguard-tools       # the Lantern's VPN, WireGuard kind (wg)
+openvpn               # the Lantern's VPN, OpenVPN kind

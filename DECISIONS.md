@@ -145,3 +145,35 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Look packs**: the look's later items (start and lock screens, waking up, transitions, carved letters, opening animation, sounds) are outside files imported in MIMIC, with rules that keep them light (grayscale PNG, image strips following the animation level, short WAV, loaded only when shown). The import system is in the proper build; the looks are made separately. **Windows cages stay in IDEAS.**
 - **One password per start** (Builder's ❓, 2 Dec evening): after typing the password to unlock, GOLEM2.0 logs in by itself; locking after idle still asks it.
 - **Lantern and Mask toward 9.5/10** (10/10 doesn't exist): blocking secret lookups; chained truth log; verified start with the security chip (switched on in the laptop's settings, **no BIOS updates**); kernel hardening; rooms for GOLEM2.0's own parts; the Asus and the pendrive check each other. Keeper habits: quick security fixes (I'm told at once; updates still wait for my yes) and attacking GOLEM2.0 in a cage.
+
+## 2 Dec 2026 (Builder): 📝 decided by itself, PLAN 1.3 one pendrive for every laptop
+- 📝 decided by itself: laptop cards (recipe/laptops/*.txt) for the Dell Latitude 3180, the Asus TUF F15 FX506LH and any other computer: how each is recognised and every driver and firmware it needs; the cook keeps them all and stops if one is missing; the diary and About say which laptop it is.
+- 📝 decided by itself: kept what was being removed but the laptops may need: MediaTek Wi-Fi (the Asus family's MT7921), Qualcomm Wi-Fi (a Dell option), Realtek and Intel wired internet, the Asus's graphics firmware (Comet Lake).
+- 📝 decided by itself: 1.4 is done by the two laptop cards (Asus: Intel graphics only; NVIDIA with Echo); 1.6 is already true (the pendrive starts on any PC; the virtual laptop is "another computer").
+- 📝 decided by itself: Install onto this PC (1.5): only a disk of this PC (never the pendrive or USB), only after typing ERASE; same rooms as the pendrive plus a copy of my files; GOLEMBOX stays on the pendrive.
+- 📝 decided by itself: the boot menu uses the disk it started from and each room's own ID; every tool uses only that disk's rooms (/run/golem/rooms), so a pendrive and an installed PC never mix up.
+- 📝 decided by itself: the Start panel (item 2): same template as the Control Panel; opens after login on the first text screen (`start` reopens it); FATE opens the Control Panel with the password; SLUMBER (sleep, restart, switch off) needs no password, like the power button. 📝 based on old Golem: realm/realm.py.
+
+## 2 Dec 2026, afternoon (Builder): 📝 decided by itself, encryption (proper build)
+- 📝 decided by itself: LUKS2 (argon2id) with the login password; the first start locks the system room with "arise" (the starting password) before anything reads it; room B gets the same lock (updates copy it); the data room is locked with a random room key kept inside the locked system room, so one password at start opens everything.
+- 📝 decided by itself: `doas golem-passwd` / SPELL > Password changes the password everywhere (login and lock).
+- 📝 decided by itself: each room's kernel and starter pack live in the start room (outside the lock), which grows from 64 to 256 MB; the system file is 992 MB so the lock fits in the 1 GB room.
+- 📝 decided by itself: `update from ADDRESS` (the virtual laptop test installs its own cook, so updates are tested before publishing; the published v32 can't open a locked room).
+- (❓ answered by the Council, 2 Dec evening: one password per start, see above.)
+
+## 2 Dec 2026, evening (Builder): 📝 decided by itself, FATE's bits (proper build)
+- 📝 decided by itself: one password per start = the first screen logs in by itself once per start after the unlock (Council's answer).
+- 📝 decided by itself: sound with the kernel's drivers, ALSA's tools and SOF firmware; WEAVE > Sound (volume, mute, mic off at every start, test sound).
+- 📝 decided by itself: pendrive saves = system room copy + my files, in the locked data room; loading goes through the other room and restores files on the next start; the automatic save before updates stays in the app only.
+- 📝 decided by itself: printing without a print system (USB direct, network port 9100); touchpad on/off; keyboard light pulse on red alert.
+- 📝 decided by itself: look-pack import checks and imports packs into the locked data room; the Start panel shows the start screen.
+
+## 2 Dec 2026, night (Builder): 📝 decided by itself, the Lantern part 1
+- 📝 decided by itself: dark = network cards off and the firewall (nftables) closed; lit = the firewall open except lookups around the Lantern and secret lookups; Wi-Fi and the phone refuse while dark.
+- 📝 decided by itself: the panic key is Ctrl+Alt+Esc; it cuts every USB device except the pendrive GOLEM2.0 runs from.
+- 📝 decided by itself: USB devices already plugged in at the start stay; every later one waits (red alert; this time / every time / keep out on WEAVE > Lantern).
+- 📝 decided by itself: the lookup helper is dnsmasq; the blocklist is StevenBlack's hosts list (MIT, pinned to one version, fingerprint-checked), on by default; records are plain files in /home/.lantern.
+- 📝 decided by itself: live connections and connection records (when, program, site, company, country, how long, how much); company and country from public-domain lists (sapics/ip-location-db), pinned, fingerprint-checked, 3 MB packed, looked up on the laptop only.
+- 📝 decided by itself: the toolbox's source (busybox.net is often down) is kept between cooks in GitHub's cache; still fingerprint-checked.
+- 📝 decided by itself: the VPN takes WireGuard (.conf) and OpenVPN (.ovpn) files; while one is on, everything goes through it and nothing can go around it (only its server is reachable directly); lookups go through it too.
+- 📝 decided by itself (fixes found by the Lantern's tests): the toolbox's `pgrep -x` never matched programs started by their full path (tests now use `pgrep '^name$'`, and some earlier "closed" checks were passing by accident); the laptop's inside line (lo) is switched on at the start; golem-input notices new keyboards within a second; pendrive saves use `tar -X`.
