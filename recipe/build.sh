@@ -215,7 +215,7 @@ cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look 
 for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
-cp tools/lantern "$ROOT/usr/local/bin/lantern"; chmod +x "$ROOT/usr/local/bin/lantern"
+cp tools/lantern tools/ask tools/friend "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/lantern" "$ROOT/usr/local/bin/ask" "$ROOT/usr/local/bin/friend"
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern

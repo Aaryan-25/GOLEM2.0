@@ -1,0 +1,51 @@
+#!/usr/local/bin/sh
+# ask: online AI through your private golem-reports repo (the Lantern's only door for it).
+# Your question goes to ask/NAME.txt there; Claude writes the answer to ask/NAME.answer.txt.
+# Nothing else goes with it: no files, no part list, only the words you type.
+# Use:  doas ask "your question"     send it (needs the Lantern lit and the token: doas report setup)
+#       doas ask                     your questions and which ones have an answer
+#       doas ask read NAME           show an answer (the newest if no NAME)
+# Questions and answers are kept as plain files in /home/.lantern/ask (admin only).
+# 📝 based on old Golem: reports/report.sh (the golem-reports repo as the door to Claude).
+bb=/usr/local/bin/busybox
+. /etc/golem/github.conf
+TOKEN_FILE=/etc/golem/github-token
+A=/home/.lantern/ask
+$bb mkdir -p "$A"; $bb chmod 700 "$A"
+need() {
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "The Lantern is dark. Light it first: WEAVE > Lantern."; exit 1; }
+    [ -s "$TOKEN_FILE" ] || { echo "No token yet. First run: doas report setup"; exit 1; }
+}
+fetch() {   # the answer to one question, if Claude has written it
+    [ -s "$A/$1.answer.txt" ] && return 0
+    c=$(curl -s -m 20 -o "$A/$1.answer.new" -w '%{http_code}' -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
+        -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$REPO/contents/ask/$1.answer.txt")
+    if [ "$c" = 200 ]; then /usr/bin/mv "$A/$1.answer.new" "$A/$1.answer.txt"; return 0; fi
+    $bb rm -f "$A/$1.answer.new"; return 1
+}
+case "$1" in
+"")
+    n=0
+    for q in "$A"/*.txt; do
+        case "$q" in *.answer.txt|*'*'*) continue ;; esac
+        name=$($bb basename "$q" .txt); n=$((n+1))
+        [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] && [ -s "$TOKEN_FILE" ] && fetch "$name"
+        echo "$name  $([ -s "$A/$name.answer.txt" ] && echo answered || echo waiting)  $(/usr/bin/head -c 60 "$q")"
+    done
+    [ $n = 0 ] && echo "No questions yet. Ask one: doas ask \"your question\"" ;;
+read)
+    name=$2; [ -n "$name" ] || name=$($bb ls "$A" | $bb grep -v answer | $bb sort | $bb tail -n 1 | /usr/bin/sed 's/\.txt$//')
+    [ -n "$name" ] && [ -f "$A/$name.txt" ] || { echo "No question called \"$name\"."; exit 1; }
+    need; fetch "$name" || { echo "No answer yet for \"$name\"."; exit 0; }
+    echo "You asked: $($bb cat "$A/$name.txt")"; echo; $bb cat "$A/$name.answer.txt" ;;
+*)
+    need
+    name=$($bb date +%Y-%m-%d-%H%M%S)
+    printf '%s\n' "$*" > "$A/$name.txt"
+    { printf '{"message":"question %s","content":"' "$name"; $bb base64 -w 0 < "$A/$name.txt"; printf '"}'; } > /tmp/ask.json
+    code=$(curl -s -m 20 -o /tmp/ask.answer -w '%{http_code}' -X PUT -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
+           --data @/tmp/ask.json "https://api.github.com/repos/$REPO/contents/ask/$name.txt")
+    $bb rm -f /tmp/ask.json
+    if [ "$code" = 201 ]; then echo "Asked: $name. The answer comes back here (doas ask read $name)."
+    else echo "NOT sent: GitHub said $code. (Kept here: $A/$name.txt)"; fi ;;
+esac

@@ -41,7 +41,7 @@ SPELL|Running|running|programs processes memory close kill
 SPELL|Startup|startup|starts boot services
 SPELL|Storage|storage|space disk clean free full
 SPELL|Saves|saves|game load save golem key app
-SPELL|Send to Claude|claude|report task
+SPELL|Send to Claude|claude|report task ask question online ai
 SPELL|Truth log|truth|log mask
 WEAVE|Lantern|lantern|internet firewall dark lit panic usb blocklist trackers adverts lookups dns records
 WEAVE|Live connections|live|lantern connections sites companies countries programs records
@@ -184,12 +184,19 @@ saves.do)
 claude.show)
     row "Send a report" "" report "Sends what GOLEM2.0 sees now to golem-reports, for Claude."
     row "Show Claude's task" "" show "Shows the task Claude left in golem-reports (nothing runs yet)."
-    [ -s /run/golem/task-shown ] && sure "Run it" "" run "Enter twice: runs the task you just read." ;;
+    [ -s /run/golem/task-shown ] && sure "Run it" "" run "Enter twice: runs the task you just read."
+    ask "Ask Claude online" "" ask "Type your question, then Enter. Only your words go (through golem-reports); the answer comes back here."
+    /usr/local/bin/ask 2>/dev/null | while read -r n st q; do
+        [ "$n" = No ] && continue; q=$(echo "$q" | $bb tr '|' '/')
+        row "${q:-$n}" "$st" "read $n" "Enter: shows the answer (when it has come)."
+    done ;;
 claude.do)
     $bb mkdir -p /run/golem
     case $act in report) /usr/local/bin/report 2>&1 | $bb tail -n 3 ;;
                  show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;
-                 run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;; esac ;;
+                 run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;
+                 ask) /usr/local/bin/ask "$in" ;;
+                 read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;
 
 truth.show) later "The truth log comes with the Mask (item 4)." ;;
 

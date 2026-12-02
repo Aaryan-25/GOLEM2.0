@@ -1,0 +1,65 @@
+#!/usr/local/bin/sh
+# friend: the friend's files, inside the Golem Key app (they're always open to GOLEM2.0 there:
+# you may see, copy and change them). Windows sees only the SWAP folder (GOLEMBOX\SWAP).
+# Use (inside the app, as admin: doas friend ...):
+#   friend ls [WINDOWS-FOLDER]     the drives and SWAP; or what's in a folder (like C:\Users\Riya)
+#   friend get WINDOWS-FILE [HERE] copy a file here (into your home folder if HERE isn't given)
+#   friend put FILE WINDOWS-FOLDER copy a file there (a file with the same name is replaced)
+#   friend swap                    what's in SWAP      friend swap put FILE | swap get NAME [HERE]
+bb=/usr/local/bin/busybox
+line=$(/usr/local/bin/save line)
+[ -n "$line" ] || { echo "The friend's files are there only inside the Golem Key app."; exit 1; }
+
+me=${DOAS_USER:-lilgolemwitch}; HOME=/home/$me            # files copied here are yours
+b64() { printf '%s' "$1" | $bb base64 -w 0; }
+req() {   # send one request on the private line; the answer goes into $ans
+    exec 3<>"$line"; echo "$1" >&3; read -r -t 120 ans <&3; exec 3<&-
+    ans=$(printf '%s' "$ans" | $bb tr -d '\r')
+    case "$ans" in OK*) ans=${ans#OK}; ans=${ans# }; return 0 ;; *) echo "${ans:-No answer from the app.}" >&2; return 1 ;; esac
+}
+win() { case "$1" in *\\) echo "$1$2" ;; *) echo "$1\\$2" ;; esac; }    # FOLDER + NAME, Windows style
+size() { /usr/bin/stat -c %s "$1" 2>/dev/null || echo 0; }
+
+get() {   # get WINDOWS-FILE LOCAL-FILE
+    p=$(b64 "$1"); : > "$2.part"; off=0
+    while :; do
+        req "GET $off $p" || { $bb rm -f "$2.part"; return 1; }
+        total=${ans%% *}; piece=${ans#* }; [ "$piece" = "$ans" ] && piece=""
+        printf '%s' "$piece" | $bb base64 -d >> "$2.part"
+        new=$(size "$2.part"); [ "$new" -ge "$total" ] && break
+        [ "$new" = "$off" ] && { echo "The copy stopped halfway." >&2; $bb rm -f "$2.part"; return 1; }
+        off=$new
+    done
+    /usr/bin/mv "$2.part" "$2"; $bb chown "$me" "$2" 2>/dev/null; echo "Copied here: $2 ($total bytes)"
+}
+put() {   # put LOCAL-FILE WINDOWS-FILE
+    [ -f "$1" ] || { echo "No file $1."; return 1; }
+    p=$(b64 "$2"); n=$(size "$1"); i=0; off=0
+    while :; do
+        piece=$($bb dd if="$1" bs=49152 skip=$i count=1 2>/dev/null | $bb base64 -w 0)
+        req "PUT $off $p $piece" || return 1
+        off=$((off + 49152)); i=$((i+1)); [ $off -ge $n ] && break
+    done
+    echo "Copied there: $2 ($n bytes)"
+}
+list() {   # list [b64 path]
+    req "FILES $1" || return 1
+    for e in $ans; do
+        x=$(printf '%s' "$e" | $bb base64 -d)
+        case "$x" in D\|*) echo "${x#D|}\\" ;; F\|*) r=${x#F|}; echo "${r#*|}  ($((${r%%|*} / 1024)) KB)" ;; esac
+    done
+}
+case "$1" in
+ls)   if [ -n "$2" ]; then list "$(b64 "$2")"; else list; fi ;;
+get)  [ -n "$2" ] || { echo "Which file?"; exit 1; }
+      n=${2##*\\}; d=${3:-$HOME/$n}; [ -d "$d" ] && d=$d/$n; get "$2" "$d" ;;
+put)  [ -n "$3" ] || { echo "Which file, and which Windows folder?"; exit 1; }
+      put "$2" "$(win "$3" "${2##*/}")" ;;
+swap) req SWAP || exit 1; s=$(printf '%s' "$ans" | $bb base64 -d)
+      case "$2" in
+      put) put "$3" "$(win "$s" "${3##*/}")" ;;
+      get) d=${4:-$HOME/$3}; [ -d "$d" ] && d=$d/$3; get "$(win "$s" "$3")" "$d" ;;
+      *)   list "$(b64 "$s")" ;;
+      esac ;;
+*)    /usr/bin/sed -n '2,8p' "$0"; exit 1 ;;
+esac

@@ -48,6 +48,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/wifi, tools/phone | Getting online (only while the Lantern is lit) |
 | tools/lantern | The Lantern (WEAVE > Lantern): the firewall (nftables, dark at every start, lit from the panel, your own rules in /etc/golem/lantern/my-rules.nft), the panic (Ctrl+Alt+Esc), every new USB device waiting for your yes, the VPN (WireGuard or OpenVPN files in /etc/golem/lantern/vpn; while on, nothing goes around it), live connections and connection records, the lookup helper with the blocklist, secret lookups (DNS over HTTPS/TLS) stopped, plain records |
 | lantern/where.c | `lantern-where`: which company and country an address belongs to (from a small file made while cooking from open, public-domain lists; nothing is asked online), which program owns a connection, and a site name's addresses (for the VPN's server) |
+| tools/ask | Online AI through golem-reports (SPELL > Send to Claude): only the words I type go; the answer comes back; both kept in /home/.lantern/ask |
+| tools/friend | Inside the Golem Key app: the friend's files (list, copy, change) and the SWAP folder, over the private line (`doas friend ...`) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -57,7 +59,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/update | Updates into the other room (inside the Golem Key app: one automatic save first) |
 | tools/save | Game-like saves, inside the Golem Key app only: list, make, load, delete (asks Windows over the private line "golem.key"); also switches the app's internet for `wifi` |
 | key/engine.sh | While cooking: gets QEMU for Windows from MSYS2 (pinned keys → signed list → each package's fingerprint), keeps only the engine and the helper files it names; lists every package in engine-received.txt |
-| key/key.ps1, key/GOLEM-KEY.cmd | The Golem Key app (Windows side): double-click GOLEM-KEY.cmd; key.ps1 makes the app's pendrive from the seed once, starts QEMU full screen (memory auto, internet off), and serves GOLEM2.0's requests (saves, internet) |
+| key/key.ps1, key/GOLEM-KEY.cmd | The Golem Key app (Windows side): double-click GOLEM-KEY.cmd; key.ps1 makes the app's pendrive from the seed once, starts QEMU full screen (memory auto, internet off), and serves GOLEM2.0's requests (saves, internet, the friend's files and SWAP) |
 
 ## 3. The pendrive
 | Room (partition) | Name | What's in it |
@@ -74,7 +76,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |

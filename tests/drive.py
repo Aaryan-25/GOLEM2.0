@@ -188,6 +188,14 @@ send("sleep 22; doas sh -c '/usr/sbin/conntrack -F >/dev/null 2>&1; sleep 3; gre
 wait("REC-42", timeout=90, password="arise"); wait("$ ")
 ok("every connection is written down when it ends (when, program, site, company, country, how long, how much)")
 
+# Online AI through golem-reports: only the typed words go (the test token is fake, so GitHub says 401).
+send("doas ask 'what is two plus two'")
+if wait("NOT sent: GitHub said 401", "Asked:", "dark", timeout=40, password="arise") != "NOT sent: GitHub said 401":
+    fail("asking online didn't try golem-reports as expected")
+wait("$ ")
+send("doas ask"); wait("waiting", timeout=40, password="arise"); wait("$ ")
+ok("online AI: a question goes to golem-reports (only the typed words) and is kept here, waiting for the answer")
+
 # The VPN (WireGuard and OpenVPN): the test computer runs both servers. While on, nothing goes around it.
 send("cd /tmp && curl -s -O http://10.0.2.2:8000/vpn-test/wgtest.conf && curl -s -O http://10.0.2.2:8000/vpn-test/ovtest.ovpn; cd; doas sh -c '/usr/local/bin/lantern vpn add /tmp/wgtest.conf; /usr/local/bin/lantern vpn add /tmp/ovtest.ovpn'")
 wait("Added: ovtest.ovpn", timeout=30, password="arise"); wait("$ ")
