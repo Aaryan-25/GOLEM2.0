@@ -11,7 +11,7 @@ cp "$BB" "$W/bin/busybox"
 [ -x "$BB" ] || { echo "No static toolbox for the cage"; exit 1; }
 for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg tr grep; do ln -s busybox "$W/bin/$a"; done
 # The drivers a pretend computer needs (disks, network, the disk's format), in the order they load.
-modprobe -d "$ROOT" -S "$KV" --show-depends virtio_pci virtio_blk virtio_net ext4 2>/dev/null \
+modprobe -d "$ROOT" -S "$KV" -a --show-depends virtio_pci virtio_blk virtio_net ext4 2>/dev/null \
   | sed -n 's/^insmod \([^ ]*\).*/\1/p' | awk '!seen[$0]++' > /tmp/cage-mods
 : > "$W/lib/modules/order"
 while read -r m; do
@@ -19,6 +19,9 @@ while read -r m; do
     case "$m" in *.zst) zstd -qdc "$m" > "$W/lib/modules/$n" ;; *.xz) xz -dc "$m" > "$W/lib/modules/$n" ;; *) cp "$m" "$W/lib/modules/$n" ;; esac
     echo "$n" >> "$W/lib/modules/order"
 done < /tmp/cage-mods
+for m in virtio_pci virtio_blk virtio_net ext4; do     # (each one there, or built into the kernel)
+    grep -qx "$m.ko" "$W/lib/modules/order" || grep -q "/$m.ko" "$ROOT/usr/lib/modules/$KV/modules.builtin" \
+        || { echo "The cage's driver $m is missing"; exit 1; }; done
 cp "$(dirname "$0")/cage-init" "$W/init"; chmod +x "$W/init"
 # Proof it starts: run the cage's own shell inside its files, as the kernel will.
 chroot "$W" /bin/sh -c 'echo cage-ok' | grep -q cage-ok || { echo "The cage's tiny Linux can't run its shell"; exit 1; }
