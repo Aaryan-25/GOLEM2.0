@@ -215,7 +215,8 @@ cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look 
 for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
-cp tools/lantern tools/ask tools/friend "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/lantern" "$ROOT/usr/local/bin/ask" "$ROOT/usr/local/bin/friend"
+cp tools/lantern tools/ask tools/friend tools/asus tools/mask "$ROOT/usr/local/bin/"
+for t in lantern ask friend asus mask; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern
@@ -278,6 +279,13 @@ echo "-- Check the password 'arise' against the stored one:"
 SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 [ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
 
+# The Mask's start check: the fingerprint of every system file (/usr), and the fingerprint of that list,
+# kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
+mkdir -p "$ROOT/usr/local/lib/golem"
+(cd "$ROOT" && find ./usr -type f ! -path ./usr/local/lib/golem/system.sha256 -print0 | sort -z | xargs -0 sha256sum) \
+    > "$ROOT/usr/local/lib/golem/system.sha256"
+sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum
+echo "System files fingerprinted: $(wc -l < "$ROOT/usr/local/lib/golem/system.sha256")"
 echo "== Step 6: make the start room (256 MB): the boot menu, and each room's kernel and starter pack"
 # (The rooms are locked with your password, so what starts them must sit outside the lock, here.)
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
@@ -286,6 +294,7 @@ mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT ::/golem ::/golem/a ::/golem/b
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/vmlinuz")" ::/golem/a/vmlinuz
 mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/initramfs.img")" ::/golem/a/initramfs.img
+mcopy -i /tmp/start.img /tmp/a.sum ::/golem/a.sum
 echo "Start room: kernel $(du -m "$(readlink -f "$ROOT/boot/vmlinuz")" | cut -f1) MB, starter pack $(du -m "$(readlink -f "$ROOT/boot/initramfs.img")" | cut -f1) MB (per room)" | tee -a "$OUT/parts-received.txt"
 # The letterbox (small here): a normal room Windows can open. Holds the boot diary, takes your token file,
 # and carries the Golem Key app (GOLEM-KEY.cmd + golem-key/). Just big enough for them here: the first

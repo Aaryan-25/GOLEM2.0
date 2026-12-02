@@ -1,0 +1,95 @@
+#!/usr/local/bin/sh
+# mask: the Mask, GOLEM2.0's eyes inside (nothing happens inside without it seeing).
+# Use (as admin):
+#   mask                    how it is now
+#   mask log WHO WHAT       add a line to the truth log (the Lantern, updates, the Mask itself use it)
+#   mask truth [N]          the last N lines of the truth log (plain text, kept forever)
+#   mask verify             check the truth log's chain: every line carries the fingerprint of the
+#                           line before it, so a changed or removed line shows
+#   mask check              (the start script) are the system files exactly as cooked? (the list of
+#                           every system file's fingerprint, itself checked against the start room)
+#   mask lock | unlock      the system files (/usr) read-only, or briefly writable (the Drivers page)
+#   mask harden             (the start script) lock the kernel down: no peeking, no new code sneaking in
+#   mask start-chain        (the start script) what started, as the security chip (TPM) recorded it,
+#                           compared with the last good start
+# 📝 based on old Golem: mask/truth.py (the truth log), mask/integrity.py (the start check).
+bb=/usr/local/bin/busybox
+M=/home/.mask
+LOG=$M/truth.log
+SUMS=/usr/local/lib/golem/system.sha256
+$bb mkdir -p "$M" 2>/dev/null; $bb chmod 700 "$M" 2>/dev/null
+
+fp() { printf '%s' "$1" | $bb sha256sum | $bb cut -d' ' -f1; }
+log() {   # log WHO WHAT
+    last=$($bb tail -n 1 "$LOG" 2>/dev/null)
+    prev=$([ -n "$last" ] && fp "$last" || echo 0000000000000000000000000000000000000000000000000000000000000000)
+    echo "$($bb date '+%F %T') | $1 | $(echo "$2" | $bb tr '|\n' '/ ') | prev=$prev" >> "$LOG"
+}
+alert() { /usr/local/bin/golem-watch alert "$1" >/dev/null 2>&1 & }
+
+case "$1" in
+log) shift; who=$1; shift; log "$who" "$*" ;;
+truth) $bb tail -n "${2:-20}" "$LOG" 2>/dev/null ;;
+verify)
+    [ -s "$LOG" ] || { echo "The truth log is empty."; exit 0; }
+    n=0; bad=0; prev=0000000000000000000000000000000000000000000000000000000000000000
+    while IFS= read -r line; do
+        n=$((n+1))
+        [ "${line##*prev=}" = "$prev" ] || { echo "Line $n was changed, or a line before it was removed: $line"; bad=1; }
+        prev=$(fp "$line")
+    done < "$LOG"
+    [ $bad = 0 ] && echo "The truth log is whole: $n lines, none changed or removed." || exit 1 ;;
+check)
+    # The list's own fingerprint is kept in the start room (golem/a.sum, golem/b.sum), written by the
+    # cook and by updates; the list says what every system file must be.
+    room=$(/usr/bin/sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); room=${room:-a}
+    want=$($bb cat "/run/golem/start-room/golem/$room.sum" 2>/dev/null)
+    have=$($bb sha256sum "$SUMS" 2>/dev/null | $bb cut -d' ' -f1)
+    if [ -z "$want" ]; then echo "No fingerprint for room $room in the start room: can't check."; exit 2; fi
+    [ "$want" = "$have" ] || { echo "The list of system files was changed."; exit 1; }
+    cd / && /usr/bin/sha256sum -c --quiet "$SUMS" 2>/dev/null | /usr/bin/head -n 5 > /run/golem/check-bad
+    if [ -s /run/golem/check-bad ]; then echo "System files changed without an update:"; $bb cat /run/golem/check-bad; exit 1; fi
+    echo "Every system file is exactly as cooked ($($bb grep -c . "$SUMS") files)." ;;
+lock)
+    /usr/bin/mountpoint -q /usr || $bb mount --bind /usr /usr
+    $bb mount -o remount,bind,ro /usr && echo "System files locked." ;;
+unlock)
+    /usr/bin/mountpoint -q /usr && $bb mount -o remount,bind,rw /usr && echo "System files unlocked (lock again: mask lock)."
+    log mask "system files unlocked by ${DOAS_USER:-root}" ;;
+harden)
+    # The kernel, locked down after the start (📝 decided by itself: the usual hardening switches).
+    for kv in kernel.kptr_restrict=2 kernel.dmesg_restrict=1 kernel.unprivileged_bpf_disabled=1 \
+              net.core.bpf_jit_harden=2 kernel.kexec_load_disabled=1 kernel.yama.ptrace_scope=2 \
+              kernel.perf_event_paranoid=3 kernel.sysrq=0 fs.protected_symlinks=1 fs.protected_hardlinks=1 \
+              fs.protected_fifos=2 fs.protected_regular=2 fs.suid_dumpable=0 kernel.randomize_va_space=2 \
+              net.ipv4.conf.all.rp_filter=1 net.ipv4.conf.all.accept_redirects=0 net.ipv6.conf.all.accept_redirects=0 \
+              net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.all.accept_source_route=0 net.ipv4.tcp_syncookies=1 \
+              dev.tty.ldisc_autoload=0 kernel.unprivileged_userns_clone=1; do
+        k=${kv%%=*}; f=/proc/sys/$(echo "$k" | $bb tr . /); [ -w "$f" ] && echo "${kv#*=}" > "$f"
+    done
+    echo "Kernel hardened." ;;
+start-chain)
+    # The security chip (TPM) records each step of the start (the boot menu measures the kernel, the
+    # starter pack and the start line into its records 8 and 9). The Mask compares them with the last
+    # good start; after an update the new start is learned (update writes /home/.mask/learn).
+    t=/sys/class/tpm/tpm0/pcr-sha256
+    [ -r "$t/8" ] || { echo "No security chip (TPM) switched on: the normal start check only."; exit 0; }
+    now="$($bb cat "$t/8") $($bb cat "$t/9")"
+    room=$(/usr/bin/sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); room=${room:-a}
+    good=$M/start-chain.$room
+    if [ ! -s "$good" ] || [ -e "$M/learn" ]; then
+        echo "$now" > "$good"; $bb rm -f "$M/learn"; log mask "start chain learned for room $room"
+        echo "The security chip's record of this start is now the good one."
+    elif [ "$($bb cat "$good")" = "$now" ]; then
+        echo "The start is exactly the good one (the security chip agrees)."
+    else
+        log mask "START CHAIN CHANGED in room $room: $now"
+        alert "The start changed (boot menu, kernel or starter pack) without an update. Look at the truth log."
+        echo "The start CHANGED (the security chip's record differs)."; exit 1
+    fi ;;
+""|status)
+    echo "System files: $(/usr/bin/mountpoint -q /usr && $bb grep -q ' /usr .*[ ,]ro[ ,]' /proc/mounts && echo locked || echo unlocked)"
+    echo "Truth log: $($bb grep -c . "$LOG" 2>/dev/null || echo 0) lines"
+    echo "Security chip: $([ -r /sys/class/tpm/tpm0/pcr-sha256/8 ] && echo on || echo 'not found')" ;;
+*) /usr/bin/sed -n '2,17p' "$0"; exit 1 ;;
+esac

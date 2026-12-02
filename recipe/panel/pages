@@ -198,7 +198,16 @@ claude.do)
                  ask) /usr/local/bin/ask "$in" ;;
                  read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;
 
-truth.show) later "The truth log comes with the Mask (item 4)." ;;
+truth.show)
+    row "Check the chain" "" verify "Checks that no line was changed or removed (each line carries the one before's fingerprint)."
+    row "Check the system files" "$(/usr/local/bin/mask | /usr/bin/sed -n 's/^System files: //p')" check "Are all system files exactly as cooked? (also done at every start)"
+    /usr/local/bin/mask truth 12 | while IFS='|' read -r when who what rest; do
+        txt "$what" "$who" "$when"
+    done ;;
+truth.do)
+    case $act in verify) /usr/local/bin/mask verify | $bb tail -n 3 ;;
+                 check) $bb mkdir -p /run/golem/start-room; $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
+                        /usr/local/bin/mask check | $bb tail -n 4; $bb umount /run/golem/start-room 2>/dev/null ;; esac ;;
 
 # ---------------------------------------------------------------- WEAVE
 lantern.show)

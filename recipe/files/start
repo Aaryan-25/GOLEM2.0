@@ -130,6 +130,33 @@ else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi
 
+# The Mask's start check: is every system file exactly as cooked (or as the last update left it)?
+# If not, GOLEM2.0 refuses to go on with it: it goes back to the other room (the last good version),
+# once; if that one is changed too, it stays and shows a Red alert.
+$bb mkdir -p /run/golem/start-room
+$bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
+out=$(/usr/local/bin/mask check 2>&1); rc=$?
+here=$(sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); here=${here:-a}
+other=$([ "$here" = a ] && echo b || echo a)
+if [ $rc = 0 ]; then
+    /usr/local/bin/mask log mask "start check: $out"
+    [ -e /run/golem/start-room/golem/fallback ] && { $bb umount /run/golem/start-room
+        $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room && $bb rm -f /run/golem/start-room/golem/fallback; }
+elif [ $rc = 1 ]; then
+    /usr/local/bin/mask log mask "START CHECK FAILED in room $here: $(echo "$out" | $bb tr '\n' ' ')"
+    if [ -s "/run/golem/start-room/golem/$other.sum" ] && [ ! -e /run/golem/start-room/golem/fallback ]; then
+        $bb umount /run/golem/start-room; $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room
+        : > /run/golem/start-room/golem/fallback
+        echo "set default=$([ "$other" = a ] && echo 0 || echo 1)" > /run/golem/start-room/golem/room.cfg
+        $bb umount /run/golem/start-room; $bb sync
+        echo "GOLEM2.0: system files in room $here changed without an update. Going back to room $other..."
+        $bb sleep 3; $bb reboot -f
+    fi
+    : > /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
+fi
+$bb umount /run/golem/start-room 2>/dev/null
+/usr/local/bin/mask start-chain >/dev/null 2>&1
+
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
 /usr/local/bin/lantern boot
@@ -175,3 +202,6 @@ kl=$($bb grep '^keylight=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f
 vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)
 /usr/bin/amixer -q set Master "${vol:-60%}" unmute 2>/dev/null
 /usr/bin/amixer -q set Capture nocap 2>/dev/null
+# The Mask: system files locked (read-only until the next update), the kernel locked down.
+/usr/local/bin/mask lock >/dev/null 2>&1
+/usr/local/bin/mask harden >/dev/null 2>&1

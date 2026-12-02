@@ -88,6 +88,12 @@ $bb mount /run/golem/rooms/start /mnt || stop "can't open the start room."
 $bb mkdir -p "/mnt/golem/$there"
 $bb cp "$($bb readlink -f /run/newroom/boot/vmlinuz)" "/mnt/golem/$there/vmlinuz" \
   && $bb cp "$($bb readlink -f /run/newroom/boot/initramfs.img)" "/mnt/golem/$there/initramfs.img" || { $bb umount /mnt; stop "can't copy its starter pack."; }
+# The Mask's start check: the fingerprint of the new room's list of system files (older versions have none).
+if [ -f /run/newroom/usr/local/lib/golem/system.sha256 ]; then
+    $bb sha256sum /run/newroom/usr/local/lib/golem/system.sha256 | $bb cut -d' ' -f1 > "/mnt/golem/$there.sum"
+else $bb rm -f "/mnt/golem/$there.sum"; fi
+$bb rm -f /mnt/golem/fallback
+$bb mkdir -p /home/.mask; : > /home/.mask/learn          # (the security chip learns the new start)
 $bb umount /mnt
 $bb umount /run/newroom
 /usr/bin/cryptsetup close golem-new 2>/dev/null
@@ -99,6 +105,7 @@ echo "set default=$there_number" > /mnt/golem/room.cfg
 $bb umount /mnt
 
 echo "$($bb date): $current (room $here) -> $newest (room $there)" >> "$WORK/history.txt"
+/usr/local/bin/mask log update "$current (room $here) -> $newest (room $there)" 2>/dev/null
 $bb rm -f system.img.xz system.img.sha256
 echo "Done. Restart to use $newest:  doas reboot"
 echo "If it doesn't work, pick 'room $(echo $here | $bb tr ab AB)' in the boot menu to go back."

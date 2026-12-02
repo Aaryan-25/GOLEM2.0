@@ -216,6 +216,45 @@ for name, inside, kind in (("wgtest.conf", "10.99.0.1", "WireGuard"), ("ovtest.o
 send("curl -sf -m 10 -o /dev/null http://10.0.2.2:8000/version.txt && echo BACK-$((40+2))")
 wait("BACK-42", timeout=30); wait("$ ")
 ok("with the VPN off, the normal way out works again")
+# The Asus as my cloud: this virtual laptop plays the Asus too (Headscale downloaded once and
+# fingerprint-checked, the tunnel, the sync helper), then a chosen folder syncs over the tunnel.
+send("doas asus serve")
+if wait("Join key", "Couldn't", "wrong", "dark", timeout=300, password="arise") != "Join key":
+    wait("$ ", timeout=20); send("doas sh -c 'tail -n 20 /home/.lantern/asus/hs/log.txt /home/.lantern/asus/tailscaled.log'"); wait("$ ", timeout=30, password="arise")
+    fail("this laptop couldn't become the Asus (Headscale and the tunnel)")
+wait("$ ")
+send("mkdir -p ~/docs && echo from-golem > ~/docs/a.txt; doas sh -c '/usr/local/bin/asus folder add docs; /usr/local/bin/asus sync'")
+if wait("synced docs with the Asus", "FAILED", "isn't in the tunnel", "off", timeout=120, password="arise") != "synced docs with the Asus":
+    wait("$ ", timeout=20); send("doas sh -c 'cat /home/.lantern/asus/sync.err; /usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock status'"); wait("$ ", timeout=30, password="arise")
+    fail("the chosen folder didn't sync with the Asus over the tunnel")
+wait("$ ")
+send("doas sh -c 'cat /home/.lantern/asus/files/golem/docs/a.txt; /usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock ip -4'")
+wait("from-golem", timeout=30, password="arise"); wait("100.64.", timeout=30); wait("$ ")
+ok("the Asus cloud: my own Headscale, the private tunnel (100.64.x address), and a chosen folder synced over it")
+send("doas asus off"); wait("is off", password="arise"); wait("$ ")
+
+# The Mask (item 4): the start check passed, the truth log is chained, system files locked, kernel hardened,
+# the security chip (TPM) recorded the start.
+send("doas sh -c '/usr/local/bin/mask truth 200 | grep -q \"start check: Every system file is exactly as cooked\" && echo CHECKED-$((40+2))'")
+wait("CHECKED-42", timeout=30, password="arise"); wait("$ ")
+send("doas mask verify"); wait("The truth log is whole", timeout=60, password="arise"); wait("$ ")
+send("doas sh -c 'cp /home/.mask/truth.log /tmp/t; sed -i \"2s/|/#/\" /home/.mask/truth.log; /usr/local/bin/mask verify; cp /tmp/t /home/.mask/truth.log'")
+wait("was changed, or a line before it was removed", timeout=60, password="arise"); wait("$ ")
+ok("the truth log: the start check is in it, and its chain shows a changed line")
+send("doas sh -c 'echo x > /usr/local/bin/sneaky || echo NOT-$((40+2))-WRITTEN'; cat /proc/sys/kernel/kptr_restrict /proc/sys/kernel/kexec_load_disabled")
+wait("NOT-42-WRITTEN", timeout=30, password="arise")
+if wait("\n2", "\n0", "\n1", timeout=20) != "\n2": fail("the kernel wasn't hardened")
+wait("$ ")
+ok("system files are locked (even admin can't change them), and the kernel is hardened")
+send("doas mask start-chain")
+if wait("exactly the good one", "CHANGED", "No security chip", "learned", timeout=30, password="arise") != "exactly the good one":
+    fail("the security chip's record of the start wasn't checked")
+wait("$ ")
+send("doas sh -c 'cp /home/.mask/start-chain.a /tmp/c; echo 00 > /home/.mask/start-chain.a; /usr/local/bin/mask start-chain; cp /tmp/c /home/.mask/start-chain.a'")
+wait("The start CHANGED", timeout=30, password="arise"); wait("$ ")
+send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
+ok("verified start: the security chip's record matches the good start, and a different one is caught")
+
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 
@@ -372,6 +411,20 @@ ok("it started from room B, the updated room")
 send("cat ~/save-marker"); r = wait("before", "after", timeout=30); wait("$ ")
 if r != "before": fail("the loaded save didn't bring the file back as it was")
 ok("the loaded save brought your files back as they were (a file changed after saving came back)")
+
+# The Mask's start check: a system file changed without an update -> it goes back to the other room.
+send("doas sh -c '/usr/local/bin/mask unlock >/dev/null; echo x >> /usr/local/bin/laptop; /usr/local/bin/busybox reboot'")
+wait("ssword:", timeout=30); send("golemtest")
+wait("your password:", timeout=400); send("golemtest")
+if wait("Going back to room a", "login:", timeout=400) != "Going back to room a":
+    fail("a changed system file in room B wasn't caught at the start")
+login("golemtest")
+send("grep -o 'golem.room=[ab]' /proc/cmdline")
+if wait("golem.room=a", "golem.room=b", timeout=30) != "golem.room=a": fail("it didn't go back to room A")
+wait("$ ")
+send("doas sh -c '/usr/local/bin/mask truth 400 | grep -q \"START CHECK FAILED in room b\" && echo FELL-$((40+2))'")
+wait("FELL-42", timeout=30, password="golemtest"); wait("$ ")
+ok("a system file changed without an update was caught at the start: it went back to the other room (and wrote it in the truth log)")
 
 mon("device_del penusb"); time.sleep(3)          # unplug the pendrive...
 mon("system_reset")                                # ...and press the reset button (its running system just lost its disk)

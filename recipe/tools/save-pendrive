@@ -45,6 +45,10 @@ load)
     $bb mkdir -p "/mnt/golem/$there"
     $bb cp "$($bb readlink -f /run/saveroom/boot/vmlinuz)" "/mnt/golem/$there/vmlinuz" \
       && $bb cp "$($bb readlink -f /run/saveroom/boot/initramfs.img)" "/mnt/golem/$there/initramfs.img"
+    if [ -f /run/saveroom/usr/local/lib/golem/system.sha256 ]; then
+        $bb sha256sum /run/saveroom/usr/local/lib/golem/system.sha256 | $bb cut -d' ' -f1 > "/mnt/golem/$there.sum"
+    else $bb rm -f "/mnt/golem/$there.sum"; fi
+    $bb rm -f /mnt/golem/fallback; $bb mkdir -p /home/.mask; : > /home/.mask/learn
     echo "set default=$num" > /mnt/golem/room.cfg
     $bb umount /mnt; $bb umount /run/saveroom; /usr/bin/cryptsetup close golem-save
     echo "$2" > "$S/.restore"                                  # your files come back on the next start
