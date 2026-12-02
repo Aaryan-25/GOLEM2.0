@@ -51,7 +51,7 @@ jobs:
 
       - name: Pretend VPN servers (WireGuard and OpenVPN) on this computer, for the Lantern's VPN test
         run: |
-          mkdir -p out/vpn-test && cd out/vpn-test
+          set -x; mkdir -p out/vpn-test && cd out/vpn-test; ls -ld . ..
           # WireGuard: this computer is 10.99.0.1, GOLEM2.0 is 10.99.0.2 (it reaches us at 10.0.2.2:51820).
           umask 077; wg genkey > h.key; wg pubkey < h.key > h.pub; wg genkey > g.key; wg pubkey < g.key > g.pub; umask 022
           sudo ip link add wgtest type wireguard
