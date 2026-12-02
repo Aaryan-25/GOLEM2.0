@@ -11,6 +11,7 @@ case "$spec" in
 esac
 [ -b "$dev" ] || return 0 2>/dev/null                 # (not here yet: dracut calls again)
 export DM_DISABLE_UDEV=1
+modprobe -q dm_mod 2>/dev/null; modprobe -q dm_crypt 2>/dev/null     # (the lock's drivers, before anything else)
 say() { for c in /dev/console /dev/ttyS0; do [ -c $c ] && printf '%s' "$1" > $c 2>/dev/null; done; }
 if ! cryptsetup isLuks "$dev"; then
     say "
