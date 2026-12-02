@@ -147,3 +147,6 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 ## 2 Dec 2026 (Builder): 📝 decided by itself, PLAN 1.3 one pendrive for every laptop
 - 📝 decided by itself: laptop cards (recipe/laptops/*.txt) for the Dell Latitude 3180, the Asus TUF F15 FX506LH and any other computer: how each is recognised and every driver and firmware it needs; the cook keeps them all and stops if one is missing; the diary and About say which laptop it is.
 - 📝 decided by itself: kept what was being removed but the laptops may need: MediaTek Wi-Fi (the Asus family's MT7921), Qualcomm Wi-Fi (a Dell option), Realtek and Intel wired internet, the Asus's graphics firmware (Comet Lake).
+- 📝 decided by itself: 1.4 is done by the two laptop cards (Asus: Intel graphics only; NVIDIA with Echo); 1.6 is already true (the pendrive starts on any PC; the virtual laptop is "another computer").
+- 📝 decided by itself: Install onto this PC (1.5): only a disk of this PC (never the pendrive or USB), only after typing ERASE; same rooms as the pendrive plus a copy of my files; GOLEMBOX stays on the pendrive.
+- 📝 decided by itself: the boot menu uses the disk it started from and each room's own ID; every tool uses only that disk's rooms (/run/golem/rooms), so a pendrive and an installed PC never mix up.

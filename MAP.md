@@ -28,7 +28,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
 | panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
-| files/grub.cfg | The boot menu: finds the pendrive, starts room A or B (golem/room.cfg in the start room decides which) |
+| files/grub.cfg | The boot menu: uses the disk it was started from (pendrive or a PC it was installed on), starts room A or B by their own IDs (golem/room.cfg in the start room decides which) |
 | files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
 | files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), the panel's helpers (golem-input idle, golem-watch), Ctrl+Alt+Del, safe shutdown |
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
@@ -40,6 +40,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/wifi, tools/phone | Getting online |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
 | laptops/*.txt | The laptop cards: how each laptop is recognised (maker and model) and every driver and firmware it needs (Dell Latitude 3180, Asus TUF F15 FX506LH, any other computer). The cook keeps them all and stops if one is missing |
+| tools/golem-install | Install onto this PC (SPELL page): erases a disk of this PC (never the pendrive or a USB drive; only after ERASE) and copies the boot menu, this system and your files there |
 | tools/laptop | Which laptop this is (from the cards); `laptop check` (tests) |
 | tools/update | Updates into the other room (inside the Golem Key app: one automatic save first) |
 | tools/save | Game-like saves, inside the Golem Key app only: list, make, load, delete (asks Windows over the private line "golem.key"); also switches the app's internet for `wifi` |
@@ -59,7 +60,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, laptop, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, laptop, golem-install, panel, golem-input, golem-watch |
 | /usr/local/lib/golem/pages | The Control Panel's pages |
 | /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
@@ -69,6 +70,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/golem/version | Which version this is |
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
 | /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
+| /run/golem/rooms/ | Shortcuts to the rooms of the disk GOLEM2.0 started from (start, a, b, box, data); every tool uses these |
 | /run/golem/alert, alerts.log | The red alert showing now, and this start's alerts (gone at power-off) |
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
 | /home/.update/history.txt | Every update: from which version and room to which |
