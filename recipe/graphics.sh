@@ -56,6 +56,10 @@ echo "stb source: $(git -C /tmp/stb rev-parse HEAD)"
 echo "-- The panel"
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/panel" panel/panel.c -I/tmp/stb \
     $(PKG_CONFIG_PATH=/usr/local/lib/pkgconfig pkg-config --cflags --libs sdl3) -lm
+echo "-- GADA, the editor and terminal (item 6), and its letters (Cousine, a monospace font, Apache licence)"
+curl -sSfL -o "$ROOT/usr/local/share/golem/Cousine-Regular.ttf" "https://github.com/google/fonts/raw/main/apache/cousine/Cousine-Regular.ttf"
+gcc -O2 -Wall -Wno-misleading-indentation -o "$ROOT/usr/local/bin/gada" gada/gada.c -I/tmp/stb \
+    $(PKG_CONFIG_PATH=/usr/local/lib/pkgconfig pkg-config --cflags --libs sdl3) -lm -lutil
 # Its pages (one shell file, one template), and its helpers: idle/keys/look (C) and the red alert.
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-input" panel/golem-input.c
 mkdir -p "$ROOT/usr/local/lib/golem"

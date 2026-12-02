@@ -437,6 +437,21 @@ if wait("NO-42-PACK", "PACK-42", timeout=60, password="arise") != "PACK-42":
 wait("$ ", password="arise")
 ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
 
+# GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).
+send("echo 'first line' > ~/g.txt; doas -n /usr/local/bin/gada /home/lilgolemwitch/g.txt 2>/tmp/gada.log & sleep 8"); wait("$ ", timeout=30)
+shown = screen_text("gada")
+if not ("FILES" in shown and "first line" in shown):
+    print(shown); send("cat /tmp/gada.log"); wait("$ "); fail("GADA didn't open with the file and its FILES sidebar")
+mon("sendkey end"); time.sleep(0.5)
+for k in ("x", "y", "z"): mon(f"sendkey {k}"); time.sleep(0.3)
+mon("sendkey ctrl-s"); time.sleep(2)
+shown = screen_text("gada-saved")
+mon("sendkey ctrl-q"); time.sleep(2)
+send("cat ~/g.txt; stat -c %U ~/g.txt; /usr/local/bin/busybox pgrep '^gada$' || echo GADA-$((40+2))-CLOSED")
+wait("first linexyz", timeout=30); wait("lilgolemwitch", timeout=10); wait("GADA-42-CLOSED", timeout=10); wait("$ ")
+if "SAVED" not in shown: print(shown); fail("GADA's bottom line didn't say SAVED after Ctrl+S")
+ok("GADA: opens the file with its sidebar, typing and Ctrl+S save it as me (honest SAVED line), Ctrl+Q closes")
+
 
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
 # (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.

@@ -32,7 +32,8 @@ fi
 case "$page.$verb" in
 continue.show) echo "row|Back to where I was||back|Closes the Start panel (type start to open it again)." ;;
 continue.do)   echo "EXIT 0" ;;
-gada.show)     echo "text|Later||The editor and terminal, GADA, come in item 6." ;;
+gada.show)     echo "row|Open GADA||gada|The editor and terminal (F1 shows every key; Ctrl+Q closes it)." ;;
+gada.do)       echo "EXIT 20" ;;
 echochat.show)
     [ -x /home/.echo/engine/bin/llama-completion ] || echo "row|Install Echo's engine||install|A separate download (fingerprint-checked); the Lantern must be lit."
     [ -e /run/golem/echo-stop ] && echo "row|Echos are stopped (STOP)|go|go|Enter: they may answer again."
