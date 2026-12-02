@@ -129,8 +129,12 @@ send("doas wifi list"); wait("The Lantern is dark. Light it first", password="ar
 ok("the Lantern is dark at the start: nothing goes out, and Wi-Fi waits until it's lit")
 
 NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n' && curl -sI https://github.com | grep HTTP"
-send(NET)
-wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
+send(NET + " || echo NO-$((40+2))-NET")
+if wait("HTTP/2 200", "NO-42-NET", timeout=90, password="arise") != "HTTP/2 200":
+    wait("$ ", timeout=20)
+    send("doas sh -c 'cat /etc/resolv.conf /run/golem/lantern/upstream; ip route; tail -n 8 /home/.lantern/lookups.txt; /usr/sbin/nft list chain inet lantern output'; curl -sv -m 10 -o /dev/null https://github.com 2>&1 | tail -n 6; echo DIAG-$((40+2))")
+    wait("DIAG-42", timeout=60, password="arise"); fail("couldn't get online after lighting the Lantern (what it saw is above)")
+wait("$ ")
 ok("online (curl reached GitHub) after lighting the Lantern")
 
 send("doas sh -c 'grep -q \"query.*github.com from 127.0.0.1\" /home/.lantern/lookups.txt && grep -q nameserver /run/golem/lantern/upstream && echo LOOK-$((40+2))'")
