@@ -76,7 +76,9 @@ ok("doas works (admin rights after your password)")
 send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; killall panel 2>/dev/null; true'")
 if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
-wait("$ ", timeout=60); time.sleep(2)
+wait("$ ", timeout=60); time.sleep(3)
+send("for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|start|sh) echo \"$c $(readlink $p/fd/0)\";; esac; done; echo PS-$((40+2))")
+wait("PS-42", timeout=30); wait("$ ")
 ok("one password per start: the first screen logged in by itself after the unlock (its Start panel closed for the tests)")
 
 send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
@@ -150,7 +152,8 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
     wait("$ ", password="arise"); time.sleep(8)
     shown = screen_text(f"panel-{lvl}-start")
     if "SPELL" not in shown or "Update" not in shown:
-        print(shown); fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
+        print(shown); send("cat /tmp/panel.log; echo LOG-$((40+2))"); wait("LOG-42", timeout=30)
+        fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
     mon("sendkey e"); time.sleep(0.4); screen_text(f"panel-{lvl}-sand")   # mid page change (sand)
     time.sleep(2.5); shown = screen_text(f"panel-{lvl}-weave")
     if "Wi-Fi" not in shown:
