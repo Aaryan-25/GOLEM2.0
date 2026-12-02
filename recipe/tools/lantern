@@ -110,6 +110,7 @@ lookups() {   # the lookup helper's settings, then (re)start it
         [ -s "$R/blocklist" ] || $bb gunzip -c /usr/local/lib/golem/blocklist.gz > "$R/blocklist"
     else : > "$R/blocklist"; fi
     [ -e "$R/upstream" ] || : > "$R/upstream"; $bb chmod 644 "$R/upstream"
+    $bb chmod 644 "$R/blocklist" "$R/mine.conf"     # (the lookup helper reads these as its own user)
     # The records are admin's; the lookup helper (its own user) may only reach its one file in there.
     $bb mkdir -p "$REC"; $bb chown root "$REC"; $bb chmod 711 "$REC"
     [ -e "$REC/lookups.txt" ] || : > "$REC/lookups.txt"; $bb chown dnsmasq "$REC/lookups.txt"; $bb chmod 600 "$REC/lookups.txt"
