@@ -74,6 +74,14 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **2 Dec 2026: checked and merged the Builder's night work** (step 1.2: the Golem Key app; item 2: the Control Panel from one template).
+  - Clash: only PLAN.md and DECISIONS.md, where the Council had already answered the Builder's two ❓ (closing the window; xbps for the Drivers page). Kept main's answers, kept the Builder's 📝 notes, and marked its two ❓ as answered. The code had no clash.
+  - Read the code: every download for the app's engine is checked by a chain (MSYS2's keys pinned by fingerprint → the shop's signed list → each package's fingerprint); the first-start changes (bigger letterbox, room B, seed) only happen once, on a new pendrive; the panel's settings are kept by updates.
+  - Cooked the merged result (the Builder's tests ran without my 2 Dec size cuts). The first cook stopped because busybox.net didn't answer (outside, not our code); the second try passed.
+  - Tests: **virtual laptop: all 25 checks passed** (new: letterbox grows to exFAT with the app and its seed; every panel page clean; F finds; red alert). **Windows computer: all 10 passed** (the app makes its own pendrive, starts, memory ≤ 4 GB, internet off then on, saves made/loaded/deleted, proper switch-off, nothing left behind).
+  - Numbers: system room 283 → 284 MB (+1 MB: the panel's pages and helpers, the exFAT tool). The app's engine (QEMU, 148 MB) sits in the letterbox, not the system room: pendrive download 174 → 214 MB; `doas update` download unchanged (172 MB).
+  - Notes for my list: (1) the engine is 148 MB: the self-built QEMU should shrink it a lot; (2) MSYS2's shop list isn't pinned to one date, so two cooks may get slightly different engine versions (each one still fingerprint-checked and listed in engine-received.txt); I'll pin it with the other downloads.
+  - Merged into main. Nothing published (v32 still offered).
 - **2 Dec 2026: four small cuts.**
   - Sound settings (ALSA) removed: 9 MB. They came with the kernel part (linux-base → sof-firmware/alsa-firmware); no sound library is even on GOLEM2.0, so nothing read them.
   - Text converters (gconv): 9 → 1 MB. Kept UTF-16/32/7 and Western European; plain text (UTF-8) is built in.
