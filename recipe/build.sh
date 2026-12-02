@@ -134,6 +134,8 @@ grep -rl "libsqlite3.so" "$ROOT"/usr/bin "$ROOT"/usr/lib/security 2>/dev/null | 
 # Manuals, translations and programmer files: not needed to run anything.
 rm -rf "${ROOT:?}"/usr/share/man "${ROOT:?}"/usr/share/doc "${ROOT:?}"/usr/share/info \
        "${ROOT:?}"/usr/share/locale "${ROOT:?}"/usr/include
+mkdir -p "$ROOT/usr/lib/dracut/modules.d/90golem-unlock"           # the unlock step (asks your password)
+cp unlock/module-setup.sh unlock/golem-unlock.sh "$ROOT/usr/lib/dracut/modules.d/90golem-unlock/"
 xbps-reconfigure -r "$ROOT" -fa          # finish setting up every part (remakes the starter pack, now smaller)
 # The starter pack is made now, so its maker (dracut) is no longer needed on GOLEM2.0: take it off,
 # with the helpers only it uses. (The kernel part lists dracut as needed; -F tells the shop to allow it.)
@@ -200,7 +202,8 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save tools/laptop tools/golem-install tools/start "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save" "$ROOT/usr/local/bin/laptop" "$ROOT/usr/local/bin/golem-install" "$ROOT/usr/local/bin/start"
+cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd "$ROOT/usr/local/bin/"
+for t in update save laptop golem-install start golem-passwd; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
@@ -227,11 +230,15 @@ echo "-- Check the password 'arise' against the stored one:"
 SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 [ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
 
-echo "== Step 6: make the start room (64 MB): the boot menu"
+echo "== Step 6: make the start room (256 MB): the boot menu, and each room's kernel and starter pack"
+# (The rooms are locked with your password, so what starts them must sit outside the lock, here.)
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
-mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 65536
-mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT
+mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 262144
+mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT ::/golem ::/golem/a ::/golem/b
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
+mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/vmlinuz")" ::/golem/a/vmlinuz
+mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/initramfs.img")" ::/golem/a/initramfs.img
+echo "Start room: kernel $(du -m "$(readlink -f "$ROOT/boot/vmlinuz")" | cut -f1) MB, starter pack $(du -m "$(readlink -f "$ROOT/boot/initramfs.img")" | cut -f1) MB (per room)" | tee -a "$OUT/parts-received.txt"
 # The letterbox (small here): a normal room Windows can open. Holds the boot diary, takes your token file,
 # and carries the Golem Key app (GOLEM-KEY.cmd + golem-key/). Just big enough for them here: the first
 # start turns it into the 32 GB exFAT letterbox (see files/start); this small one is FAT32 so the cook can write it.
@@ -245,22 +252,23 @@ echo "== Step 7: make the system room (1 GB, room to grow)"
 USED=$(du -xsm "$ROOT" | cut -f1); echo "Inside: ${USED} MB of 1024 MB"
 [ "$USED" -lt 900 ] || { echo "Too big for a 1 GB room!"; exit 1; }
 # (Two newer ext4 features are switched off, because the boot menu can't read them.)
-mkfs.ext4 -q -m 0 -O ^metadata_csum_seed,^orphan_file -L GOLEMSYS -d "$ROOT" /tmp/system.img 1024M
+# 992 MB: the last 32 MB of the 1 GB room hold its lock (made on the first start, or by update).
+mkfs.ext4 -q -m 0 -O ^metadata_csum_seed,^orphan_file -L GOLEMSYS -d "$ROOT" /tmp/system.img 992M
 cp /tmp/system.img "$OUT/system.img"       # also kept alone: this is what "update" downloads
 
 echo "== Step 8: the pendrive file: start room + system room A + empty room B + letterbox"
 # (Your data room is made on the pendrive itself, on the first start.)
-truncate -s $(( 2113 + BOX + 2 ))M "$OUT/golem2.img"      # rooms + letterbox + 2 MB for the table's backup
+truncate -s $(( 2305 + BOX + 2 ))M "$OUT/golem2.img"      # rooms + letterbox + 2 MB for the table's backup
 sfdisk -q "$OUT/golem2.img" <<EOF
 label: gpt
-start=1MiB,    size=64MiB,   type=uefi,  name=golem-start
-start=65MiB,   size=1024MiB, type=linux, name=golem-a
-start=1089MiB, size=1024MiB, type=linux, name=golem-b
-start=2113MiB, size=${BOX}MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
+start=1MiB,    size=256MiB,  type=uefi,  name=golem-start
+start=257MiB,  size=1024MiB, type=linux, name=golem-a
+start=1281MiB, size=1024MiB, type=linux, name=golem-b
+start=2305MiB, size=${BOX}MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
 EOF
 dd if=/tmp/start.img  of="$OUT/golem2.img" bs=1M seek=1  conv=notrunc status=none
-dd if=/tmp/system.img of="$OUT/golem2.img" bs=1M seek=65 conv=notrunc status=none
-dd if=/tmp/box.img    of="$OUT/golem2.img" bs=1M seek=2113 conv=notrunc status=none
+dd if=/tmp/system.img of="$OUT/golem2.img" bs=1M seek=257 conv=notrunc status=none
+dd if=/tmp/box.img    of="$OUT/golem2.img" bs=1M seek=2305 conv=notrunc status=none
 
 echo "== Step 9: squeeze it for download"
 xz -T0 -6 "$OUT/golem2.img"

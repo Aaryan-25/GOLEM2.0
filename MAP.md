@@ -30,6 +30,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
 | panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
+| unlock/module-setup.sh, golem-unlock.sh | The starter pack's unlock step: asks your password at every start (screen or text port) and opens the locked system room; on the very first start it locks the room with "arise" first |
+| tools/golem-passwd | Changes your password everywhere: the login and the rooms' lock (SPELL > Password uses it) |
 | files/grub.cfg | The boot menu: uses the disk it was started from (pendrive or a PC it was installed on), starts room A or B by their own IDs (golem/room.cfg in the start room decides which) |
 | files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
 | files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), the panel's helpers (golem-input idle, golem-watch), Ctrl+Alt+Del, safe shutdown |
@@ -55,6 +57,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | 1 | golem-start (FAT, 64 MB) | The boot menu (EFI/BOOT/BOOTX64.EFI), and golem/room.cfg (which room starts) |
 | 2 | golem-a (1 GB) | System room A |
 | 3 | golem-b (1 GB) | System room B (empty until the first update) |
+| 1 | golem-start (FAT, 256 MB) | The boot menu, and each room's kernel and starter pack (golem/a, golem/b): outside the lock, so it can start them |
+| 2, 3 | golem-a, golem-b (1 GB each) | The system rooms, **locked with your password** (LUKS2) |
 | 4 | golem-box (exFAT, 32 GB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, your token file until it's picked up, and the Golem Key app (GOLEM-KEY.cmd; golem-key/: engine, key.ps1, seed.img until the app's first run, then golem-key.qcow2 with all saves (disk saves), vars.qcow2). In the pendrive file it's a small FAT32 room just big enough for the app; the first start grows it to 32 GB exFAT (half the free space on a smaller pendrive) and makes the app's seed (a copy of the start room and the running system room) |
 | 5 | golem-data (the rest) | The data room: /home (made on the first start) |
 
@@ -62,7 +66,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, laptop, golem-install, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, laptop, golem-install, golem-passwd, start, panel, golem-input, golem-watch |
 | /usr/local/lib/golem/pages, start-pages | The Control Panel's and the Start panel's pages |
 | /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |
 | /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
@@ -73,6 +77,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/golem/version | Which version this is |
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
 | /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
+| /etc/golem/rooms.key | The room key (random, made on the first start, admin-only, inside the locked system room): opens the data room by itself; lets updates and Install copy the lock |
 | /run/golem/rooms/ | Shortcuts to the rooms of the disk GOLEM2.0 started from (start, a, b, box, data); every tool uses these |
 | /run/golem/alert, alerts.log | The red alert showing now, and this start's alerts (gone at power-off) |
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |

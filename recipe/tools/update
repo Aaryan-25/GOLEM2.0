@@ -6,13 +6,15 @@
 #       doas update again     reinstall the newest version into the other room (repair)
 #       update check          only show what's new (the Control Panel uses this)
 #       doas update yes       install without asking (the Control Panel asks you itself)
+#       doas update from URL [yes|again]   the same, from another address (the tests use their own cook)
 bb=/usr/local/bin/busybox
 REPO=Aaryan-25/GOLEM2.0
 URL=https://github.com/$REPO/releases/latest/download
-KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf"
+KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf /etc/golem/rooms.key"
 WORK=/home/.update
 
-stop() { echo "Update stopped: $1"; exit 1; }
+stop() { echo "Update stopped: $1"; /usr/bin/cryptsetup close golem-new 2>/dev/null; exit 1; }
+[ "$1" = from ] && { URL=$2; shift 2; }
 
 # Which room am I running from, and which is the other one?
 case "$($bb cat /proc/cmdline)" in
@@ -52,12 +54,28 @@ if [ -n "$(/usr/local/bin/save line)" ]; then
     /usr/local/bin/save make auto-before-update >/dev/null || stop "the automatic save failed. Nothing was changed."
 fi
 
-# 4. Write it into the other room.
-target=/run/golem/rooms/$there
-[ -b "$target" ] || stop "room $there not found."
+# 4. Write it into the other room. Your rooms are locked with your password: the other room gets the
+#    same lock as this one (so the same password opens it), and is opened with the room key to write.
+room=/run/golem/rooms/$there
+[ -b "$room" ] || stop "room $there not found."
+target=$room
+if /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev/null; then
+    /usr/bin/cryptsetup luksHeaderBackup "/run/golem/rooms/$here" --header-backup-file /run/golem-lock.hdr \
+      && /usr/bin/cryptsetup luksHeaderRestore -q "$room" --header-backup-file /run/golem-lock.hdr \
+      && /usr/bin/cryptsetup open --key-file /etc/golem/rooms.key "$room" golem-new || { $bb rm -f /run/golem-lock.hdr; stop "can't lock room $there."; }
+    $bb rm -f /run/golem-lock.hdr; target=/dev/mapper/golem-new
+fi
+echo "Unpacking..."
+$bb unxz -c system.img.xz > system.img || stop "no space to unpack. Room $here is untouched."
+room_mb=$(( $($bb cat "/sys/class/block/$($bb basename "$($bb readlink -f "$target")")/size") / 2048 ))
+if [ $(( $(/usr/bin/stat -c %s system.img) / 1048576 )) -gt "$room_mb" ]; then      # (versions made before the lock: 1 GB)
+    /usr/bin/e2fsck -fp system.img >/dev/null 2>&1; /usr/bin/resize2fs system.img "${room_mb}M" >/dev/null 2>&1 \
+        || stop "this version doesn't fit the locked room."
+    $bb dd if=/dev/null of=system.img bs=1M seek="$room_mb" 2>/dev/null
+fi
 echo "Writing into room $there..."
-$bb unxz -c system.img.xz | $bb dd of="$target" bs=1M 2>/dev/null || stop "writing failed. Room $here is untouched."
-$bb sync
+$bb dd if=system.img of="$target" bs=1M 2>/dev/null || stop "writing failed. Room $here is untouched."
+$bb rm -f system.img; $bb sync
 
 # 5. Copy your keepers into the new room.
 $bb mkdir -p /run/newroom
@@ -65,7 +83,14 @@ $bb mount "$target" /run/newroom || stop "can't open room $there."
 for f in $KEEPERS; do
     [ -f "$f" ] && $bb cp -p "$f" "/run/newroom$f" && echo "Kept: $f"
 done
+# Its kernel and starter pack go into the start room (outside the lock), where the boot menu finds them.
+$bb mount /run/golem/rooms/start /mnt || stop "can't open the start room."
+$bb mkdir -p "/mnt/golem/$there"
+$bb cp "$($bb readlink -f /run/newroom/boot/vmlinuz)" "/mnt/golem/$there/vmlinuz" \
+  && $bb cp "$($bb readlink -f /run/newroom/boot/initramfs.img)" "/mnt/golem/$there/initramfs.img" || { $bb umount /mnt; stop "can't copy its starter pack."; }
+$bb umount /mnt
 $bb umount /run/newroom
+/usr/bin/cryptsetup close golem-new 2>/dev/null
 
 # 6. Tell the boot menu to start the new room next time.
 $bb mount /run/golem/rooms/start /mnt || stop "can't open the start room."

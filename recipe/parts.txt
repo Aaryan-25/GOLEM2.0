@@ -19,5 +19,6 @@ findutils             # find files (the starter-pack maker needs it)
 pam                   # the password checker doas uses (without it, doas refuses everyone)
 e2fsprogs             # makes your data room on the first start
 exfatprogs            # makes the 32 GB letterbox (exFAT, so Windows opens it) on the first start
+cryptsetup            # locks your rooms with your password (LUKS2), opened at every start
 libdrm                # lets the graphics (Mesa) talk to the screen
 expat                 # small helper Mesa needs

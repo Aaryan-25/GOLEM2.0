@@ -36,6 +36,7 @@ if [ "$page" = index ]; then cat <<'EOF'
 SPELL|Update|update|new version tested
 SPELL|Power|power|restart switch off shut down idle dim lock screen
 SPELL|Install onto this PC|install|disk
+SPELL|Password|password|lock change login encryption
 SPELL|Running|running|programs processes memory close kill
 SPELL|Startup|startup|starts boot services
 SPELL|Storage|storage|space disk clean free full
@@ -106,6 +107,22 @@ install.show)
     done
     [ -n "$(/usr/local/bin/golem-install disks)" ] || txt "No disk to use" "" "No disk of this PC can be used (the pendrive and USB drives never are; at least 8 GB)." ;;
 install.do) /usr/local/bin/golem-install to "${act#to }" "$in" 2>&1 | $bb tail -n 3 ;;
+
+password.show)
+    txt "Your password" "" "It opens your locked rooms at every start and is your login. If you forget it, nobody can open your files, you included."
+    if [ -s /run/golem/pw.panel ]; then
+        echo "secret|New password||new|Type the new password, then Enter."
+        echo "secret|New password again||again|Type it again to change it everywhere (login and lock)."
+    else echo "secret|Current password||current|Type your current password, then Enter."; fi ;;
+password.do)
+    umask 077; $bb mkdir -p /run/golem
+    case $act in
+        current) printf '%s' "$in" > /run/golem/pw.panel; echo "Now the new password." ;;
+        new)     printf '%s' "$in" > /run/golem/pw.panel.new; echo "Now type it again." ;;
+        again)   if [ "$in" != "$($bb cat /run/golem/pw.panel.new 2>/dev/null)" ]; then echo "They don't match. Try again."
+                 else PW_OLD=$($bb cat /run/golem/pw.panel) PW_NEW=$in /usr/local/bin/golem-passwd < /dev/null 2>&1 | $bb tail -n 2; fi
+                 $bb rm -f /run/golem/pw.panel /run/golem/pw.panel.new ;;
+    esac ;;
 
 running.show)
     txt "Running now" "memory" "Everything running, biggest first. Enter: close it (Enter twice)."

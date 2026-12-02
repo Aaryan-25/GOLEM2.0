@@ -54,8 +54,13 @@ def screen_text(name):
     return open(f"{name}.txt").read()
 
 def login(password):
-    if wait("login:", timeout=240, quiet=True) != "login:":     # (no login: show what the screen says)
-        print(screen_text("no-login")); fail("waited 240s for the login screen, never saw it (screen above)")
+    # Your rooms are locked: every start but the very first asks your password before anything else.
+    r = wait("login:", "your password:", timeout=400, quiet=True)
+    if r == "your password:":
+        send(password); r = wait("login:", "wrong password", timeout=240, quiet=True)
+        if r == "wrong password": fail("the start refused the password to unlock the rooms")
+    if r != "login:":     # (no login: show what the screen says)
+        print(screen_text("no-login")); fail("waited for the login screen, never saw it (screen above)")
     send("lilgolemwitch")
     wait("assword:"); send(password)
     if wait("$ ", "incorrect", timeout=30) != "$ ":
@@ -72,6 +77,11 @@ if wait("DATA-42", timeout=60, quiet=True) != "DATA-42":     # (show why, then s
     wait("END-42", timeout=30); fail("your data room isn't in use (see above)")
 wait("$ ")
 ok("your data room was made and is in use")
+send("doas sh -c 'for r in a data; do cryptsetup isLuks /run/golem/rooms/$r || echo NOT${x}LOCKED-$r; done; [ -e /dev/mapper/golem-root ] && echo LOCKED-$((40+2))'")
+if wait("LOCKED-42", "NOTLOCKED-", timeout=60, password="arise") != "LOCKED-42":
+    fail("a room isn't locked with the password")
+wait("$ ")
+ok("the system room and the data room are locked (encrypted); the system was opened with the password")
 
 send("cat /etc/golem/version"); wait("$ ")
 send("[ ! -e /usr/bin/dracut ] && [ ! -d /usr/lib/dracut ] && [ -e /boot/initramfs.img ] && echo NODRACUT-$((40+2))")
@@ -80,7 +90,7 @@ ok("the starter-pack maker (dracut) is off the system; the starter pack itself i
 
 # PLAN 1.2 step (a): the first start grew the letterbox and made it exFAT. The test's pretend
 # pendrive is 8 GB, so it gets half the free space (about 3 GB) instead of 32 GB; check it's over 2 GB.
-send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /run/golem/rooms/box))/size); [ $n -gt 4194304 ] && mount -t exfat /run/golem/rooms/box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1090*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
+send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /run/golem/rooms/box))/size); [ $n -gt 4194304 ] && mount -t exfat /run/golem/rooms/box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1282*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
 wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
 ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, kept its files and has the Golem Key app with its seed")
 send("laptop; laptop check")
@@ -177,9 +187,6 @@ send("pgrep -x panel || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ "
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
-if FIRST:
-    ok("no tested version on GitHub yet, so the update part is skipped this time")
-    sys.exit(0)
 
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
 # (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
@@ -194,16 +201,21 @@ if wait("Installed.", "failed", "Couldn't", "didn't", timeout=900, password="ari
 wait("$ ")
 ok("installed onto the PC's own disk (only after the word ERASE)")
 
-send("doas passwd lilgolemwitch")
-wait("ew password:", password="arise"); send("golemtest")
-wait("etype"); send("golemtest"); wait("$ ")
-ok("password changed to a test one (to check update keeps it)")
+send("doas golem-passwd")
+wait("Current password:", password="arise"); send("arise")
+wait("New password:"); send("golemtest")
+wait("again:"); send("golemtest")
+if wait("Password changed", "Nothing changed", "didn't", timeout=120) != "Password changed":
+    fail("changing the password (login and lock) failed")
+wait("$ ")
+ok("password changed to a test one, for the login and the lock on the rooms (to check update keeps it)")
 
-send("doas update again")
+# The update installs THIS cook (the test computer serves it at 10.0.2.2:8000), so it's tested before publishing.
+send("doas update from http://10.0.2.2:8000 again")
 wait("Type y", timeout=120, password="golemtest"); send("y")
 if wait("Done.", "Update stopped", timeout=900) != "Done.":
     fail("update stopped (see tests-typed.txt)")
-wait("$ "); ok("update wrote the newest tested version into room B")
+wait("$ "); ok("update wrote this version into room B, locked with the same password")
 
 send("doas reboot"); wait("ssword:", timeout=30); send("golemtest")
 login("golemtest"); ok("restarted and logged in with the KEPT password")

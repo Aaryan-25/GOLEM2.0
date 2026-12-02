@@ -151,3 +151,10 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: Install onto this PC (1.5): only a disk of this PC (never the pendrive or USB), only after typing ERASE; same rooms as the pendrive plus a copy of my files; GOLEMBOX stays on the pendrive.
 - 📝 decided by itself: the boot menu uses the disk it started from and each room's own ID; every tool uses only that disk's rooms (/run/golem/rooms), so a pendrive and an installed PC never mix up.
 - 📝 decided by itself: the Start panel (item 2): same template as the Control Panel; opens after login on the first text screen (`start` reopens it); FATE opens the Control Panel with the password; SLUMBER (sleep, restart, switch off) needs no password, like the power button. 📝 based on old Golem: realm/realm.py.
+
+## 2 Dec 2026, afternoon (Builder): 📝 decided by itself, encryption (proper build)
+- 📝 decided by itself: LUKS2 (argon2id) with the login password; the first start locks the system room with "arise" (the starting password) before anything reads it; room B gets the same lock (updates copy it); the data room is locked with a random room key kept inside the locked system room, so one password at start opens everything.
+- 📝 decided by itself: `doas golem-passwd` / SPELL > Password changes the password everywhere (login and lock).
+- 📝 decided by itself: each room's kernel and starter pack live in the start room (outside the lock), which grows from 64 to 256 MB; the system file is 992 MB so the lock fits in the 1 GB room.
+- 📝 decided by itself: `update from ADDRESS` (the virtual laptop test installs its own cook, so updates are tested before publishing; the published v32 can't open a locked room).
+- ❓ for the Council: should the login ask the password again right after the start unlocked the rooms?

@@ -46,8 +46,8 @@ jobs:
           truncate -s 8G pc.img             # the virtual laptop's own empty disk (to try "Install onto this PC")
           # Like you would in Windows: drop a (pretend) token file into the letterbox.
           printf 'test-token-for-the-virtual-laptop\r\n' > github-token.txt
-          mcopy -i out/golem2.img@@2113M github-token.txt ::/github-token.txt
-          echo "Letterbox before start:"; mdir -i out/golem2.img@@2113M ::/
+          mcopy -i out/golem2.img@@2305M github-token.txt ::/github-token.txt
+          echo "Letterbox before start:"; mdir -i out/golem2.img@@2305M ::/
 
       - name: Start GOLEM2.0 and use it like a person
         env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
@@ -63,6 +63,7 @@ jobs:
             -vga std -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &
           sleep 2
+          (cd out && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)   # this cook, for "update from" (10.0.2.2 inside)
           python3 tests/drive.py
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2
@@ -71,7 +72,7 @@ jobs:
         run: |
           # The first start made the letterbox exFAT (PLAN 1.2a), so it's opened like Windows would: mounted.
           sudo mkdir -p /mnt/box
-          sudo mount -o loop,ro,offset=$((2113*1048576)) -t exfat out/golem2.img /mnt/box
+          sudo mount -o loop,ro,offset=$((2305*1048576)) -t exfat out/golem2.img /mnt/box
           echo "Letterbox after start:"; ls -la /mnt/box
           if [ -e /mnt/box/github-token.txt ]; then
             echo "FAIL: the token file is still in the letterbox"; exit 1; fi

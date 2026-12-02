@@ -56,7 +56,8 @@ function Wait([string[]]$words, [int]$timeout = 120, [string]$password) {
 function Send($line) { Start-Sleep -Milliseconds 500; $b = [Text.Encoding]::UTF8.GetBytes("$line`r"); $s.Write($b, 0, $b.Length) }
 
 # No fast mode on GitHub's Windows computer, so the first start (making room B and the data room) is slow.
-Wait 'login:' 1800 | Out-Null; Send 'lilgolemwitch'
+if ((Wait 'your password:', 'login:' 1800) -eq 'your password:') { Send 'arise'; Wait 'login:' 600 | Out-Null }   # (the rooms are locked)
+Send 'lilgolemwitch'
 Wait 'assword:' | Out-Null; Send 'arise'
 if ((Wait '$ ', 'incorrect' 60) -ne '$ ') { Fail "login refused: the password isn't the pendrive's" }
 Ok "GOLEM2.0 started inside the app; logged in with the pendrive's password"
@@ -91,7 +92,8 @@ Send "doas save load s1"; Wait 'restarts into' 120 'arise' | Out-Null
 $c.Close(); Remove-Item "$dir\test-port.txt"
 for ($i = 0; $i -lt 300 -and -not (Test-Path "$dir\test-port.txt"); $i++) { if ($proc.HasExited) { Fail "the app ended instead of restarting into the save" }; Start-Sleep 1 }
 Plug
-Wait 'login:' 1800 | Out-Null; Send 'lilgolemwitch'; Wait 'assword:' | Out-Null; Send 'arise'; Wait '$ ' 60 | Out-Null
+if ((Wait 'your password:', 'login:' 1800) -eq 'your password:') { Send 'arise'; Wait 'login:' 600 | Out-Null }   # (the rooms are locked)
+Send 'lilgolemwitch'; Wait 'assword:' | Out-Null; Send 'arise'; Wait '$ ' 60 | Out-Null
 Send "cat ~/marker"; if ((Wait 'before', 'after' 60) -ne 'before') { Fail "loading the save didn't bring the file back as it was" }
 Wait '$ ' | Out-Null
 Ok "loading a save restarted GOLEM2.0 into it (a file changed after saving came back as it was)"

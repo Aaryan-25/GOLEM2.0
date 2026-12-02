@@ -24,8 +24,9 @@ $bb hostname golem
 # The rooms of THIS disk (the one GOLEM2.0 started from), as /run/golem/rooms/start, a, b, box, data.
 # A pendrive and a PC GOLEM2.0 was installed on use the same room names; these links never mix them up.
 rooms() {
-    me=$($bb readlink -f "/dev/disk/by-partuuid/$(sed -n 's/.*root=PARTUUID=\([^ ]*\).*/\1/p' /proc/cmdline 2>/dev/null)")
-    [ -b "$me" ] || me=$($bb readlink -f /dev/disk/by-partlabel/golem-start)      # (older boot menus)
+    spec=$(sed -n 's/.*golem\.root=\([^ ]*\).*/\1/p; t; s/.*root=\(PARTUUID=[^ ]*\).*/\1/p' /proc/cmdline 2>/dev/null)
+    case "$spec" in PARTUUID=*) me=$($bb readlink -f "/dev/disk/by-partuuid/${spec#PARTUUID=}") ;;
+                    *) me=$($bb readlink -f /dev/disk/by-partlabel/golem-start) ;; esac      # (older boot menus)
     disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${me##*/}/..")")
     $bb mkdir -p /run/golem/rooms; $bb rm -f /run/golem/rooms/*
     for p in /sys/class/block/${disk##*/}*; do
@@ -36,6 +37,21 @@ rooms() {
     done
 }
 rooms
+
+# The room key: a random key, made on the very first start and kept inside the locked system room
+# (so only your password reaches it). It opens the data room by itself, and lets updates and
+# Install copy the lock to new rooms. The system room also takes it on that first start.
+KEY=/etc/golem/rooms.key
+case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b ;; *) here=a ;; esac
+if [ ! -s "$KEY" ] && /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev/null; then
+    $bb dd if=/dev/urandom of="$KEY" bs=64 count=1 2>/dev/null; $bb chmod 400 "$KEY"
+    printf 'arise' | /usr/bin/cryptsetup luksAddKey --key-file=- --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
+        "/run/golem/rooms/$here" "$KEY" 2>/dev/null
+fi
+lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the room key
+    /usr/bin/cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
+        --key-file "$KEY" "$1" 2>/dev/null
+}
 
 # Your data room: your own files live here (at /home), and updates never touch it.
 # On the very first start it doesn't exist yet, so it's made from the pendrive's free space.
@@ -74,14 +90,16 @@ if [ ! -e /run/golem/rooms/data ]; then
                     seed=/run/box/golem-key/seed.img
                     $bb dd if=/run/golem/rooms/start of="$seed" bs=1M seek=1 2>/dev/null
                     $bb sync; $bb mount -o remount,ro / 2>/dev/null           # a still copy of the room
-                    $bb dd if="/run/golem/rooms/$here" of="$seed" bs=1M seek=65 2>/dev/null   # (written in order, so no conv= needed)
+                    $bb dd if="/run/golem/rooms/$here" of="$seed" bs=1M seek=257 2>/dev/null   # (written in order, so no conv= needed)
                     $bb mount -o remount,rw /
-                    $bb dd if=/dev/zero of="$seed" bs=1M seek=1089 count=1 2>/dev/null
-                    printf 'label: gpt\nstart=1MiB, size=64MiB, type=uefi, name=golem-start\nstart=65MiB, size=1024MiB, type=linux, name=golem-a\n' \
+                    $bb dd if=/dev/zero of="$seed" bs=1M seek=1281 count=1 2>/dev/null
+                    printf 'label: gpt\nstart=1MiB, size=256MiB, type=uefi, name=golem-start\nstart=257MiB, size=1024MiB, type=linux, name=golem-a\n' \
                         | /usr/bin/sfdisk -q "$seed"
                     lo=$(/usr/bin/losetup -f --show -o 1048576 "$seed") && $bb mkdir -p /run/seedstart && \
                         $bb mount -t vfat "$lo" /run/seedstart && { $bb mkdir -p /run/seedstart/golem
-                        echo "set default=0" > /run/seedstart/golem/room.cfg; $bb umount /run/seedstart; }
+                        echo "set default=0" > /run/seedstart/golem/room.cfg
+                        [ "$here" = a ] || $bb cp /run/seedstart/golem/b/* /run/seedstart/golem/a/   # (its room A = this room)
+                        $bb umount /run/seedstart; }
                     [ -n "$lo" ] && /usr/bin/losetup -d "$lo"
                 fi
                 $bb umount /run/box
@@ -90,10 +108,14 @@ if [ ! -e /run/golem/rooms/data ]; then
         fi
         newroom "" golem-data
         /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle; rooms
-        /usr/bin/mkfs.ext4 -q -L GOLEMDATA /run/golem/rooms/data
+        # Locked with the room key (below), so it opens by itself once your password opened the system.
+        lockroom /run/golem/rooms/data && /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data \
+            && /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/mapper/golem-data
     fi
 fi
-if $bb mount /run/golem/rooms/data /home 2>/dev/null; then
+[ -e /dev/mapper/golem-data ] || /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data 2>/dev/null
+data=/dev/mapper/golem-data; [ -e "$data" ] || data=/run/golem/rooms/data                  # (an older, unlocked data room)
+if $bb mount "$data" /home 2>/dev/null; then
     [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }
 else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
