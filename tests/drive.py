@@ -314,6 +314,24 @@ send("doas cage net test1 on; doas cage run test1 'ip addr show eth0 | grep -q \
 wait("CAGE-42-ONLINE", timeout=900, password="arise"); wait("$ ", timeout=120)
 ok("a cage's internet can be opened (the Lantern watches it like any program)")
 
+# Echo (item 5): the engine is a separate download (fingerprint-checked), brains too; an Echo is a card,
+# thinks in its own room (no internet, my files hidden), remembers in its diary; STOP stops them all.
+send("doas echoes install from http://10.0.2.2:8000")
+if wait("Echo's engine is installed", "Couldn't", "wrong", timeout=300, password="arise") != "Echo's engine is installed": fail("Echo's engine didn't install")
+wait("$ ")
+tiny = open("out/brains/tiny.sha256").read().strip()
+send(f"doas echoes brain add tiny http://10.0.2.2:8000/brains/tiny.gguf {tiny} text")
+wait('Brain "tiny" is on the shelf', timeout=120, password="arise"); wait("$ ")
+send("doas sh -c '/usr/local/bin/echoes new storyteller tiny; /usr/local/bin/echoes set storyteller who \"You tell short stories.\"; /usr/local/bin/echoes set storyteller length 40'")
+wait("Nothing is allowed until you say so", timeout=30, password="arise"); wait("$ ")
+send("doas echoes chat storyteller 'Once upon a time'; echo CHAT-$((40+2))")
+r = wait("CHAT-42", timeout=300, password="arise"); wait("$ ")
+send("doas sh -c 'grep -c . /home/.echo/echos/storyteller/diary.txt; /usr/local/bin/mask truth 10 | grep -q \"storyteller answered\" && echo ECHOLOG-$((40+2))'")
+wait("ECHOLOG-42", timeout=30, password="arise"); wait("$ ")
+send("doas sh -c '/usr/local/bin/echoes stop; /usr/local/bin/echoes chat storyteller hi; /usr/local/bin/echoes go'")
+wait("Echos are stopped", timeout=30, password="arise"); wait("$ ")
+ok("Echo: engine and brain downloaded and fingerprint-checked; an Echo answered and wrote its diary; STOP stops every Echo")
+
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 

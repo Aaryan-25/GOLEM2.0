@@ -223,6 +223,11 @@ cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
 sh cage/build-qemu.sh "$ROOT" > /tmp/qemu.txt || { cat /tmp/qemu.txt; echo "The cages' engine didn't build"; exit 1; }
 sh cage/build-cage.sh "$ROOT" /tmp/busybox > /tmp/cage.txt || { cat /tmp/cage.txt; echo "The cage's tiny Linux didn't build"; exit 1; }
 cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
+# Echo (item 5): its engine is a separate download (echo-pack.tar.xz next to the pendrive file); the
+# system only carries the command and the pack's fingerprint.
+cp tools/echoes "$ROOT/usr/local/bin/echoes"; chmod +x "$ROOT/usr/local/bin/echoes"
+sh echo/build-echo.sh "$OUT" > /tmp/echo.txt || { cat /tmp/echo.txt; echo "Echo's engine didn't build"; exit 1; }
+cat /tmp/echo.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/echo-pack.sha256" "$ROOT/usr/local/lib/golem/echo-pack.sha256"
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"

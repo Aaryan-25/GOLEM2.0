@@ -57,6 +57,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/cage | The Mask's cages (zones, part 2): whole pretend computers with a tiny Linux for dangerous software; files handed in, nothing comes out; internet off by default; reset to clean |
 | cage/build-qemu.sh | While cooking: the cages' engine, our own small QEMU (x86_64 only, no screens), from one pinned commit; kept between cooks |
 | cage/build-cage.sh, cage/cage-init | While cooking: the cage's tiny Linux (our kernel, the toolbox, a few drivers) and its first program |
+| tools/echoes | Echo (item 5): my own AIs, offline: the engine and brains as fingerprint-checked downloads, Echo cards, chat in its own room, diary memory, rules, notes, permissions, compare, describe, voice notes, extensions, saves and carry, STOP (Ctrl+Alt+End) |
+| echo/build-echo.sh | While cooking: Echo's engine (llama.cpp + whisper.cpp, pinned commits, every x86 processor), packed as the separate download echo-pack.tar.xz; its fingerprint goes into the system |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -83,7 +85,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -105,6 +107,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /home/.rooms/trusted, private, online | Each room's own folder (its home inside the room) |
 | /etc/golem/lantern/sites-online.txt | The Online room's site list |
 | /usr/local/lib/golem/cage-initramfs.img, /usr/local/share/qemu/ | The cage's tiny Linux; the cage engine's three firmware files |
+| /usr/local/lib/golem/echo-pack.sha256 | The fingerprint of Echo's engine download |
+| /home/.echo/ | Echo: engine/, brains/ (shelf.txt), echos/NAME/ (card, diary, notes), extensions/, saves/ |
 | /home/.cages/NAME/ | A cage: its disk, files handed in (inbox.tar), its internet switch |
 | /etc/golem/mask-allowed.txt | Programs outside the system files allowed to run (mask allow) |
 | /home/.mask/ | The Mask: truth.log (chained, kept forever), start-chain.a/b (the good start, as the security chip recorded it) |

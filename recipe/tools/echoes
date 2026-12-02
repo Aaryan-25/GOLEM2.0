@@ -1,0 +1,183 @@
+#!/usr/local/bin/sh
+# echoes: Echo, my own AIs, offline. Several Echos, each its own person (a card), on brains I download.
+# Nothing comes built in: Echo's engine and every brain are downloads, fingerprint-checked.
+# Use (as admin; the ECHO tab of the Start panel uses the same commands):
+#   echoes install [from ADDRESS]     Echo's engine (llama.cpp, whisper.cpp), a separate download
+#   echoes brains                     the shelf;  echoes brain add NAME ADDRESS FINGERPRINT [chat|text]
+#                                     echoes brain remove NAME
+#   echoes                            the Echos (cards)
+#   echoes new NAME BRAIN             a new Echo (its memory starts as its own empty diary)
+#   echoes card NAME                  its card;   echoes set NAME KEY VALUE   (who, language, rules,
+#                                     creativity, remember, brain, avatar...)
+#   echoes chat NAME 'MESSAGE'        talk; the answer goes into its diary (its memory)
+#   echoes compare A B 'MESSAGE'      two Echos (or two brains) answer the same thing
+#   echoes describe NAME              it writes how it sees its own personality, from its diary (you edit)
+#   echoes notes NAME                 its notes folder (it reads them before answering)
+#   echoes allow NAME folder DIR | internet SITE | commands none|suggest   (nothing is allowed at first)
+#   echoes diary NAME [wipe]          its memory, or wipe it
+#   echoes listen FILE.wav [MODEL]    a voice note to text, offline (Hinglish, Hindi, English)
+#   echoes ext                        extensions;  echoes ext on|off NAME ECHO;  echoes ext run ECHO NAME ARGS
+#   echoes save NAME | load SAVE | carry NAME box|asus      snapshots, and taking an Echo elsewhere
+#   echoes stop                       stop every Echo at once (also the STOP key: Ctrl+Alt+End)
+# Everything lives in /home/.echo (the data room, locked). Feeds never leave my devices.
+# 📝 based on old Golem: echo/echo.py (cards, diaries, rules, compare, describe, STOP).
+bb=/usr/local/bin/busybox
+E=/home/.echo
+ENG=$E/engine
+$bb mkdir -p "$E/brains" "$E/echos" "$E/extensions" "$E/saves"; $bb chmod 700 "$E"
+umask 077
+truth() { /usr/local/bin/mask log echo "$1" >/dev/null 2>&1; }
+name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac; }
+card() { $bb grep "^$2=" "$E/echos/$1/card.txt" 2>/dev/null | $bb tail -n 1 | $bb cut -d= -f2-; }
+setcard() { f=$E/echos/$1/card.txt; { $bb grep -v "^$2=" "$f"; echo "$2=$3"; } > "$f.new"; /usr/bin/mv "$f.new" "$f"; }
+need_echo() { name_ok "$1"; [ -f "$E/echos/$1/card.txt" ] || { echo "No Echo called \"$1\"."; exit 1; }; }
+need_engine() { [ -x "$ENG/bin/llama-completion" ] || { echo "Echo's engine isn't installed yet: echoes install"; exit 1; }; }
+lit() { [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "The Lantern is dark. Light it first."; exit 1; }; }
+
+# An Echo thinks in its own room: no internet, my files hidden, only its own folder, the brain, the
+# engine and the folders I allowed it (read-only); no special powers.
+think() {   # think ECHO BRAIN-FILE MODE PROMPT-FILE -> its answer on stdout
+    me=lilgolemwitch; uid=$(/usr/bin/id -u $me); gid=$(/usr/bin/id -g $me)
+    cre=$(card "$1" creativity); cre=${cre:-0.7}; n=$(card "$1" length); n=${n:-200}
+    ctx=$(card "$1" remember); ctx=${ctx:-2048}
+    folders=$($bb grep '^folder=' "$E/echos/$1/card.txt" 2>/dev/null | $bb cut -d= -f2- | $bb tr '\n' ' ')
+    $bb mkdir -p /sys/fs/cgroup/golem/echo 2>/dev/null; echo $$ > /sys/fs/cgroup/golem/echo/cgroup.procs 2>/dev/null
+    if [ "$3" = chat ]; then how="-cnv -st --system-prompt-file /echo/system.txt"; else how="-no-cnv"; fi
+    $bb cp "$4" "$E/echos/$1/.prompt"; $bb chmod 644 "$E/echos/$1/.prompt" "$E/echos/$1/system.txt" 2>/dev/null
+    /usr/bin/unshare --mount --net --propagation private /usr/local/bin/busybox sh -c '
+        e=$1 brain=$2 eng=$3 echo_dir=$4; shift 4; folders=$1; shift
+        for d in /run/golem/echo-b /run/golem/echo-e /run/golem/echo-d; do /usr/bin/mkdir -p $d; done
+        /usr/bin/mount --bind -o ro "$brain" /run/golem/echo-b 2>/dev/null || /usr/bin/mount --bind "$brain" /run/golem/echo-b
+        /usr/bin/mount --bind "$eng" /run/golem/echo-e; /usr/bin/mount --bind "$echo_dir" /run/golem/echo-d
+        /usr/bin/mount -t tmpfs -o mode=755 none /home
+        /usr/bin/mkdir -p /home/brain /home/engine /echo; /usr/bin/mount -t tmpfs -o mode=755 none /echo 2>/dev/null
+        /usr/bin/touch /home/brain/brain.gguf; /usr/bin/mount --bind /run/golem/echo-b /home/brain/brain.gguf
+        /usr/bin/mount --bind /run/golem/echo-e /home/engine; /usr/bin/mkdir -p /echo; /usr/bin/mount --bind /run/golem/echo-d /echo
+        i=0; for f in $folders; do i=$((i+1)); /usr/bin/mkdir -p /home/allowed$i; /usr/bin/mount --bind -o ro "$f" /home/allowed$i 2>/dev/null; done
+        exec "$@"' x "$1" "$2" "$ENG" "$E/echos/$1" "$folders" \
+        /usr/bin/setpriv --reuid=$uid --regid=$gid --clear-groups --no-new-privs --inh-caps=-all --bounding-set=-all \
+        /home/engine/bin/llama-completion -m /home/brain/brain.gguf $how -f /echo/.prompt -n "$n" -c "$ctx" \
+            --temp "$cre" --no-display-prompt --simple-io -t "$($bb grep -c ^processor /proc/cpuinfo)" 2>/dev/null \
+        | /usr/bin/sed 's/^> *//' | /usr/bin/sed '/^\[end of text\]$/d'
+    $bb rm -f "$E/echos/$1/.prompt"
+}
+prompt_for() {   # prompt_for ECHO MESSAGE -> writes system.txt and the prompt file; prints its path
+    d=$E/echos/$1
+    { echo "You are $1. $(card "$1" who)"
+      l=$(card "$1" language); [ -n "$l" ] && [ "$l" != auto ] && echo "Always answer in $l."
+      $bb grep '^rule=' "$d/card.txt" | $bb cut -d= -f2- | while read -r r; do echo "Rule: $r"; done
+      if [ -d "$d/notes" ] && [ -n "$($bb ls "$d/notes" 2>/dev/null)" ]; then echo "Your notes:"; $bb cat "$d/notes"/* 2>/dev/null | /usr/bin/head -c 6000; fi
+      if [ -s "$d/diary.txt" ]; then echo "What was said before (your diary):"; $bb tail -n 30 "$d/diary.txt"; fi
+    } > "$d/system.txt"
+    if [ "$(card "$1" mode)" = text ]; then { $bb cat "$d/system.txt"; echo "Me: $2"; echo "$1:"; } > "$d/msg.txt"
+    else printf '%s\n' "$2" > "$d/msg.txt"; fi
+    echo "$d/msg.txt"
+}
+answer() {   # answer ECHO MESSAGE
+    b=$(card "$1" brain); bf=$E/brains/$b.gguf
+    [ -s "$bf" ] || { echo "$1's brain ($b) isn't on the shelf."; return 1; }
+    $bb grep -q "^$b chat" "$E/brains/shelf.txt" 2>/dev/null && mode=chat || mode=text
+    setcard "$1" mode "$mode"
+    p=$(prompt_for "$1" "$2"); out=$(think "$1" "$bf" "$mode" "$p")
+    echo "$(date '+%F %T') Me: $2" >> "$E/echos/$1/diary.txt"
+    echo "$(date '+%F %T') $1: $(echo "$out" | $bb tr '\n' ' ')" >> "$E/echos/$1/diary.txt"
+    truth "$1 answered (brain $b, ${#2} letters asked)"
+    echo "$out"
+}
+
+case "$1" in
+install)
+    url=${3:-https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download}
+    [ "$2" = from ] || url=https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download
+    lit; want=$($bb cut -d' ' -f1 /usr/local/lib/golem/echo-pack.sha256)
+    echo "Getting Echo's engine (its fingerprint is checked)..."
+    curl -sSfL -o "$E/echo-pack.tar.xz" "$url/echo-pack.tar.xz" || { echo "Couldn't download it."; exit 1; }
+    [ "$($bb sha256sum "$E/echo-pack.tar.xz" | $bb cut -d' ' -f1)" = "$want" ] || { $bb rm -f "$E/echo-pack.tar.xz"; echo "Its fingerprint is wrong: not used."; exit 1; }
+    $bb rm -rf "$ENG"; $bb mkdir -p "$ENG"; $bb unxz -c "$E/echo-pack.tar.xz" | $bb tar -x -C "$ENG"; $bb rm -f "$E/echo-pack.tar.xz"
+    $bb chmod -R go+rX "$ENG"; truth "engine installed ($(/usr/bin/head -n 1 "$ENG/VERSION"))"
+    echo "Echo's engine is installed: $($bb tr '\n' ' ' < "$ENG/VERSION")" ;;
+brains) [ -s "$E/brains/shelf.txt" ] && $bb cat "$E/brains/shelf.txt" || echo "No brains yet. Add one: echoes brain add NAME ADDRESS FINGERPRINT" ;;
+brain)
+    case "$2" in
+    add) name_ok "$3"; [ -n "$5" ] || { echo "Use: echoes brain add NAME ADDRESS FINGERPRINT [chat|text]"; exit 1; }
+         lit; echo "Getting brain \"$3\" (its fingerprint is checked)..."
+         curl -sSfL -o "$E/brains/$3.part" "$4" || { $bb rm -f "$E/brains/$3.part"; echo "Couldn't download it."; exit 1; }
+         [ "$($bb sha256sum "$E/brains/$3.part" | $bb cut -d' ' -f1)" = "$5" ] || { $bb rm -f "$E/brains/$3.part"; echo "Its fingerprint is wrong: not used."; exit 1; }
+         /usr/bin/mv "$E/brains/$3.part" "$E/brains/$3.gguf"; $bb chmod 644 "$E/brains/$3.gguf"
+         $bb grep -v "^$3 " "$E/brains/shelf.txt" 2>/dev/null > "$E/brains/shelf.new"; echo "$3 ${6:-chat} $5 $4" >> "$E/brains/shelf.new"
+         /usr/bin/mv "$E/brains/shelf.new" "$E/brains/shelf.txt"; truth "brain $3 added"; echo "Brain \"$3\" is on the shelf." ;;
+    remove) name_ok "$3"; $bb rm -f "$E/brains/$3.gguf"; $bb grep -v "^$3 " "$E/brains/shelf.txt" > "$E/brains/shelf.new"
+         /usr/bin/mv "$E/brains/shelf.new" "$E/brains/shelf.txt"; echo "Removed." ;;
+    *) echo "Use: echoes brain add|remove ..." ;;
+    esac ;;
+new)
+    name_ok "$2"; [ -d "$E/echos/$2" ] && { echo "There's already an Echo called \"$2\"."; exit 1; }
+    [ -n "$3" ] || { echo "Which brain? (echoes brains)"; exit 1; }
+    $bb mkdir -p "$E/echos/$2/notes"; $bb chown -R lilgolemwitch "$E/echos/$2"
+    printf 'name=%s\nbrain=%s\nkind=designed\nlanguage=auto\ncreativity=0.7\nremember=2048\nlength=200\ncommands=none\ninternet=none\n' "$2" "$3" > "$E/echos/$2/card.txt"
+    : > "$E/echos/$2/diary.txt"; $bb chown -R lilgolemwitch "$E/echos/$2"
+    truth "$2 made (brain $3)"; echo "Echo \"$2\" made. Nothing is allowed until you say so (echoes allow)." ;;
+card) need_echo "$2"; $bb cat "$E/echos/$2/card.txt" ;;
+set)  need_echo "$2"; [ -n "$3" ] || exit 1
+      if [ "$3" = rule ]; then echo "rule=$4" >> "$E/echos/$2/card.txt"; else setcard "$2" "$3" "$4"; fi
+      truth "$2: $3 set"; echo "$2: $3 = $4" ;;
+chat) need_echo "$2"; need_engine; [ -n "$3" ] || { echo "What do you want to say?"; exit 1; }
+      [ -e /run/golem/echo-stop ] && { echo "Echos are stopped (STOP). Start them again: echoes go"; exit 1; }
+      answer "$2" "$3" ;;
+compare) need_echo "$2"; need_echo "$3"; need_engine
+      echo "== $2"; answer "$2" "$4"; echo "== $3"; answer "$3" "$4" ;;
+describe) need_echo "$2"; need_engine
+      d=$(answer "$2" "Describe your own personality and quirks in three short sentences, from what we said so far.")
+      echo "$d"; echo "(To keep it: echoes set $2 who '...')" ;;
+notes) need_echo "$2"; echo "$E/echos/$2/notes  (put text files here; $2 reads them before answering)" ;;
+allow)
+    need_echo "$2"
+    case "$3" in
+    folder)   [ -d "$4" ] || { echo "No folder $4."; exit 1; }; echo "folder=$4" >> "$E/echos/$2/card.txt"; w="may read $4" ;;
+    internet) echo "site=$4" >> "$E/echos/$2/card.txt"; setcard "$2" internet listed; w="may reach $4 (through the Lantern)" ;;
+    commands) case "$4" in none|suggest) setcard "$2" commands "$4"; w="commands: $4" ;; *) echo "none or suggest"; exit 1 ;; esac ;;
+    *) echo "Use: echoes allow NAME folder DIR | internet SITE | commands none|suggest"; exit 1 ;;
+    esac
+    truth "$2: $w"; echo "$2 $w." ;;
+diary) need_echo "$2"
+       if [ "$3" = wipe ]; then : > "$E/echos/$2/diary.txt"; truth "$2: diary wiped"; echo "$2's diary is empty again."
+       else $bb tail -n "${3:-20}" "$E/echos/$2/diary.txt"; fi ;;
+listen)
+    need_engine; [ -f "$2" ] || { echo "No file $2."; exit 1; }
+    m=${3:-$($bb ls "$E/brains"/whisper-*.bin 2>/dev/null | /usr/bin/head -n 1)}
+    [ -s "$m" ] || { echo "No voice model yet: echoes brain add whisper-small ADDRESS FINGERPRINT (a whisper.cpp .bin)"; exit 1; }
+    "$ENG/bin/whisper-cli" -m "$m" -f "$2" -l auto -nt 2>/dev/null ;;
+ext)
+    case "$2" in
+    on|off) [ -f "$E/extensions/$3/card.txt" ] || { echo "No extension $3."; exit 1; }; need_echo "$4"
+            $bb grep -v "^ext=$3$" "$E/echos/$4/card.txt" > "$E/echos/$4/card.new"; /usr/bin/mv "$E/echos/$4/card.new" "$E/echos/$4/card.txt"
+            [ "$2" = on ] && echo "ext=$3" >> "$E/echos/$4/card.txt"; truth "$4: extension $3 $2"; echo "$4: extension $3 $2." ;;
+    run)    need_echo "$3"; $bb grep -qx "ext=$4" "$E/echos/$3/card.txt" || { echo "Extension $4 is off for $3."; exit 1; }
+            x=$E/extensions/$4; shift 4; truth "extension $(basename "$x") run"
+            /usr/local/bin/room private "$x/run" "$@" ;;
+    *)      n=0; for x in "$E/extensions"/*/; do [ -f "$x/card.txt" ] || continue; n=$((n+1))
+                echo "$($bb basename "$x"): $($bb grep '^does=' "$x/card.txt" | $bb cut -d= -f2-)  (touches: $($bb grep '^touches=' "$x/card.txt" | $bb cut -d= -f2-))"; done
+            [ $n = 0 ] && echo "No extensions yet. An extension is a folder in $E/extensions: card.txt (name=, does=, touches=) and run." ;;
+    esac ;;
+save)  need_echo "$2"; s=$2-$(date +%Y%m%d-%H%M%S); $bb tar -cf "$E/saves/$s.tar" -C "$E/echos" "$2" && truth "$2 saved ($s)" && echo "Saved: $s" ;;
+load)  [ -f "$E/saves/$2.tar" ] || { echo "No save $2."; exit 1; }; n=${2%-*-*}; $bb rm -rf "$E/echos/$n"
+       $bb tar -xf "$E/saves/$2.tar" -C "$E/echos" && truth "$n loaded from $2" && echo "Back to $2." ;;
+carry) need_echo "$2"
+       case "$3" in
+       asus) $bb mkdir -p /home/lilgolemwitch/Echos; $bb tar -cf "/home/lilgolemwitch/Echos/$2.tar" -C "$E/echos" "$2"
+             $bb chown lilgolemwitch "/home/lilgolemwitch/Echos/$2.tar"; /usr/local/bin/asus folder add Echos >/dev/null 2>&1
+             echo "$2 goes to the Asus with the next sync (folder Echos)." ;;
+       box)  $bb mkdir -p /run/golem/echo-box; $bb mount /run/golem/rooms/box /run/golem/echo-box || exit 1
+             $bb tar -cf "/run/golem/echo-box/$2.echo" -C "$E/echos" "$2"; $bb umount /run/golem/echo-box
+             echo "$2 is in the letterbox ($2.echo): the Golem Key app or another pendrive can take it in." ;;
+       *) echo "box or asus?"; exit 1 ;;
+       esac; truth "$2 carried to $3" ;;
+stop)  : > /run/golem/echo-stop; $bb killall llama-completion whisper-cli 2>/dev/null; truth "STOP: every Echo stopped"
+       echo "Every Echo is stopped. (echoes go to start them again)" ;;
+go)    $bb rm -f /run/golem/echo-stop; echo "Echos may answer again." ;;
+""|list)
+    n=0; for d in "$E/echos"/*/; do [ -f "$d/card.txt" ] || continue; n=$((n+1))
+        nm=$($bb basename "$d"); echo "$nm  brain $(card "$nm" brain)  $(card "$nm" language)  $($bb grep -c . "$d/diary.txt") diary lines"; done
+    [ $n = 0 ] && echo "No Echos yet: echoes new NAME BRAIN" ;;
+*) /usr/bin/sed -n '2,26p' "$0"; exit 1 ;;
+esac

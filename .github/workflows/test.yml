@@ -90,6 +90,12 @@ jobs:
           sudo iptables -P FORWARD ACCEPT
           rm -f h.key g.key ca.key server.key
 
+      - name: A tiny brain for Echo's test (stories260K, about 1 MB), served to the virtual laptop
+        run: |
+          mkdir -p out/brains
+          curl -sSfL --retry 3 -o out/brains/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+          sha256sum out/brains/tiny.gguf | cut -d' ' -f1 > out/brains/tiny.sha256; cat out/brains/tiny.sha256
+
       - name: Start GOLEM2.0 and use it like a person
         env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
         run: |
