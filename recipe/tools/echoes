@@ -24,7 +24,7 @@
 bb=/usr/local/bin/busybox
 E=/home/.echo
 ENG=$E/engine
-$bb mkdir -p "$E/brains" "$E/echos" "$E/extensions" "$E/saves"; $bb chmod 700 "$E"
+$bb mkdir -p "$E/brains" "$E/echos" "$E/extensions" "$E/saves"; $bb chmod 700 "$E"; $bb chmod 755 "$E/brains"   # (the brains are read by an Echo thinking as you)
 umask 077
 truth() { /usr/local/bin/mask log echo "$1" >/dev/null 2>&1; }
 name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac; }
@@ -42,21 +42,21 @@ think() {   # think ECHO BRAIN-FILE MODE PROMPT-FILE -> its answer on stdout
     ctx=$(card "$1" remember); ctx=${ctx:-2048}
     folders=$($bb grep '^folder=' "$E/echos/$1/card.txt" 2>/dev/null | $bb cut -d= -f2- | $bb tr '\n' ' ')
     $bb mkdir -p /sys/fs/cgroup/golem/echo 2>/dev/null; echo $$ > /sys/fs/cgroup/golem/echo/cgroup.procs 2>/dev/null
-    if [ "$3" = chat ]; then how="-cnv -st --system-prompt-file /echo/system.txt"; else how="-no-cnv"; fi
-    $bb cp "$4" "$E/echos/$1/.prompt"; $bb chmod 644 "$E/echos/$1/.prompt" "$E/echos/$1/system.txt" 2>/dev/null
+    if [ "$3" = chat ]; then how="-cnv -st --system-prompt-file /home/echo/system.txt"; else how="-no-cnv"; fi
+    $bb cp "$4" "$E/echos/$1/.prompt"; $bb chown "$me" "$E/echos/$1/.prompt" "$E/echos/$1/system.txt" 2>/dev/null
+    # Its own world: an empty /home holding only its folder, the brain, the engine, and allowed folders.
     /usr/bin/unshare --mount --net --propagation private /usr/local/bin/busybox sh -c '
-        e=$1 brain=$2 eng=$3 echo_dir=$4; shift 4; folders=$1; shift
-        for d in /run/golem/echo-b /run/golem/echo-e /run/golem/echo-d; do /usr/bin/mkdir -p $d; done
-        /usr/bin/mount --bind -o ro "$brain" /run/golem/echo-b 2>/dev/null || /usr/bin/mount --bind "$brain" /run/golem/echo-b
-        /usr/bin/mount --bind "$eng" /run/golem/echo-e; /usr/bin/mount --bind "$echo_dir" /run/golem/echo-d
-        /usr/bin/mount -t tmpfs -o mode=755 none /home
-        /usr/bin/mkdir -p /home/brain /home/engine /echo; /usr/bin/mount -t tmpfs -o mode=755 none /echo 2>/dev/null
-        /usr/bin/touch /home/brain/brain.gguf; /usr/bin/mount --bind /run/golem/echo-b /home/brain/brain.gguf
-        /usr/bin/mount --bind /run/golem/echo-e /home/engine; /usr/bin/mkdir -p /echo; /usr/bin/mount --bind /run/golem/echo-d /echo
-        i=0; for f in $folders; do i=$((i+1)); /usr/bin/mkdir -p /home/allowed$i; /usr/bin/mount --bind -o ro "$f" /home/allowed$i 2>/dev/null; done
-        exec "$@"' x "$1" "$2" "$ENG" "$E/echos/$1" "$folders" \
+        brain=$1 eng=$2 dir=$3 folders=$4; shift 4
+        t=/run/golem/echo-$$; /usr/bin/mkdir -p $t/b $t/e $t/d
+        /usr/bin/mount --bind "$eng" $t/e && /usr/bin/mount --bind "$dir" $t/d && /usr/bin/mount --bind "${brain%/*}" $t/b || exit 1
+        i=0; for f in $folders; do i=$((i+1)); /usr/bin/mkdir -p $t/f$i; /usr/bin/mount --bind -o ro "$f" $t/f$i 2>/dev/null; done
+        /usr/bin/mount -t tmpfs -o mode=755 none /home || exit 1
+        /usr/bin/mkdir -p /home/brain /home/engine /home/echo
+        /usr/bin/mount --bind $t/b /home/brain && /usr/bin/mount --bind $t/e /home/engine && /usr/bin/mount --bind $t/d /home/echo
+        j=0; while [ $j -lt $i ]; do j=$((j+1)); /usr/bin/mkdir -p /home/allowed$j; /usr/bin/mount --bind $t/f$j /home/allowed$j; done
+        exec "$@"' x "$2" "$ENG" "$E/echos/$1" "$folders" \
         /usr/bin/setpriv --reuid=$uid --regid=$gid --clear-groups --no-new-privs --inh-caps=-all --bounding-set=-all \
-        /home/engine/bin/llama-completion -m /home/brain/brain.gguf $how -f /echo/.prompt -n "$n" -c "$ctx" \
+        /home/engine/bin/llama-completion -m "/home/brain/${2##*/}" $how -f /home/echo/.prompt -n "$n" -c "$ctx" \
             --temp "$cre" --no-display-prompt --simple-io -t "$($bb grep -c ^processor /proc/cpuinfo)" 2>/dev/null \
         | /usr/bin/sed 's/^> *//' | /usr/bin/sed '/^\[end of text\]$/d'
     $bb rm -f "$E/echos/$1/.prompt"
