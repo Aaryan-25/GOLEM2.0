@@ -12,6 +12,8 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 - ✅ Control Panel: tabs, first pages, sand page changes, drift, the light, 5 animation levels
 
 ## The proper build (what must be done before I flash, settled 2 Dec)
+- **Also in the proper build** (settled 2 Dec, late morning): **everything encrypted** with my password at every start (the system, the data room, the app's own disk and saves), except what Windows must open in GOLEMBOX (its README, the token drop, SWAP, the app's engine) and the boot menu; if I forget the password the files are gone for good. **Sound** (speakers, headphones, volume, a mic switch). **Game-like saves on the pendrive system too** (rooms A/B stay for updates). FATE's small bits: the keyboard light's red-alert pulse, printing, the touchpad page.
+- **Later**: Bluetooth (after the proper build, through the Lantern like USB: every new device waits for my yes).
 - **Everything in the Builder's list below**: item 1 (Golem Key app, one pendrive for every laptop, Install tried on the virtual laptop), the whole Control Panel, the Lantern with rooms, cages, the Mask, Echo, and the terminal and editor.
 - **Near-perfect on the first flash**: since my laptops are never touched before it, the Builder and Keeper check every driver and setting against both models (Dell Latitude 3180, Asus TUF F15 FX506LH) as carefully as they can.
 - **Size target (about 200 MB) is nice to have**, not a must.
