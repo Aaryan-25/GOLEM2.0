@@ -6,6 +6,10 @@ name: Test GOLEM2.0 on a virtual laptop
 
 on:
   workflow_dispatch:
+    inputs:
+      cook_run:
+        description: "Which cook to test (its run number in the address); empty = the newest successful one"
+        required: false
 
 permissions:
   actions: read      # to fetch the newest pendrive file from "Cook GOLEM2.0"
@@ -24,7 +28,13 @@ jobs:
         id: cook
         run: |
           # (the newest cook from the SAME branch this test runs on, so testing "keeper" never picks up "main")
-          run=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1&branch=${{ github.ref_name }}" --jq '.workflow_runs[0]')
+          # (GitHub's list of runs can lag behind by hours; a cook can be named directly instead)
+          if [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
+            [ "$(echo "$run" | jq -r .conclusion)" = success ] || { echo "FAIL: that cook didn't succeed"; exit 1; }
+          else
+            run=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1&branch=${{ github.ref_name }}" --jq '.workflow_runs[0]')
+          fi
+          echo "Testing cook $(echo "$run" | jq -r .id) ($(echo "$run" | jq -r .head_sha))"
           echo "id=$(echo "$run" | jq -r .id)" >> "$GITHUB_OUTPUT"
           echo "sha=$(echo "$run" | jq -r .head_sha)" >> "$GITHUB_OUTPUT"
           if gh release view --json tagName >/dev/null 2>&1; then echo "first=0"; else echo "first=1"; fi >> "$GITHUB_OUTPUT"
