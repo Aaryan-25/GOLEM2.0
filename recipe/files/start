@@ -30,7 +30,7 @@ rooms() {
     $bb mkdir -p /run/golem/rooms; $bb rm -f /run/golem/rooms/*
     for p in /sys/class/block/${disk##*/}*; do
         n=$($bb grep '^PARTNAME=' "$p/uevent" 2>/dev/null | $bb cut -d= -f2)
-        case "$n" in golem-*) $bb ln -sf "/dev/${p##*/}" "/run/golem/rooms/${n#golem-}" ;; esac
+        case "$n" in golem-*) /usr/bin/ln -sf "/dev/${p##*/}" "/run/golem/rooms/${n#golem-}" ;; esac
     done
 }
 rooms
