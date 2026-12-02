@@ -9,7 +9,7 @@
 bb=/usr/local/bin/busybox
 REPO=Aaryan-25/GOLEM2.0
 URL=https://github.com/$REPO/releases/latest/download
-KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token"
+KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf"
 WORK=/home/.update
 
 stop() { echo "Update stopped: $1"; exit 1; }
@@ -45,6 +45,12 @@ echo "Downloading (about 150 MB)..."
 curl -fL --progress-bar -o system.img.xz "$URL/system.img.xz" || stop "download failed."
 curl -sfL -o system.img.sha256 "$URL/system.img.sha256" || stop "download failed."
 $bb sha256sum -c system.img.sha256 >/dev/null || stop "the download is damaged. Nothing was changed."
+
+# 3b. Inside the Golem Key app: one automatic save first (it replaces the last one).
+if [ -n "$(/usr/local/bin/save line)" ]; then
+    echo "Making the automatic save before updating..."
+    /usr/local/bin/save make auto-before-update >/dev/null || stop "the automatic save failed. Nothing was changed."
+fi
 
 # 4. Write it into the other room.
 target=/dev/disk/by-partlabel/golem-$there

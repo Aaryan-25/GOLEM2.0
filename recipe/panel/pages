@@ -1,0 +1,304 @@
+#!/usr/local/bin/sh
+# The Control Panel's pages. Every page uses the same template: a list of rows plus choices.
+# 📝 based on old Golem: panel/panel.py (rows of label, value, action, help).
+#
+#   pages index                 every page: TAB|Name|id|words to find it with
+#   pages ID show               the page's rows, one per line, fields split by "|":
+#                                 KIND|label|value|action|help
+#                               KIND: row (Enter runs the action), ask (type text first), secret
+#                               (type hidden text), sure (Enter twice), text (just shown)
+#   pages check                 run every page's show; BAD PAGE: id for any that prints a non-row
+#   pages ID do ACTION          run a choice. Typed text comes in $PANEL_INPUT.
+#                               It prints what happened. "LOOK" = the panel reloads its look at once.
+# The panel runs as admin (opened with "doas panel"), so changes apply at once.
+bb=/usr/local/bin/busybox
+SET=/etc/golem/settings.conf
+get() { v=$($bb grep "^$1=" "$SET" 2>/dev/null | $bb tail -n1 | $bb cut -d= -f2-); echo "${v:-$2}"; }
+set_() { { $bb grep -v "^$1=" "$SET" 2>/dev/null; echo "$1=$2"; } > "$SET.new"; mv "$SET.new" "$SET"; }
+row()  { echo "row|$1|$2|$3|$4"; }
+ask()  { echo "ask|$1|$2|$3|$4"; }
+sure() { echo "sure|$1|$2|$3|$4"; }
+txt()  { echo "text|$1|$2||$3"; }
+later(){ txt "Later" "" "$1"; }
+cycle() {   # cycle KEY "a b c": the next choice after the current one (the first is the default)
+    cur=$(get "$1" "${2%% *}"); first=""; next=""; hit=0
+    for c in $2; do [ -z "$first" ] && first=$c; [ $hit = 1 ] && { next=$c; break; }; [ "$c" = "$cur" ] && hit=1; done
+    echo "${next:-$first}"
+}
+mb() { echo "$(( $1 / 1024 )) MB"; }
+inapp() { [ -n "$(/usr/local/bin/save line)" ]; }
+bat() { for b in /sys/class/power_supply/BAT*; do [ -d "$b" ] && echo "$b" && return; done; }
+light() { for b in /sys/class/backlight/*; do [ -d "$b" ] && echo "$b" && return; done; }
+
+page=$1; verb=$2; act=$3; in=$PANEL_INPUT
+
+if [ "$page" = index ]; then cat <<'EOF'
+SPELL|Update|update|new version tested
+SPELL|Power|power|restart switch off shut down idle dim lock screen
+SPELL|Install onto this PC|install|disk
+SPELL|Running|running|programs processes memory close kill
+SPELL|Startup|startup|starts boot services
+SPELL|Storage|storage|space disk clean free full
+SPELL|Saves|saves|game load save golem key app
+SPELL|Send to Claude|claude|report task
+SPELL|Truth log|truth|log mask
+WEAVE|Wi-Fi|wifi|internet network online
+WEAVE|Phone key|phone|tethering usb internet
+WEAVE|Keys|keys|shortcuts
+WEAVE|Drivers|drivers|missing parts hardware
+WEAVE|Devices|devices|projector webcam camera printer screen usb
+WEAVE|Clock|clock|time date
+WEAVE|Brightness|brightness|screen light dim
+WEAVE|Battery|battery|charge limit 80 health
+WEAVE|Keyboard and touchpad|keyboard|repeat touchpad mouse
+MIMIC|Face|face|white black colours invert
+MIMIC|Black-and-white filter|bw|grey gray colour filter
+MIMIC|Animations|animations|sand movement speed
+MIMIC|Text size|textsize|font letters bigger smaller
+MIMIC|Night light|nightlight|warm evening eyes
+MIMIC|Red alert|alert|warning battery full
+MIMIC|Keyboard light|keylight|asus backlight
+TRUE NAME|About|about|version room memory laptop
+TRUE NAME|All keys|allkeys|keyboard shortcuts help
+TRUE NAME|Golem's principles|principles|rules
+EOF
+exit 0; fi
+
+if [ "$page" = check ]; then      # every page shows clean rows? (the tests use this)
+    bad=0
+    for id in $("$0" index | $bb cut -d'|' -f3); do
+        "$0" "$id" show 2>&1 | $bb grep -qv '^[a-z]*|' && { echo "BAD PAGE: $id"; bad=1; }
+    done
+    [ $bad = 0 ] && echo "ALL PAGES OK"; exit $bad
+fi
+
+case "$page.$verb" in
+# ---------------------------------------------------------------- SPELL
+update.show)
+    txt "Updates" "" "Each new version goes into the room you're not using; yours stays safe."
+    row "Check for a new version" "" check "Asks GitHub for the newest tested version and shows what changed."
+    [ -s /run/golem/update-ready ] && row "Install it" "$(cat /run/golem/update-ready)" install "Installs into the other room. Restart afterwards." ;;
+update.do)
+    $bb mkdir -p /run/golem
+    case $act in
+        check) out=$(/usr/local/bin/update check 2>&1); echo "$out"
+               echo "$out" | $bb grep -q "up to date" && $bb rm -f /run/golem/update-ready || \
+               echo "$out" | $bb grep -o "Newest tested: .*" | $bb cut -d' ' -f3 > /run/golem/update-ready ;;
+        install) /usr/local/bin/update yes 2>&1 | $bb tail -n 4; $bb rm -f /run/golem/update-ready ;;
+    esac ;;
+
+power.show)
+    sure "Restart" "" reboot "Enter twice: restarts GOLEM2.0."
+    sure "Switch off" "" poweroff "Enter twice: switches off properly (in the Golem Key app, this also closes the app)."
+    row "Dim the screen after" "$(get idle_dim 2) min" dim "Enter: 1, 2, 5, 10 minutes or never. With no key pressed for that long, the screen dims."
+    row "Lock after" "$(get idle_lock 5) min" lock "Enter: 5, 10, 15, 30 minutes or never. Then the login screen asks your password again (anything open is closed; a real lock screen comes later)." ;;
+power.do)
+    case $act in
+        reboot) $bb reboot ;; poweroff) $bb poweroff ;;
+        dim)  v=$(cycle idle_dim "2 5 10 never 1");   set_ idle_dim "$v";  echo "Dim after: $v" ;;
+        lock) v=$(cycle idle_lock "5 10 15 30 never"); set_ idle_lock "$v"; echo "Lock after: $v" ;;
+    esac; $bb killall -HUP golem-input 2>/dev/null ;;
+
+install.show) later "Installing GOLEM2.0 onto this PC comes in step 1.5 (tried on the virtual laptop first)." ;;
+
+running.show)
+    txt "Running now" "memory" "Everything running, biggest first. Enter: close it (Enter twice)."
+    for p in /proc/[0-9]*; do
+        n=${p##*/}; [ "$n" = 1 ] && continue
+        kb=$($bb grep VmRSS "$p/status" 2>/dev/null | $bb tr -s ' ' | $bb cut -d' ' -f2)
+        [ -n "$kb" ] && [ "$kb" -gt 0 ] && echo "$kb $n $($bb cat "$p/comm")"
+    done | $bb sort -rn | while read -r kb n name; do
+        case $name in init|getty|login|sh|udevd|panel|golem-input|golem-watch)
+            sure "$name" "$(mb "$kb")" "close $n" "CORE part: closing it can break GOLEM2.0 (Enter twice)." ;;
+        *)  sure "$name" "$(mb "$kb")" "close $n" "Enter twice: close it." ;; esac
+    done ;;
+running.do) n=${act#close }; kill "$n" 2>/dev/null && echo "Closed." || echo "It had already stopped." ;;
+
+startup.show)
+    txt "What starts" "" "From /etc/inittab, in order. Enter twice: stop it starting (or start it again)."
+    $bb grep -n "^#*[a-z0-9]*::" /etc/inittab | while IFS=: read -r num a b c cmd; do
+        case "$a" in \#*) state=off ;; *) state=on ;; esac
+        name=$(echo "$cmd" | $bb cut -d' ' -f1); name=${name##*/}
+        case $name in start|getty|busybox) sure "$name ($c)" "$state" "line $num" "CORE part: stopping it can stop GOLEM2.0 from starting (Enter twice)." ;;
+                      *) sure "$name ($c)" "$state" "line $num" "Enter twice: switch it $( [ $state = on ] && echo off || echo on ) for the next start." ;; esac
+    done ;;
+startup.do)
+    n=${act#line }
+    i=0; : > /etc/inittab.new
+    while IFS= read -r line; do i=$((i+1))
+        if [ $i = "$n" ]; then case "$line" in \#*) echo "${line#\#}" ;; *) echo "#$line" ;; esac; else echo "$line"; fi
+    done < /etc/inittab >> /etc/inittab.new
+    mv /etc/inittab.new /etc/inittab; echo "Changed. It applies from the next start." ;;
+
+storage.show)
+    for m in / /home; do
+        set -- $(df -m "$m" 2>/dev/null | $bb tail -n1)
+        [ -n "$4" ] && txt "$( [ "$m" = / ] && echo "System room" || echo "Data room (your files)")" "$4 MB free of $2 MB" ""
+    done
+    for d in /home/lilgolemwitch/*; do [ -d "$d" ] && txt "   ${d##*/}" "$(du -sm "$d" | $bb cut -f1) MB" ""; done
+    row "Clean up" "" clean "Removes leftovers only: half-finished update downloads and temporary files. Your files are never touched." ;;
+storage.do)
+    before=$(df -m /home | $bb tail -n1 | $bb tr -s ' ' | $bb cut -d' ' -f4)
+    $bb rm -f /home/.update/system.img.xz /home/.update/system.img.sha256; $bb rm -rf /tmp/* 2>/dev/null
+    echo "Cleaned: $(( $(df -m /home | $bb tail -n1 | $bb tr -s ' ' | $bb cut -d' ' -f4) - before )) MB freed." ;;
+
+saves.show)
+    if ! inapp; then txt "Saves" "" "Saves work inside the Golem Key app (GOLEM2.0 in Windows). On the pendrive, the other room is your way back."; exit 0; fi
+    ask "Make a save" "" make "Type a name (letters, digits, - and _). It holds the system, settings and your files (not running programs)."
+    /usr/local/bin/save list 2>/dev/null | while read -r s; do
+        sure "Load $s" "" "load $s" "Enter twice: GOLEM2.0 restarts into this save (anything not saved since is lost)."
+        sure "Delete $s" "" "delete $s" "Enter twice: delete this save."
+    done ;;
+saves.do)
+    case $act in make) /usr/local/bin/save make "$in" ;; load\ *) /usr/local/bin/save load "${act#load }" ;; delete\ *) /usr/local/bin/save delete "${act#delete }" ;; esac ;;
+
+claude.show)
+    row "Send a report" "" report "Sends what GOLEM2.0 sees now to golem-reports, for Claude."
+    row "Show Claude's task" "" show "Shows the task Claude left in golem-reports (nothing runs yet)."
+    [ -s /run/golem/task-shown ] && sure "Run it" "" run "Enter twice: runs the task you just read." ;;
+claude.do)
+    $bb mkdir -p /run/golem
+    case $act in report) /usr/local/bin/report 2>&1 | $bb tail -n 3 ;;
+                 show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;
+                 run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;; esac ;;
+
+truth.show) later "The truth log comes with the Mask (item 4)." ;;
+
+# ---------------------------------------------------------------- WEAVE
+wifi.show)
+    if inapp; then
+        row "Internet through Windows" "$([ -e /run/golem/net-on ] && echo on || echo off)" toggle "Enter: on or off. In the app the internet is off at every start."; exit 0; fi
+    row "Scan" "" scan "Shows the networks around you."
+    row "Disconnect" "" off "Leaves the network."
+    [ -s /run/golem/wifi-seen ] && while read -r n; do [ -n "$n" ] && echo "secret|$n||join $n|Type its password, then Enter."; done < /run/golem/wifi-seen ;;
+wifi.do)
+    $bb mkdir -p /run/golem
+    case $act in
+        toggle) if [ -e /run/golem/net-on ]; then /usr/local/bin/wifi off; $bb rm -f /run/golem/net-on
+                else /usr/local/bin/wifi && : > /run/golem/net-on; fi ;;
+        scan) /usr/local/bin/wifi list | $bb tail -n +2 > /run/golem/wifi-seen; echo "$($bb grep -c . /run/golem/wifi-seen) networks found." ;;
+        off) /usr/local/bin/wifi off ;;
+        join\ *) /usr/local/bin/wifi "${act#join }" "$in" ;;
+    esac ;;
+
+phone.show)
+    txt "Phone key" "" "Plug in your phone, turn on USB tethering, then Connect."
+    row "Connect through the phone" "" go "Gets online through your phone's internet." ;;
+phone.do) /usr/local/bin/phone ;;
+
+keys.show) later "Changing keys comes with the terminal and editor (item 6): today only the panel has keys (see All keys)." ;;
+
+drivers.show)
+    txt "Every part and its driver" "" "From the parts inside this laptop (PCI) and plugged into it (USB)."
+    for d in /sys/bus/pci/devices/* /sys/bus/usb/devices/*-*; do
+        case "$d" in */usb/*) [ -f "$d/idVendor" ] || continue; case "${d##*/}" in *:*) continue ;; esac ;; esac
+        drv=$($bb basename "$($bb readlink "$d/driver" 2>/dev/null)" 2>/dev/null)
+        [ -z "$drv" ] && for i in "$d"/*:*/driver; do [ -e "$i" ] && drv=$($bb basename "$($bb readlink "$i")") && break; done
+        nm=$(/usr/bin/udevadm info -q property -p "$d" 2>/dev/null | $bb grep -m1 MODEL_FROM_DATABASE | $bb cut -d= -f2)
+        [ -z "$nm" ] && nm=$($bb cat "$d/product" 2>/dev/null)
+        [ -z "$nm" ] && nm=${d##*/}
+        if [ -n "$drv" ]; then txt "✓ $nm" "$drv" "Has its driver."
+        else txt "✗ $nm" "missing" "No driver loaded for this part. Getting missing drivers from Void's parts shop waits for the Council."; fi
+    done ;;
+
+devices.show)
+    for c in /sys/class/drm/card*-*; do [ -f "$c/status" ] && txt "Screen ${c##*-}" "$($bb cat "$c/status")" "A screen output (a projector shows up here when plugged in)." ; done
+    for v in /sys/class/video4linux/*; do [ -f "$v/name" ] && txt "Camera" "$($bb cat "$v/name")" "A webcam."; done
+    for u in /sys/bus/usb/devices/*; do
+        [ -f "$u/bInterfaceClass" ] && [ "$($bb cat "$u/bInterfaceClass")" = 07 ] && txt "Printer" "$($bb cat "${u%:*}/product" 2>/dev/null)" "Printing comes later (no printer helper yet)."
+    done
+    for b in /sys/block/sd*; do [ -e "$b" ] && [ "$($bb cat "$b/removable")" = 1 ] && txt "USB drive ${b##*/}" "$(( $($bb cat "$b/size") / 2097152 )) GB" "A removable drive."; done
+    txt "(nothing else)" "" "Webcams, projectors, printers and USB drives show here when plugged in." ;;
+
+clock.show)
+    txt "Now" "$($bb date '+%d %b %Y  %H:%M')" "The clock never sets itself."
+    row "Set from the internet, once" "" net "Asks GitHub's server for the time (you must be online)."
+    ask "Set by hand" "" hand "Type it like 2026-12-02 21:30." ;;
+clock.do)
+    case $act in
+        net) d=$(curl -sI -m 10 https://github.com | $bb grep -i '^date:' | $bb cut -d' ' -f3-6 | $bb tr -d '\r')
+             [ -n "$d" ] && $bb date -u -s "$d" -D '%d %b %Y %H:%M:%S' >/dev/null && echo "Set: $($bb date)" || echo "Couldn't reach GitHub." ;;
+        hand) $bb date -s "$in" >/dev/null 2>&1 && echo "Set: $($bb date)" || echo "Couldn't read that. Type it like 2026-12-02 21:30." ;;
+    esac ;;
+
+brightness.show)
+    l=$(light); [ -z "$l" ] && { txt "Brightness" "" "This screen has no brightness control GOLEM2.0 can reach."; exit 0; }
+    now=$(( $($bb cat "$l/brightness") * 100 / $($bb cat "$l/max_brightness") ))
+    row "Brighter" "$now%" up "At once."
+    row "Dimmer" "" down "At once." ;;
+brightness.do)
+    l=$(light); max=$($bb cat "$l/max_brightness"); now=$($bb cat "$l/brightness"); step=$(( max / 10 ))
+    case $act in up) v=$(( now + step )) ;; *) v=$(( now - step )) ;; esac
+    [ $v -gt "$max" ] && v=$max; [ $v -lt $step ] && v=$step
+    echo $v > "$l/brightness"; echo "Brightness: $(( v * 100 / max ))%" ;;
+
+battery.show)
+    b=$(bat); [ -z "$b" ] && { txt "Battery" "none" "This computer has no battery (or GOLEM2.0 is in the Golem Key app)."; exit 0; }
+    txt "Battery" "$($bb cat "$b/capacity")% $($bb cat "$b/status")" ""
+    full=$($bb cat "$b/energy_full" 2>/dev/null || $bb cat "$b/charge_full" 2>/dev/null); design=$($bb cat "$b/energy_full_design" 2>/dev/null || $bb cat "$b/charge_full_design" 2>/dev/null)
+    [ -n "$full" ] && [ -n "$design" ] && txt "Health" "$(( full * 100 / design ))% of new" "How much it holds compared with when it was new."
+    if [ -f "$b/charge_control_end_threshold" ]; then
+        row "Stop charging at" "$($bb cat "$b/charge_control_end_threshold")%" limit "Enter: 80% (kinder to the battery) or 100%. Kept after a restart."
+    else txt "Stop charging at 80%" "not allowed by this laptop" "On the Dell: set it in the BIOS (F2 > Power Management > Primary Battery Charge Configuration > Custom)."; fi ;;
+battery.do)
+    b=$(bat); v=$( [ "$($bb cat "$b/charge_control_end_threshold")" = 80 ] && echo 100 || echo 80 )
+    echo $v > "$b/charge_control_end_threshold" && set_ charge_limit $v && echo "Stops charging at $v%." ;;
+
+keyboard.show)
+    row "Key repeat" "$(get key_repeat normal)" repeat "Enter: slow, normal or fast. How soon and how quickly a held key repeats."
+    txt "Touchpad" "" "Touchpad settings come when something uses the pointer (no windows yet)." ;;
+keyboard.do) v=$(cycle key_repeat "normal fast slow"); set_ key_repeat "$v"; /usr/local/bin/golem-input repeat "$v"; echo "Key repeat: $v" ;;
+
+# ---------------------------------------------------------------- MIMIC
+face.show) row "Face" "$(get face white-on-black)" face "Enter: white-on-black or black-on-white. At once." ;;
+face.do)   set_ face "$(cycle face "white-on-black black-on-white")"; echo LOOK ;;
+bw.show)   row "Black-and-white filter" "$(get bw off)" bw "Enter: on or off. Turns every colour on the screen (text screens included) into black and white." ;;
+bw.do)     set_ bw "$(cycle bw "off on")"; /usr/local/bin/golem-input look; echo LOOK ;;
+animations.show)
+    row "Animations" "$(get animations auto)" anim "Enter: ultra-light, light, mid, full or auto (auto measures this computer and picks)." ;;
+animations.do) set_ animations "$(cycle animations "auto ultra-light light mid full")"; echo LOOK ;;
+textsize.show) row "Text size" "$(get textsize normal)" size "Enter: small, normal, big or huge. The panel's letters." ;;
+textsize.do)   set_ textsize "$(cycle textsize "normal big huge small")"; echo LOOK ;;
+nightlight.show) row "Night light" "$(get nightlight off)" night "Enter: off, soft or strong. Warmer, dimmer light, kinder to the eyes at night (text screens too)." ;;
+nightlight.do)   set_ nightlight "$(cycle nightlight "off soft strong")"; /usr/local/bin/golem-input look; echo LOOK ;;
+alert.show)
+    txt "Red alert" "" "Covers the panel and shows on the text screen. Press Space 3 times to dismiss."
+    row "Battery low at" "$(get alert_battery 10)%" bat "Enter: 5, 10, 15 or 20 percent (when not charging)."
+    row "Pendrive almost full at" "$(get alert_disk 90)%" disk "Enter: 80, 90 or 95 percent full."
+    row "New USB device" "$(get alert_usb on)" usb "Enter: on or off. Until the Lantern asks for your yes, this tells you when one is plugged in."
+    row "Show a test alert" "" test "Shows the red alert now." ;;
+alert.do)
+    case $act in bat) set_ alert_battery "$(cycle alert_battery "10 15 20 5")" ;; disk) set_ alert_disk "$(cycle alert_disk "90 95 80")" ;;
+                 usb) set_ alert_usb "$(cycle alert_usb "on off")" ;; test) /usr/local/bin/golem-watch alert "This is a test. Nothing is wrong." ;; esac ;;
+keylight.show)
+    k=""; for l in /sys/class/leds/*kbd_backlight*; do [ -e "$l" ] && k=$l; done
+    [ -z "$k" ] && { txt "Keyboard light" "" "This keyboard has no light GOLEM2.0 can reach (the Asus has one)."; exit 0; }
+    row "Keyboard light" "$($bb cat "$k/brightness") of $($bb cat "$k/max_brightness")" next "Enter: the next level (off to brightest)." ;;
+keylight.do)
+    for l in /sys/class/leds/*kbd_backlight*; do k=$l; done
+    v=$(( $($bb cat "$k/brightness") + 1 )); [ $v -gt "$($bb cat "$k/max_brightness")" ] && v=0
+    echo $v > "$k/brightness"; set_ keylight $v; echo "Keyboard light: $v" ;;
+    # 📝 based on old Golem: keylight/keylight.py (levels; the red-alert pulse comes later)
+
+# ---------------------------------------------------------------- TRUE NAME
+about.show)
+    txt "Version" "$($bb cat /etc/golem/version)" ""
+    txt "Room" "$($bb grep -o 'golem-[ab]' /proc/cmdline | $bb cut -d- -f2 | $bb tr ab AB)" "Updates go into the other room."
+    inapp && txt "Running in" "the Golem Key app (Windows)" ""
+    txt "Laptop" "$($bb cat /sys/class/dmi/id/sys_vendor 2>/dev/null) $($bb cat /sys/class/dmi/id/product_name 2>/dev/null)" ""
+    set -- $($bb free -m | $bb grep Mem:); txt "Memory" "$3 MB used of $2 MB" ""
+    set -- $(df -m /home 2>/dev/null | $bb tail -n1); txt "Data room" "$4 MB free of $2 MB" ""
+    txt "GitHub token" "$([ -s /etc/golem/github-token ] && echo set || echo 'not set')" "Put github-token.txt in GOLEMBOX to give it."
+    txt "Animations" "$(get animations auto)" "" ;;
+allkeys.show)
+    txt "Q / E" "tabs" ""; txt "Up / Down" "move" ""; txt "Enter or Right" "choose" ""; txt "Esc or Left" "back, or leave the panel" ""
+    txt "F" "find anything: type a word, Enter jumps to the page" ""; txt "Space x3" "dismiss a red alert" ""
+    txt "Alt+F1 ... Alt+F6" "text screens" ""; txt "Ctrl+Alt+Del" "restart" "" ;;
+principles.show)
+    txt "1. In the loop" "" "I'm kept in the loop for every single thing."
+    txt "2. Easy words" "" "Everything is explained in easy language."
+    txt "3. Options" "" "Every step comes with options; I choose."
+    txt "4. Nothing unasked" "" "Nothing is added unless I asked for it." ;;
+*.show) txt "Nothing here yet." "" "" ;;
+esac
+exit 0

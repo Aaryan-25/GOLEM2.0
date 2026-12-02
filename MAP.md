@@ -10,7 +10,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | CHAT-PROMPTS.md | The prompt that starts each chat |
 | .gitignore | Files the computer makes by itself, kept out of the repo |
 | **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen; uploads the pendrive file, the system room and the parts list |
-| **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox; uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
+| **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox (and hands the Golem Key app to a second job on GitHub's Windows computer, tests/key-test.ps1); uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
+| tests/key-test.ps1 | The Golem Key app test on GitHub's Windows computer: makes the app's pendrive from the seed, logs in, checks memory, internet off/on, saves (make, list, delete, load = restart into it), proper shutdown, nothing left behind |
 | tests/drive.py | The pretend person: types on the text port and checks every answer (also that going online makes the part list, with serials and MAC addresses, and notes it in the diary) |
 
 ## 2. The recipe (recipe/)
@@ -23,10 +24,13 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | drivers-remove.txt | Kernel driver folders removed (delete a line to bring one back) |
 | graphics.sh | Builds our own Mesa (graphics-drivers.txt), SDL, the font and the Control Panel |
 | graphics-drivers.txt | The only graphics drivers built: Intel (iris, crocus) + the fallback (swrast) |
-| panel/panel.c | The Control Panel (C + SDL) |
+| panel/panel.c | The Control Panel (C + SDL): draws every page from ONE template (rows of label, value, help + choices), F finds, typing, Enter twice for risky ones, the look (Face, text size, night light, filter, animations) at once, red alert overlay |
+| panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
+| panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
+| panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
 | files/grub.cfg | The boot menu: finds the pendrive, starts room A or B (golem/room.cfg in the start room decides which) |
 | files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
-| files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), Ctrl+Alt+Del, safe shutdown |
+| files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), the panel's helpers (golem-input idle, golem-watch), Ctrl+Alt+Del, safe shutdown |
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
@@ -35,7 +39,10 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
 | tools/wifi, tools/phone | Getting online |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
-| tools/update | Updates into the other room |
+| tools/update | Updates into the other room (inside the Golem Key app: one automatic save first) |
+| tools/save | Game-like saves, inside the Golem Key app only: list, make, load, delete (asks Windows over the private line "golem.key"); also switches the app's internet for `wifi` |
+| key/engine.sh | While cooking: gets QEMU for Windows from MSYS2 (pinned keys → signed list → each package's fingerprint), keeps only the engine and the helper files it names; lists every package in engine-received.txt |
+| key/key.ps1, key/GOLEM-KEY.cmd | The Golem Key app (Windows side): double-click GOLEM-KEY.cmd; key.ps1 makes the app's pendrive from the seed once, starts QEMU full screen (memory auto, internet off), and serves GOLEM2.0's requests (saves, internet) |
 
 ## 3. The pendrive
 | Room (partition) | Name | What's in it |
@@ -43,21 +50,23 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | 1 | golem-start (FAT, 64 MB) | The boot menu (EFI/BOOT/BOOTX64.EFI), and golem/room.cfg (which room starts) |
 | 2 | golem-a (1 GB) | System room A |
 | 3 | golem-b (1 GB) | System room B (empty until the first update) |
-| 4 | golem-box (FAT, 32 MB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, and your token file until it's picked up |
+| 4 | golem-box (exFAT, 32 GB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, your token file until it's picked up, and the Golem Key app (GOLEM-KEY.cmd; golem-key/: engine, key.ps1, seed.img until the app's first run, then golem-key.qcow2 with all saves (disk saves), vars.qcow2). In the pendrive file it's a small FAT32 room just big enough for the app; the first start grows it to 32 GB exFAT (half the free space on a smaller pendrive) and makes the app's seed (a copy of the start room and the running system room) |
 | 5 | golem-data (the rest) | The data room: /home (made on the first start) |
 
 ## 4. On the running system (our files only)
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, panel | Our tools and the Control Panel |
+| /usr/local/bin/wifi, phone, report, task, update, save, panel, golem-input, golem-watch |
+| /usr/local/lib/golem/pages | The Control Panel's pages | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
 | /usr/local/share/golem/ | The Caladea font |
 | /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |
 | /etc/golem/start, serial-login, udhcpc.script, github.conf | From recipe/files/ |
 | /etc/golem/version | Which version this is |
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
-| /etc/golem/github-token, wifi.conf, panel.conf | Your token, Wi-Fi network and panel choices (admin-only; kept by updates) |
+| /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
+| /run/golem/alert, alerts.log | The red alert showing now, and this start's alerts (gone at power-off) |
 | /etc/ld.so.conf.d/golem.conf | Lets programs find /usr/local/lib |
 | /home/.update/history.txt | Every update: from which version and room to which |
 | /home/.parts-sent/LAPTOP | The fingerprint of the part list last sent for each laptop (so it's sent again only if parts change) |

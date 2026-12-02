@@ -56,6 +56,11 @@ echo "stb source: $(git -C /tmp/stb rev-parse HEAD)"
 echo "-- The panel"
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/panel" panel/panel.c -I/tmp/stb \
     $(PKG_CONFIG_PATH=/usr/local/lib/pkgconfig pkg-config --cflags --libs sdl3) -lm
+# Its pages (one shell file, one template), and its helpers: idle/keys/look (C) and the red alert.
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-input" panel/golem-input.c
+mkdir -p "$ROOT/usr/local/lib/golem"
+install -m 755 panel/pages "$ROOT/usr/local/lib/golem/pages"
+install -m 755 panel/golem-watch "$ROOT/usr/local/bin/golem-watch"
 
 # Let programs find the libraries in /usr/local/lib.
 mkdir -p "$ROOT/etc/ld.so.conf.d"; echo /usr/local/lib > "$ROOT/etc/ld.so.conf.d/golem.conf"

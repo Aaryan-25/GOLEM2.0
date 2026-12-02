@@ -55,6 +55,11 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Bugs found in testing**: the Keeper fixes small ones itself (re-tests, notes the fix on the pull request); big ones go back to the Builder through a comment on the pull request and a line in PLAN.md.
 - **C where speed matters, scripts for small tools**: C for anything that runs all the time, draws on screen or handles lots of data; short tools stay small shell scripts. The Keeper rewrites a script in C only if its numbers show it's slow.
 
+## 1 Dec 2026 (night, with the Builder): Golem Key app (PLAN 1.2)
+- **Engine: QEMU, carried along** (the same engine as the virtual laptop test); runs without installing anything in Windows.
+- **It lives on the pendrive** (started from GOLEMBOX); nothing is installed in Windows. GOLEMBOX will need to grow (32 MB is too small).
+- **Never asks for admin rights** on friends' laptops: uses Windows' fast mode (Hypervisor Platform) only if it's already on, otherwise runs slower.
+
 ## 2 Dec 2026
 - **Choices first, then building**: before each new Builder step, the Council and I settle its choices (written into PLAN.md and DECISIONS.md). The Builder then only builds, and asks me only about surprises.
 - **Golem Key app (PLAN 1.2), settled with the Council**:
@@ -93,3 +98,30 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Drivers page uses xbps** (Void's own parts-shop tool, a few MB), brought back only for getting missing drivers, and only after my yes.
 - **One pendrive for everything** (step 1.3): it recognises which laptop it's on (Dell, Asus or a friend's PC) and uses that one's drivers by itself; one file to flash and update.
 - **Asus: Intel graphics only for now; NVIDIA's closed driver comes with Echo.** The HDMI port may not work until then.
+## 2 Dec 2026 (Builder): 📝 decided by itself, PLAN 1.2 step (a), the letterbox grows on the first start
+- 📝 decided by itself: step 1.2 is built in 4 small steps, one pull request each: (a) grow GOLEMBOX; (b) put QEMU for Windows (from MSYS2) into GOLEMBOX; (c) the app itself; (d) a test on GitHub's Windows computer.
+- 📝 decided by itself: in the pendrive file the letterbox stays a small 32 MB FAT32 room (the cook and the tests write it with simple tools); the first start remakes it as the 32 GB exFAT letterbox and carries its files (README, the token file) over.
+- 📝 decided by itself: on a pendrive too small for 32 GB, the letterbox takes half the free space instead (the 64 GB pendrive gets the full 32 GB).
+- 📝 decided by itself: added exfatprogs (Void's parts shop) to make the exFAT letterbox.
+- 📝 decided by itself: the virtual laptop test reads the letterbox after the start by mounting it, since its old FAT-only tools can't read exFAT.
+- (My earlier guess "4 GB" is replaced by the Council's answer: 32 GB exFAT, grown on the first start.)
+
+## 2 Dec 2026, night (Builder): 📝 decided by itself, PLAN 1.2 (b) to (d), the Golem Key app
+- 📝 decided by itself: saves are disk saves inside the app's own pendrive file (golem-key.qcow2), made while GOLEM2.0 runs: they hold the system, settings and your files, not running programs (QEMU can't save the running state in Windows' fast mode). Loading one restarts GOLEM2.0 into it. GOLEM2.0 asks Windows for them over a private line ("golem.key"); `doas save list|make|load|delete` and SPELL > Saves; the update makes "auto-before-update" first (replacing the last).
+- 📝 decided by itself: the engine travels in the pendrive file's letterbox (just big enough for it), not in the system room; the first start carries it into the 32 GB letterbox.
+- 📝 decided by itself: the first start from the boot menu copies the start room and the running system room into GOLEMBOX as the app's seed (same password); the app's first run makes golem-key.qcow2 (16 GB, grows as used) from it and deletes it; the app's own room B and data room are made on its own first start.
+- 📝 decided by itself: the Windows side is PowerShell, started hidden by GOLEM-KEY.cmd; cores: half the laptop's, at most 4.
+- 📝 decided by itself: internet in the app: the pretend cable is unplugged at start; `doas wifi` plugs it in through Windows' connection, `doas wifi off` unplugs it.
+- 📝 decided by itself: MSYS2's downloads are checked by a chain: MSYS2's keys pinned at one exact version (and its fingerprint) → the shop's signed list → each package's fingerprint; every package used is listed in engine-received.txt.
+- 📝 decided by itself: the Windows test (tests/key-test.ps1) runs after the virtual laptop test, on the app exactly as that first start left it.
+- (The Builder's question about closing the window was answered by the Council, 2 Dec morning: see above.)
+
+## 2 Dec 2026, night (Builder): 📝 decided by itself, the Control Panel (PLAN item 2)
+- 📝 decided by itself: one template: every page is a shell function in recipe/panel/pages listing rows (label, value, help) and choices (Enter / type / hidden / Enter twice); panel.c draws them. 📝 based on old Golem: panel/panel.py.
+- 📝 decided by itself: settings in /etc/golem/settings.conf (replaces panel.conf), kept by updates; the panel opens with your password once, so changes apply at once.
+- 📝 decided by itself: lock = the text screens' session ends and the login asks the password again; dim and lock times on the Power page. 📝 based on old Golem: settings/session_apply.py.
+- 📝 decided by itself: red alert covers the panel (Space x3) and shows on the text screen; limits on MIMIC > Red alert. 📝 based on old Golem: settings/alert.py.
+- 📝 decided by itself: the filter and night light also tint the text screens; text size is the panel's.
+- 📝 decided by itself: Keyboard light: levels for now (the red-alert pulse later). 📝 based on old Golem: keylight/keylight.py.
+- 📝 decided by itself: "Later" pages with their reason: Install (1.5), Truth log (Mask), Keys (item 6), Touchpad, Printer.
+- (The Builder's question about getting missing drivers was answered by the Council, 2 Dec morning: xbps, see above.)

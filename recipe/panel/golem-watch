@@ -1,0 +1,42 @@
+#!/usr/local/bin/sh
+# golem-watch: the red alert. Started at boot; checks every 30 seconds.
+#   golem-watch            watch: battery low (not charging), pendrive almost full, a new USB device
+#   golem-watch alert MSG  raise a red alert now (the Red alert page's test, and later the Mask)
+# A red alert covers the Control Panel (until Space is pressed 3 times) and shows on the text screen.
+# Its limits are on the MIMIC > Red alert page (settings.conf).
+# 📝 based on old Golem: settings/alert.py (what raises it, Space x3 to dismiss).
+bb=/usr/local/bin/busybox
+SET=/etc/golem/settings.conf
+get() { v=$($bb grep "^$1=" "$SET" 2>/dev/null | $bb tail -n1 | $bb cut -d= -f2-); echo "${v:-$2}"; }
+
+alert() {
+    $bb mkdir -p /run/golem; echo "$1" > /run/golem/alert
+    if [ "$(get bw off)" = on ]; then c='\033[7m'; else c='\033[41;97m'; fi
+    printf "\n$c  RED ALERT: %s  \033[0m\n" "$1" > /dev/tty1 2>/dev/null
+    echo "$($bb date): RED ALERT: $1" >> /run/golem/alerts.log
+}
+[ "$1" = alert ] && { alert "$2"; exit 0; }
+
+usb() { for d in /sys/bus/usb/devices/*-*; do case "${d##*/}" in *:*) ;; *) [ -f "$d/idVendor" ] && echo "${d##*/} $($bb cat "$d/product" 2>/dev/null)";; esac; done; }
+known=$(usb); said_bat=0; said_disk=0
+while :; do
+    $bb sleep 30
+    for b in /sys/class/power_supply/BAT*; do
+        [ -f "$b/capacity" ] || continue
+        cap=$($bb cat "$b/capacity"); st=$($bb cat "$b/status")
+        if [ "$st" = Discharging ] && [ "$cap" -le "$(get alert_battery 10)" ]; then
+            [ $said_bat = 0 ] && alert "Battery low: $cap%. Plug in the charger." && said_bat=1
+        else said_bat=0; fi
+    done
+    use=$(df /home 2>/dev/null | $bb tail -n1 | $bb tr -s ' ' | $bb cut -d' ' -f5 | $bb tr -d %)
+    if [ -n "$use" ] && [ "$use" -ge "$(get alert_disk 90)" ]; then
+        [ $said_disk = 0 ] && alert "Your pendrive is almost full ($use%). Storage page: clean up." && said_disk=1
+    else said_disk=0; fi
+    now=$(usb)
+    if [ "$(get alert_usb on)" = on ]; then
+        echo "$now" | while read -r id name; do
+            [ -n "$id" ] && ! echo "$known" | $bb grep -q "^$id " && alert "New USB device: ${name:-$id}"
+        done
+    fi
+    known=$now
+done

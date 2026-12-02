@@ -12,7 +12,7 @@ mkdir -p "$ROOT" "$OUT"
 echo "== Step 1: get the cooking tools (used only here, never put in GOLEM2.0)"
 # GRUB's tool makes the boot menu file; the others make and fill the rooms.
 xbps-install -Syu xbps
-xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers
+xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk
 
 echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
 BB=busybox-1.37.0
@@ -35,6 +35,13 @@ yes "" | make -s oldconfig >/dev/null                  # fill in anything left w
 make -s -j"$(nproc)"
 cp busybox /tmp/busybox; cd "$HERE"
 echo "The toolbox has: $(/tmp/busybox --list | tr '\n' ' ')"
+
+echo "== Step 1c: the Golem Key app's engine (QEMU for Windows, from MSYS2; fingerprints checked)"
+# It goes into the letterbox, not the system room (see key/engine.sh).
+mkdir -p /tmp/key/golem-key
+sh key/engine.sh /tmp/key/golem-key/engine "$OUT/engine-received.txt"
+cp key/key.ps1 /tmp/key/golem-key/
+sed 's/$/\r/' key/GOLEM-KEY.cmd > /tmp/key/GOLEM-KEY.cmd       # Windows line endings
 
 echo "== Step 2: prepare the system room"
 # Trust the shop's signature (so parts can't be swapped by someone else).
@@ -165,7 +172,7 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update"
+cp tools/update tools/save "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save"
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.
@@ -196,9 +203,13 @@ grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/gr
 mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 65536
 mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
-# The letterbox (32 MB): a normal room Windows can open. Holds the boot diary, and takes your token file.
-mkfs.vfat -C -n GOLEMBOX /tmp/box.img 32768
-printf 'This is GOLEM2.0s letterbox.\r\n- GOLEM-DIARY.TXT: what GOLEM2.0 found on its last start.\r\n- To give GOLEM2.0 your GitHub token: save it here as github-token.txt.\r\n  On the next start it is moved somewhere safe and deleted from here.\r\n' > /tmp/readme.txt
+# The letterbox (small here): a normal room Windows can open. Holds the boot diary, takes your token file,
+# and carries the Golem Key app (GOLEM-KEY.cmd + golem-key/). Just big enough for them here: the first
+# start turns it into the 32 GB exFAT letterbox (see files/start); this small one is FAT32 so the cook can write it.
+BOX=$(( $(du -sm /tmp/key | cut -f1) + 40 )); echo "Letterbox in the pendrive file: ${BOX} MB"
+mkfs.vfat -F 32 -C -n GOLEMBOX /tmp/box.img $(( BOX * 1024 ))
+mcopy -s -i /tmp/box.img /tmp/key/GOLEM-KEY.cmd /tmp/key/golem-key ::/
+printf 'This is GOLEM2.0s letterbox.\r\n- GOLEM-DIARY.TXT: what GOLEM2.0 found on its last start.\r\n- To give GOLEM2.0 your GitHub token: save it here as github-token.txt.\r\n  On the next start it is moved somewhere safe and deleted from here.\r\n- GOLEM-KEY.cmd: double-click it in Windows to run GOLEM2.0 inside Windows (the Golem Key app).\r\n  Start GOLEM2.0 once from the boot menu first: that prepares it.\r\n' > /tmp/readme.txt
 mcopy -i /tmp/box.img /tmp/readme.txt ::/README.TXT
 
 echo "== Step 7: make the system room (1 GB, room to grow)"
@@ -210,13 +221,13 @@ cp /tmp/system.img "$OUT/system.img"       # also kept alone: this is what "upda
 
 echo "== Step 8: the pendrive file: start room + system room A + empty room B + letterbox"
 # (Your data room is made on the pendrive itself, on the first start.)
-truncate -s 2147M "$OUT/golem2.img"
+truncate -s $(( 2113 + BOX + 2 ))M "$OUT/golem2.img"      # rooms + letterbox + 2 MB for the table's backup
 sfdisk -q "$OUT/golem2.img" <<EOF
 label: gpt
 start=1MiB,    size=64MiB,   type=uefi,  name=golem-start
 start=65MiB,   size=1024MiB, type=linux, name=golem-a
 start=1089MiB, size=1024MiB, type=linux, name=golem-b
-start=2113MiB, size=32MiB,   type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
+start=2113MiB, size=${BOX}MiB, type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7, name=golem-box
 EOF
 dd if=/tmp/start.img  of="$OUT/golem2.img" bs=1M seek=1  conv=notrunc status=none
 dd if=/tmp/system.img of="$OUT/golem2.img" bs=1M seek=65 conv=notrunc status=none
