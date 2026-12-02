@@ -147,7 +147,8 @@ static int area = A_CODE, side_on = 1, drawer_on, sidetab, side_sel;
 static const char *SIDETABS[] = {"FILES", "SEARCH", "GIT", "RUN", "EXTEND"};
 static char cwd[1024], side_items[200][256]; static int nside;
 static char prompt[256], prompt_kind;             /* a question on the bottom line: g(oto) f(ind) p(alette) o(file) */
-static int help_on; static Uint64 strike_at, gada_x;
+static int help_on, crt, split = -1; static Uint64 strike_at, gada_x;
+static char search_word[128];
 
 static void side_load(void) {
     nside = 0;
@@ -160,11 +161,23 @@ static void side_load(void) {
             snprintf(side_items[nside++], 256, "%s%s", e->d_name, !stat(p, &st) && S_ISDIR(st.st_mode) ? "/" : "");
         }
         if (d) closedir(d);
-    } else if (sidetab == 1) {
-        snprintf(side_items[nside++], 256, "Ctrl+F finds in this file; whole-project search:");
-        snprintf(side_items[nside++], 256, "  type it in the drawer: grep -rn WORD .");
+    } else if (sidetab == 1) {                    /* SEARCH: every line in the folder with the word */
+        if (!*search_word) { snprintf(side_items[nside++], 256, "Enter: search this folder for a word"); return; }
+        snprintf(side_items[nside++], 256, "Enter: search again (now: %s)", search_word);
+        char cmd[1400]; snprintf(cmd, sizeof cmd, "grep -rnI --exclude-dir=.git -- '%s' '%s' 2>/dev/null | head -n 190", search_word, cwd);
+        FILE *f = popen(cmd, "r"); char line[512];
+        while (f && fgets(line, sizeof line, f) && nside < 200) { line[strcspn(line, "\n")] = 0;
+            const char *rel = !strncmp(line, cwd, strlen(cwd)) ? line + strlen(cwd) + 1 : line; snprintf(side_items[nside++], 256, "%s", rel); }
+        if (f) pclose(f);
+    } else if (sidetab == 3) {                    /* RUN, and the file's outline (its functions) */
+        snprintf(side_items[nside++], 256, "F5: run this file (in the drawer)");
+        if (cur >= 0) for (int i = 0; i < docs[cur].t.n && nside < 200; i++) {
+            const char *l = docs[cur].t.l[i];
+            if ((strstr(l, "(") && strstr(l, ") {") && l[0] != ' ' && l[0] != '\t') || !strncmp(l, "def ", 4) || strstr(l, "() {") || !strncmp(l, "function ", 9))
+                snprintf(side_items[nside++], 256, ":%d %s", i + 1, l);
+        }
     } else {
-        snprintf(side_items[nside++], 256, sidetab == 3 ? "F5 runs this file in the drawer." :
+        snprintf(side_items[nside++], 256,
                  sidetab == 2 ? "Git comes on first use, after your yes." : "Extensions: the same system as Echo's.");
     }
 }
@@ -232,6 +245,11 @@ static void draw(void) {
     }
     if (cur >= 0) {                                                         /* the code */
         Doc *d = &docs[cur]; int rows = ch_ / lh, maxc = (W - cx0 - 6 * cw) / cw;
+        if (split >= 0 && split < ndocs && split != cur) {                 /* split view: another tab on the right */
+            float sx = cx0 + (W - cx0) / 2; maxc = (sx - cx0 - 6 * cw) / cw; box(sx - 2, cy0, 1, ch_, 80);
+            Doc *o = &docs[split]; int mc2 = (W - sx - 6 * cw) / cw;
+            for (int r = 0; r < rows && o->top + r < o->t.n; r++) draw_line(o->t.l[o->top + r], sx + 4, cy0 + r * lh, mc2);
+        }
         if (d->cy < d->top) d->top = d->cy; if (d->cy >= d->top + rows) d->top = d->cy - rows + 1;
         int my = -1, mx = -1; match_bracket(d, &my, &mx);
         for (int r = 0; r < rows && d->top + r < d->t.n; r++) {
@@ -253,7 +271,7 @@ static void draw(void) {
     box(0, H - bh, W, bh, 30);                                              /* the bottom line */
     char left[400];
     if (prompt_kind) snprintf(left, sizeof left, "%s: %s_", prompt_kind == 'g' ? "Go to line" : prompt_kind == 'f' ? "Find" :
-                              prompt_kind == 'o' ? "Open file" : "Command", prompt);
+                              prompt_kind == 'o' ? "Open file" : prompt_kind == 's' ? "Search the folder for" : "Command", prompt);
     else if (cur >= 0) snprintf(left, sizeof left, "%s  %s   line %d, col %d", docs[cur].dirty ? "UNSAVED" : "SAVED",
                                 docs[cur].path, docs[cur].cy + 1, docs[cur].cx + 1);
     else snprintf(left, sizeof left, "GADA");
@@ -262,11 +280,13 @@ static void draw(void) {
     /* the gada: a little mace travelling its lane while something runs, striking on save */
     float gx = W - 14 * cw + (float)(gada_x % (10 * (int)cw)); int strike = SDL_GetTicks() - strike_at < 400;
     put(strike ? "-o*" : "-o", 3, gx, H - bh + 4, strike ? 255 : 160);
+    if (crt) for (int y = 0; y < H; y += 3) box(0, y, W, 1, 0);      /* the CRT look: dark scanlines */
     if (help_on) {
         box(W * 0.2f, H * 0.15f, W * 0.6f, H * 0.7f, 25);
         const char *keys[] = {"Ctrl+S save (also by itself)", "Ctrl+Shift+P command palette", "Ctrl+P go to file", "Ctrl+G go to line",
             "Ctrl+F find", "Ctrl+Z undo", "Ctrl+B sidebar, Ctrl+1..5 its tabs", "Ctrl+J drawer (terminal)", "Alt+arrows between areas",
-            "Esc back to the code", "F5 run this file", "Ctrl+Tab next tab, Ctrl+W close it", "Ctrl+Q quit", "F1 this list", 0};
+            "Esc back to the code", "F5 run this file", "Ctrl+Tab next tab, Ctrl+W close it", "Ctrl+\\ split view", "Ctrl+Shift+L the CRT look", "Ctrl+2 search the folder, Ctrl+4 run and outline",
+            "Ctrl+Q quit", "F1 this list", 0};
         for (int i = 0; keys[i]; i++) put(keys[i], 60, W * 0.23f, H * 0.18f + i * lh, 230);
     }
 }
@@ -334,6 +354,7 @@ static void answer_prompt(void) {
         for (int i = 1; i <= d->t.n; i++) { int y = (d->cy + i) % d->t.n; char *h = strstr(d->t.l[y], prompt); if (h) { d->cy = y; d->cx = h - d->t.l[y]; return; } }
         say("Not found.");
     } else if (k == 'o') { char p[2100]; if (prompt[0] == '/') snprintf(p, sizeof p, "%s", prompt); else snprintf(p, sizeof p, "%s/%s", cwd, prompt); open_file(p); area = A_CODE; }
+    else if (k == 's') { snprintf(search_word, sizeof search_word, "%s", prompt); for (char *c = search_word; *c; c++) if (*c == '\'') *c = ' '; sidetab = 1; side_load(); area = A_SIDE; }
     else if (k == 'p') { for (int i = 0; CMDS[i]; i++) if (strcasestr(CMDS[i], prompt)) { run_cmd(CMDS[i]); return; } say("No such command."); }
 }
 
@@ -377,6 +398,8 @@ int main(int argc, char **argv) {
                 else if (ctrl && k == SDLK_G) run_cmd("Go to line");
                 else if (ctrl && k == SDLK_F) run_cmd("Find in file");
                 else if (ctrl && k == SDLK_B) side_on = !side_on;
+                else if (ctrl && shift && k == SDLK_L) crt = !crt;
+                else if (ctrl && k == SDLK_BACKSLASH) split = split >= 0 || ndocs < 2 ? -1 : (cur + 1) % ndocs;
                 else if (ctrl && k == SDLK_J) { drawer_on = !drawer_on; area = drawer_on ? A_DRAWER : A_CODE; }
                 else if (ctrl && k == SDLK_W) run_cmd("Close tab");
                 else if (ctrl && k == SDLK_TAB) run_cmd("Next tab");
@@ -395,7 +418,14 @@ int main(int argc, char **argv) {
                     else if (k == SDLK_LEFT) term_send("\033[D", 3); else if (k == SDLK_ESCAPE) area = A_CODE;
                 } else if (area == A_SIDE) {
                     if (k == SDLK_UP && side_sel) side_sel--; else if (k == SDLK_DOWN && side_sel < nside - 1) side_sel++;
-                    else if (k == SDLK_RETURN && sidetab == 0 && nside) {
+                    else if (k == SDLK_RETURN && sidetab == 1 && side_sel == 0) { prompt_kind = 's'; prompt[0] = 0; }
+                    else if (k == SDLK_RETURN && sidetab == 1 && nside) {          /* file:line:text -> open there */
+                        char p[2100], *it = side_items[side_sel], *c1 = strchr(it, ':');
+                        if (c1) { snprintf(p, sizeof p, "%s/%.*s", cwd, (int)(c1 - it), it); int ln = atoi(c1 + 1);
+                            if (open_file(p) >= 0 && ln > 0 && ln <= docs[cur].t.n) { docs[cur].cy = ln - 1; docs[cur].cx = 0; } area = A_CODE; }
+                    } else if (k == SDLK_RETURN && sidetab == 3 && nside) {
+                        if (side_sel == 0) run_file(); else if (cur >= 0) { docs[cur].cy = atoi(side_items[side_sel] + 1) - 1; docs[cur].cx = 0; area = A_CODE; }
+                    } else if (k == SDLK_RETURN && sidetab == 0 && nside) {
                         char *it = side_items[side_sel]; char p[2100];
                         if (!strcmp(it, "../")) { char *s = strrchr(cwd, '/'); if (s && s != cwd) *s = 0; else snprintf(cwd, sizeof cwd, "/"); side_load(); side_sel = 0; }
                         else if (it[strlen(it) - 1] == '/') { snprintf(p, sizeof p, "%s/%.*s", strcmp(cwd, "/") ? cwd : "", (int)strlen(it) - 1, it); snprintf(cwd, sizeof cwd, "%s", p); side_load(); side_sel = 0; }
