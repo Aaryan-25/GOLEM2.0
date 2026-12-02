@@ -154,7 +154,7 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
     wait("$ ", password="arise"); time.sleep(8)
     shown = screen_text(f"panel-{lvl}-start")
     if "SPELL" not in shown or "Update" not in shown:
-        print(shown); send("cat /tmp/panel.log; echo LOG-$((40+2))"); wait("LOG-42", timeout=30)
+        print(shown); send("cat /tmp/panel.log; doas sh -c 'for p in /proc/[0-9]*; do ls -l $p/fd 2>/dev/null | grep -q dri && echo HOLDS-SCREEN $p $(cat $p/comm) $(tr \\\\0 \" \" < $p/cmdline); done'; echo LOG-$((40+2))"); wait("LOG-42", timeout=30, password="arise")
         fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
     mon("sendkey e"); time.sleep(0.4); screen_text(f"panel-{lvl}-sand")   # mid page change (sand)
     time.sleep(2.5); shown = screen_text(f"panel-{lvl}-weave")
