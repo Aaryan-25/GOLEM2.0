@@ -72,8 +72,8 @@ if [ -n "$MISSING" ]; then
 fi
 # ...and every "$bb TOOL" our own scripts use must be on the toolbox list (else it fails only on the laptop).
 USED=$(grep -ho '\$bb [a-z0-9_.-]*' files/start files/udhcpc.script tools/* panel/pages panel/golem-watch | cut -d' ' -f2 | sort -u)
-for t in $USED; do echo "$NEED" | grep -qx "$t" || MISSING="$MISSING $t"; done
-if [ -n "$MISSING" ]; then echo "Our scripts use tools the toolbox list lacks:$MISSING"; exit 1; fi
+for t in $USED; do echo "$HAVE" | grep -qx "$t" || MISSING="$MISSING $t"; done
+if [ -n "$MISSING" ]; then echo "Our scripts use tools the toolbox lacks:$MISSING"; exit 1; fi
 echo "Toolbox has every tool we use."
 echo "Size with everything: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 
