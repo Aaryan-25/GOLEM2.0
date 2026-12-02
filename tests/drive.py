@@ -66,7 +66,11 @@ login("arise"); ok("reached the login screen and logged in")
 send("doas sh -c 'echo DOAS-$((40+2))'"); wait("DOAS-42", password="arise"); wait("$ ")
 ok("doas works (admin rights after your password)")
 
-send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))"); wait("DATA-42"); wait("$ ")
+send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
+if wait("DATA-42", timeout=60, quiet=True) != "DATA-42":     # (show why, then stop)
+    send("ls -l /run/golem/rooms/; cat /proc/cmdline; ls -l /dev/disk/by-partlabel/ /dev/disk/by-partuuid/; ls /sys/class/block/; echo END-$((40+2))")
+    wait("END-42", timeout=30); fail("your data room isn't in use (see above)")
+wait("$ ")
 ok("your data room was made and is in use")
 
 send("cat /etc/golem/version"); wait("$ ")
