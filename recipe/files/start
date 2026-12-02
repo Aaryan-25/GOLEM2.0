@@ -29,7 +29,9 @@ rooms() {
     disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${me##*/}/..")")
     $bb mkdir -p /run/golem/rooms; $bb rm -f /run/golem/rooms/*
     for p in /sys/class/block/${disk##*/}*; do
-        n=$($bb grep '^PARTNAME=' "$p/uevent" 2>/dev/null | $bb cut -d= -f2)
+        n=$(/usr/bin/udevadm info -q property -p "$p" 2>/dev/null | $bb grep '^ID_PART_ENTRY_NAME=' | $bb cut -d= -f2)
+        [ -n "$n" ] || n=$($bb grep '^PARTNAME=' "$p/uevent" 2>/dev/null | $bb cut -d= -f2)   # (rooms re-added on the
+                                                                     # first start lose this name in the kernel)
         case "$n" in golem-*) /usr/bin/ln -sf "/dev/${p##*/}" "/run/golem/rooms/${n#golem-}" ;; esac
     done
 }
