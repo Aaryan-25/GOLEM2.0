@@ -14,6 +14,14 @@ alert() {
     if [ "$(get bw off)" = on ]; then c='\033[7m'; else c='\033[41;97m'; fi
     printf "\n$c  RED ALERT: %s  \033[0m\n" "$1" > /dev/tty1 2>/dev/null
     echo "$($bb date): RED ALERT: $1" >> /run/golem/alerts.log
+    # The keyboard light pulses 3 times (the Asus), then goes back to how it was.
+    # 📝 based on old Golem: keylight/keylight.py (the red-alert pulse).
+    for k in /sys/class/leds/*kbd_backlight*; do
+        [ -e "$k/brightness" ] || continue
+        ( was=$($bb cat "$k/brightness"); max=$($bb cat "$k/max_brightness")
+          for i in 1 2 3; do echo "$max" > "$k/brightness"; $bb sleep 0.3; echo 0 > "$k/brightness"; $bb sleep 0.3; done
+          echo "$was" > "$k/brightness" ) &
+    done
 }
 [ "$1" = alert ] && { alert "$2"; exit 0; }
 

@@ -24,6 +24,9 @@
 #include <sys/wait.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#include "stb_image.h"                 /* look packs' pictures (grayscale PNG) */
 
 #define FONT_REG "/usr/local/share/golem/Caladea-Regular.ttf"
 #define FONT_BOLD "/usr/local/share/golem/Caladea-Bold.ttf"
@@ -39,6 +42,7 @@ static int chosen = AUTO, level = MID;
 static SDL_Window *win;
 static Uint8 ink = 255, paper = 0;        /* white-on-black, or black-on-white (the Face) */
 static SDL_Renderer *ren;
+static SDL_Texture *scenery;                /* a look pack's start screen (Start panel only) */
 static int W, H;
 
 typedef struct { stbtt_bakedchar ch[96]; SDL_Texture *tex; float size; } Font;
@@ -302,6 +306,10 @@ static void draw_all(void) {
     }
     fill(W * 0.33f, H * 0.2f, 1, H * 0.7f, 0.25f);
 
+    if (scenery) {                                   /* the look pack's start screen, faint, behind the right side */
+        SDL_SetTextureAlphaModFloat(scenery, 0.3f);
+        SDL_FRect r = {content.x, content.y, content.w, content.h}; SDL_RenderTexture(ren, scenery, NULL, &r);
+    }
     /* The right side, gathering out of sand after a page change */
     float since = (SDL_GetTicks() - change_at) / 1000.0f;
     if (level != ULTRA && since < 1.2f && ngrains) {
@@ -372,6 +380,28 @@ static int measure(void) {
 
 /* Reads the look from the settings and applies it at once: Face, text size, night light, filter, animations. */
 static int measured = -1;
+/* Look pack: the Start panel shows its start-screen picture behind its right side (loaded only while
+   the Start panel is open). The pack's look.txt says which file: "start-screen: picture.png". */
+static void load_scenery(void) {
+    char pack[64] = "none", path[400], line[300];
+    setting("look_pack", pack, sizeof pack);
+    if (!strcmp(pack, "none") || strchr(pack, '/')) return;
+    snprintf(path, sizeof path, "/home/.looks/%s/look.txt", pack);
+    FILE *f = fopen(path, "r"); if (!f) return;
+    char file[200] = "";
+    while (fgets(line, sizeof line, f))
+        if (!strncmp(line, "start-screen:", 13)) sscanf(line + 13, "%199s", file);
+    fclose(f);
+    if (!*file || strstr(file, "..")) return;
+    snprintf(path, sizeof path, "/home/.looks/%s/%s", pack, file);
+    int w, h, n; unsigned char *g = stbi_load(path, &w, &h, &n, 1);          /* grayscale */
+    if (!g) return;
+    unsigned char *rgba = malloc((size_t)w * h * 4);
+    for (int i = 0; i < w * h; i++) { rgba[4*i] = rgba[4*i+1] = rgba[4*i+2] = g[i]; rgba[4*i+3] = 255; }
+    SDL_Surface *sf = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, rgba, w * 4);
+    if (sf) { scenery = SDL_CreateTextureFromSurface(ren, sf); SDL_DestroySurface(sf); }
+    free(rgba); stbi_image_free(g);
+}
 void load_look(void) {
     char anim[16] = "auto";
     setting("face", face, sizeof face); setting("textsize", textsize, sizeof textsize);
@@ -410,6 +440,7 @@ int main(int argc, char **argv) {
     pages_run("index", "", "", add_page);
     if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
     load_look();
+    if (argc > 1 && !strcmp(argv[1], "start")) load_scenery();
     list_pages(); open_page();
     fprintf(stderr, "panel: drawing with %s, animations: %s, %d pages\n", SDL_GetRendererName(ren), LEVEL_NAME[level], NPAGES);
 
@@ -458,7 +489,7 @@ int main(int argc, char **argv) {
             }
             got = SDL_PollEvent(&e);
         }
-        if (exit_with >= 0) { SDL_Quit(); return exit_with; }
+        if (exit_with >= 0) { if (scenery) SDL_DestroyTexture(scenery); SDL_Quit(); return exit_with; }
         check_alert();
         draw_all();
         SDL_RenderPresent(ren);

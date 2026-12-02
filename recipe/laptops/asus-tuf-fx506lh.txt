@@ -20,4 +20,5 @@ firmware: rtw88/rtw8822c_fw.bin
 firmware: rtw89/rtw8852a_fw*.bin
 firmware: iwlwifi-QuZ-*             # Intel AX201 on Comet Lake
 firmware: rtl_nic/rtl8168h-*        # Realtek wired internet (gigabit)
-# Later (their items): NVIDIA (Echo), sound, Bluetooth, the webcam, the keyboard's colour light.
+driver: snd_hda_intel snd_sof_pci_intel_cnl   # sound (the plain way, or SOF if its mics need it)
+# Later (their items): NVIDIA (Echo), Bluetooth, the webcam, the keyboard's colour light.

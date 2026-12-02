@@ -52,3 +52,7 @@ chmod
 base64
 stty
 ls
+tar           # packs your files into one (saves on the pendrive)
+gzip          # makes saves smaller
+gunzip        # opens saves again
+nc            # sends a page to a network printer (printing, without a big print system)

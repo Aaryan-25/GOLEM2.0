@@ -159,3 +159,10 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: each room's kernel and starter pack live in the start room (outside the lock), which grows from 64 to 256 MB; the system file is 992 MB so the lock fits in the 1 GB room.
 - 📝 decided by itself: `update from ADDRESS` (the virtual laptop test installs its own cook, so updates are tested before publishing; the published v32 can't open a locked room).
 - (❓ answered by the Council, 2 Dec evening: one password per start, see above.)
+
+## 2 Dec 2026, evening (Builder): 📝 decided by itself, FATE's bits (proper build)
+- 📝 decided by itself: one password per start = the first screen logs in by itself once per start after the unlock (Council's answer).
+- 📝 decided by itself: sound with the kernel's drivers, ALSA's tools and SOF firmware; WEAVE > Sound (volume, mute, mic off at every start, test sound).
+- 📝 decided by itself: pendrive saves = system room copy + my files, in the locked data room; loading goes through the other room and restores files on the next start; the automatic save before updates stays in the app only.
+- 📝 decided by itself: printing without a print system (USB direct, network port 9100); touchpad on/off; keyboard light pulse on red alert.
+- 📝 decided by itself: look-pack import checks and imports packs into the locked data room; the Start panel shows the start screen.

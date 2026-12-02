@@ -60,11 +60,25 @@ jobs:
             -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen,id=penusb,bootindex=1 \
             -drive if=none,id=pc,format=raw,file=pc.img -device virtio-blk-pci,drive=pc,bootindex=2 \
             -nic user,model=virtio-net-pci \
+            -audiodev none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
             -vga std -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &
           sleep 2
+          # A tiny look pack for the import test: one grayscale picture (good) and one in colour (refused).
+          mkdir -p out/looks-test && python3 - <<'PY'
+          import zlib, struct
+          def png(path, colour):
+              w = h = 4; ct = 2 if colour else 0; px = 3 if colour else 1
+              raw = b"".join(b"\0" + bytes([128] * w * px) for _ in range(h))
+              c = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+              open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + c(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ct, 0, 0, 0)) + c(b"IDAT", zlib.compress(raw)) + c(b"IEND", b""))
+          png("out/looks-test/grey.png", False); png("out/looks-test/colour.png", True)
+          open("out/looks-test/look.txt", "w").write("start-screen: grey.png\n")
+          PY
           (cd out && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)   # this cook, for "update from" (10.0.2.2 inside)
+          (nohup sh -c 'nc -l 9100 > printed.txt' >/dev/null 2>&1 &)        # a pretend network printer (10.0.2.2:9100 inside)
           python3 tests/drive.py
+          grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2
 

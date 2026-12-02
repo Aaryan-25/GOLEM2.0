@@ -153,10 +153,9 @@ rm -rf "${ROOT:?}"/etc/dracut.conf.d "${ROOT:?}"/usr/lib/dracut
 echo "Starter-pack maker taken off:$OFF ($BEFORE -> $(du -xsm "$ROOT" | cut -f1) MB)" | tee -a "$OUT/parts-received.txt"
 # Four small cuts (Keeper, 2 Dec 2026). Each prints its before -> after size in MB.
 mb() { du -xsm "$@" 2>/dev/null | tail -n1 | cut -f1; }
-# 1. Sound settings (ALSA): sound is off and nothing on GOLEM2.0 can play sound (no sound library is even here).
-echo "Sound settings: $(mb "$ROOT/usr/share/alsa") MB, from:" | tee -a "$OUT/parts-received.txt"
-why alsa-ucm-conf "  " | sort -u | tee -a "$OUT/parts-received.txt"; why alsa-firmware "  " | sort -u | tee -a "$OUT/parts-received.txt"
-rm -rf "${ROOT:?}"/usr/share/alsa
+# 1. Sound settings (ALSA): kept now, sound is on (proper build, 2 Dec); they tell the sound drivers
+#    how each laptop's speakers, headphones and mics are wired.
+echo "Sound settings: $(mb "$ROOT/usr/share/alsa") MB (kept: sound is on)" | tee -a "$OUT/parts-received.txt"
 # 2. Text converters (gconv): keep only the common ones (UTF-16/32/7, Western European); plain text (UTF-8)
 #    is built into the C library. The converter index (.cache) goes too, so the C library reads the plain
 #    list and simply says "can't convert" for a removed one, instead of failing to find it.
@@ -204,7 +203,8 @@ cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
 cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd "$ROOT/usr/local/bin/"
-for t in update save laptop golem-install start golem-passwd; do chmod +x "$ROOT/usr/local/bin/$t"; done
+cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look "$ROOT/usr/local/bin/"
+for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"

@@ -18,4 +18,5 @@ firmware: i915/bxt_dmc_*            # graphics power saving
 firmware: iwlwifi-7265D-*           # Intel AC-7265
 firmware: ath10k/QCA9377/*          # Qualcomm QCA9377
 firmware: rtl_nic/rtl8106e-*        # Realtek wired internet (10/100)
-# Later (their items): sound (Realtek ALC3234), Bluetooth, the webcam.
+driver: snd_hda_intel               # sound (Realtek ALC3234 on Intel's sound chip)
+# Later (their items): Bluetooth, the webcam.

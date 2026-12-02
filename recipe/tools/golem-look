@@ -1,0 +1,50 @@
+#!/usr/local/bin/sh
+# golem-look: look packs (MIMIC > Import look). A look pack is a folder made separately and dropped in:
+#   look.txt   one line per piece, saying what each file is for:
+#                start-screen: picture.png          (also: lock-screen, waking-up, carved-letters)
+#                opening-animation: strip.png frames=12 timing=strip.txt   (also: transitions)
+#                sound-start: start.wav             (also: sound-alert, sound-lock, sound-wake)
+#   pictures   grayscale PNG (black and white, like GOLEM2.0)
+#   animations one image strip (frames side by side) + a timing file; fewer frames are shown on lighter
+#              animation levels (1 frame on Ultra light)
+#   sounds     short WAV (at most 1 MB each)
+# Packs are loaded only when shown and freed right after; sand and drift stay drawn by code.
+#   golem-look check DIR     checks a pack against these rules; says what's wrong, or OK and its size
+#   golem-look import DIR    checks, then copies it into your locked data room (/home/.looks/NAME)
+bb=/usr/local/bin/busybox
+L=/home/.looks
+b64at() { $bb dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null | $bb base64; }   # bytes, as base64
+check() {
+    d=$1; bad=""
+    [ -f "$d/look.txt" ] || { echo "No look.txt in $d."; return 1; }
+    while read -r kind file rest; do
+        case "$kind" in ""|\#*) continue ;; esac
+        kind=${kind%:}; f="$d/$file"
+        [ -f "$f" ] || { bad="$bad\n- $kind: $file is missing"; continue; }
+        case "$kind" in
+            start-screen|lock-screen|waking-up|carved-letters|opening-animation|transitions)
+                [ "$(b64at "$f" 0 8)" = "iVBORw0KGgo=" ] || { bad="$bad\n- $file isn't a PNG picture"; continue; }
+                case "$(b64at "$f" 25 1)" in AA==|BA==) ;; *) bad="$bad\n- $file has colours (only grayscale)";; esac
+                case "$kind" in opening-animation|transitions)
+                    case "$rest" in *frames=[0-9]*) ;; *) bad="$bad\n- $kind: say how many frames (frames=N)";; esac
+                    t=$(echo "$rest" | $bb grep -o 'timing=[^ ]*' | $bb cut -d= -f2)
+                    [ -n "$t" ] && [ -f "$d/$t" ] || bad="$bad\n- $kind: its timing file is missing (timing=FILE)" ;;
+                esac ;;
+            sound-*)
+                [ "$($bb dd if="$f" bs=1 count=4 2>/dev/null)" = RIFF ] && [ "$($bb dd if="$f" bs=1 skip=8 count=4 2>/dev/null)" = WAVE ] \
+                    || { bad="$bad\n- $file isn't a WAV sound"; continue; }
+                [ "$(/usr/bin/stat -c %s "$f")" -le 1048576 ] || bad="$bad\n- $file is longer than a short sound (1 MB)" ;;
+            *) bad="$bad\n- \"$kind\" isn't something a look pack can change" ;;
+        esac
+    done < "$d/look.txt"
+    if [ -n "$bad" ]; then printf "Not a valid look pack:$bad\n"; return 1; fi
+    mb=$(du -sm "$d" | $bb cut -f1)
+    echo "OK: $mb MB$( [ "$mb" -gt 20 ] && echo ' (heavy for the Dell: the Keeper should measure it)')"
+}
+case "$1" in
+    check)  check "$2" ;;
+    import) check "$2" || exit 1
+            n=$($bb basename "$2" | $bb tr -c 'A-Za-z0-9_\n-' '_'); $bb mkdir -p "$L"
+            $bb rm -rf "${L:?}/$n"; $bb cp -r "$2" "$L/$n" && echo "Imported \"$n\"." ;;
+    *) echo "Use: golem-look check DIR | golem-look import DIR" ;;
+esac

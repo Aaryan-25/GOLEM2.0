@@ -71,6 +71,14 @@ login("arise"); ok("reached the login screen and logged in")
 send("doas sh -c 'echo DOAS-$((40+2))'"); wait("DOAS-42", password="arise"); wait("$ ")
 ok("doas works (admin rights after your password)")
 
+# One password per start: the first screen logged in by itself after the unlock (and the Start panel
+# opened there). Close it, so the panel tests below can use the screen.
+send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); killall panel 2>/dev/null; true'")
+if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
+    fail("the first screen didn't log in by itself after the unlock")
+wait("$ "); time.sleep(2)
+ok("one password per start: the first screen logged in by itself after the unlock (its Start panel closed for the tests)")
+
 send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
 if wait("DATA-42", timeout=60, quiet=True) != "DATA-42":     # (show why, then stop)
     send("ls -l /run/golem/rooms/; cat /proc/cmdline; ls -l /dev/disk/by-partlabel/ /dev/disk/by-partuuid/; ls /sys/class/block/; echo END-$((40+2))")
@@ -187,6 +195,25 @@ send("pgrep -x panel || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ "
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
+# FATE's bits (proper build): sound, printing, look packs.
+send("amixer get Master >/dev/null && doas /usr/local/lib/golem/pages sound do up && echo SOUND-$((40+2))")
+wait("SOUND-42", timeout=30, password="arise"); wait("$ ")
+ok("sound: a sound card is found and the Sound page turns the volume up")
+send("doas sh -c 'echo printer=10.0.2.2 >> /etc/golem/settings.conf; golem-print test 10.0.2.2'")
+if wait("Sent to", "No printer", timeout=60, password="arise") != "Sent to": fail("printing a test page failed")
+wait("$ "); ok("printing: a test page was sent to the network printer (checked on the other side after the test)")
+send("mkdir -p ~/looks/testpack && cd ~/looks/testpack && for f in look.txt grey.png colour.png; do curl -s -O http://10.0.2.2:8000/looks-test/$f; done; cd")
+wait("$ ")
+send("doas golem-look import /home/lilgolemwitch/looks/testpack")
+if wait("Imported", "Not a valid", timeout=30, password="arise") != "Imported": fail("a good look pack wasn't imported")
+wait("$ ")
+send("echo 'start-screen: colour.png' > ~/looks/testpack/look.txt; doas golem-look check /home/lilgolemwitch/looks/testpack")
+if wait("has colours", "OK:", timeout=30, password="arise") != "has colours": fail("a colour picture wasn't refused")
+wait("$ ")
+send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; pgrep -x panel >/dev/null && echo PACK-$((40+2)); doas killall panel")
+wait("PACK-42", timeout=60, password="arise"); wait("$ ")
+ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
+
 
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
 # (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
@@ -200,6 +227,17 @@ if wait("Installed.", "failed", "Couldn't", "didn't", timeout=900, password="ari
     fail("installing onto the PC's disk failed")
 wait("$ ")
 ok("installed onto the PC's own disk (only after the word ERASE)")
+
+# Game-like saves on the pendrive: save, change a file, load the save; after the restart below the
+# file is back as it was in the save.
+send("echo before > ~/save-marker; doas save make s1")
+if wait("Saved.", "failed", "Not enough", timeout=900, password="arise") != "Saved.": fail("making a save on the pendrive failed")
+wait("$ ")
+send("doas save list"); wait("s1", timeout=30, password="arise"); wait("$ ")
+send("echo after > ~/save-marker; doas save load s1")
+if wait("Ready.", "failed", "Couldn't", timeout=900, password="arise") != "Ready.": fail("loading a save on the pendrive failed")
+wait("$ ")
+ok("saves on the pendrive: made, listed, and loaded (it comes back on the next start)")
 
 send("doas golem-passwd")
 wait("Current password:", password="arise"); send("arise")
@@ -224,6 +262,9 @@ send("grep -o 'golem.room=[ab]' /proc/cmdline"); r = wait("golem.room=b", "golem
 if r != "golem.room=b":
     fail("it started room A again, not the updated room B")
 ok("it started from room B, the updated room")
+send("cat ~/save-marker"); r = wait("before", "after", timeout=30); wait("$ ")
+if r != "before": fail("the loaded save didn't bring the file back as it was")
+ok("the loaded save brought your files back as they were (a file changed after saving came back)")
 
 mon("device_del penusb"); time.sleep(3)          # unplug the pendrive...
 mon("system_reset")                                # ...and press the reset button (its running system just lost its disk)
