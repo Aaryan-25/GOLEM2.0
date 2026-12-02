@@ -65,7 +65,7 @@ ok("the starter-pack maker (dracut) is off the system; the starter pack itself i
 
 # PLAN 1.2 step (a): the first start grew the letterbox and made it exFAT. The test's pretend
 # pendrive is 8 GB, so it gets half the free space (about 3 GB) instead of 32 GB; check it's over 2 GB.
-send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /dev/disk/by-partlabel/golem-box))/size); [ $n -gt 4194304 ] && mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1090*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
+send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /run/golem/rooms/box))/size); [ $n -gt 4194304 ] && mount -t exfat /run/golem/rooms/box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1090*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
 wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
 ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, kept its files and has the Golem Key app with its seed")
 send("laptop; laptop check")
@@ -99,7 +99,7 @@ ok("the part list includes serial numbers and the network address (MAC), as chos
 send("doas sh -c \"grep -qiE 'Red Hat|Virtio' /tmp/parts.txt && echo NAMES-\\$((40+2))\"")
 wait("NAMES-42", timeout=30, password="arise"); wait("$ ")
 ok("the part list shows part names (the trimmed hardware name list still works)")
-send("doas sh -c 'mount -t exfat /dev/disk/by-partlabel/golem-box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
+send("doas sh -c 'mount -t exfat /run/golem/rooms/box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
 wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
 
@@ -160,6 +160,19 @@ if FIRST:
     ok("no tested version on GitHub yet, so the update part is skipped this time")
     sys.exit(0)
 
+# Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
+# (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
+send("echo hello > ~/install-marker; doas golem-install disks")
+if wait("/dev/vda|", "$ ", timeout=30, password="arise") != "/dev/vda|":
+    fail("Install doesn't offer the PC's own disk")
+wait("$ ")
+send("doas golem-install to /dev/vda NO"); wait("Nothing done", timeout=30, password="arise"); wait("$ ")
+send("doas golem-install to /dev/vda ERASE")
+if wait("Installed.", "failed", "Couldn't", "didn't", timeout=900, password="arise") != "Installed.":
+    fail("installing onto the PC's disk failed")
+wait("$ ")
+ok("installed onto the PC's own disk (only after the word ERASE)")
+
 send("doas passwd lilgolemwitch")
 wait("ew password:", password="arise"); send("golemtest")
 wait("etype"); send("golemtest"); wait("$ ")
@@ -174,8 +187,18 @@ wait("$ "); ok("update wrote the newest tested version into room B")
 send("doas reboot"); wait("ssword:", timeout=30); send("golemtest")
 login("golemtest"); ok("restarted and logged in with the KEPT password")
 
-send("grep -o 'golem-[ab]' /proc/cmdline"); r = wait("golem-b", "golem-a", timeout=30)
-if r != "golem-b":
+send("grep -o 'golem.room=[ab]' /proc/cmdline"); r = wait("golem.room=b", "golem.room=a", timeout=30)
+if r != "golem.room=b":
     fail("it started room A again, not the updated room B")
 ok("it started from room B, the updated room")
+
+mon("device_del penusb"); time.sleep(3)          # unplug the pendrive...
+mon("sendkey ctrl-alt-delete")                     # ...and restart (Ctrl+Alt+Del: no files needed from it)
+login("arise"); ok("with the pendrive unplugged, it started from the PC's disk; logged in with the password it was installed with")
+send("readlink -f /run/golem/rooms/a; grep -q ' /home ' /proc/mounts && cat ~/install-marker")
+if wait("hello", "$ ", timeout=30) != "hello":
+    fail("the installed system lacks your files or its data room")
+wait("$ ")
+send("readlink -f /run/golem/rooms/a | grep -q vda && echo ONPC-$((40+2))"); wait("ONPC-42", timeout=30); wait("$ ")
+ok("the installed system runs from the PC's disk, with its own data room holding your files")
 print("PASS: everything works")

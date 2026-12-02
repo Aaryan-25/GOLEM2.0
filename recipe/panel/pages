@@ -99,7 +99,13 @@ power.do)
         lock) v=$(cycle idle_lock "5 10 15 30 never"); set_ idle_lock "$v"; echo "Lock after: $v" ;;
     esac; $bb killall -HUP golem-input 2>/dev/null ;;
 
-install.show) later "Installing GOLEM2.0 onto this PC comes in step 1.5 (tried on the virtual laptop first)." ;;
+install.show)
+    txt "Install onto this PC" "" "Erases the chosen disk and puts GOLEM2.0 there (your password, settings and files come along). Tried on the virtual laptop for now."
+    n=0; /usr/local/bin/golem-install disks | while IFS='|' read -r dev size model; do
+        echo "ask|$dev  $model|$size|to $dev|Type ERASE (in capitals) to erase this whole disk and install. Anything on it is lost."
+    done
+    [ -n "$(/usr/local/bin/golem-install disks)" ] || txt "No disk to use" "" "No disk of this PC can be used (the pendrive and USB drives never are; at least 8 GB)." ;;
+install.do) /usr/local/bin/golem-install to "${act#to }" "$in" 2>&1 | $bb tail -n 3 ;;
 
 running.show)
     txt "Running now" "memory" "Everything running, biggest first. Enter: close it (Enter twice)."
@@ -283,7 +289,7 @@ keylight.do)
 # ---------------------------------------------------------------- TRUE NAME
 about.show)
     txt "Version" "$($bb cat /etc/golem/version)" ""
-    txt "Room" "$($bb grep -o 'golem-[ab]' /proc/cmdline | $bb cut -d- -f2 | $bb tr ab AB)" "Updates go into the other room."
+    txt "Room" "$($bb grep -o 'golem.room=[ab]' /proc/cmdline | $bb cut -d= -f2 | $bb tr ab AB)" "Updates go into the other room."
     inapp && txt "Running in" "the Golem Key app (Windows)" ""
     txt "Laptop" "$(/usr/local/bin/laptop)" "Recognised from what the laptop reports; its drivers load by themselves."
     set -- $($bb free -m | $bb grep Mem:); txt "Memory" "$3 MB used of $2 MB" ""

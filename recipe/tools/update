@@ -16,8 +16,8 @@ stop() { echo "Update stopped: $1"; exit 1; }
 
 # Which room am I running from, and which is the other one?
 case "$($bb cat /proc/cmdline)" in
-    *golem-a*) here=a; there=b; there_number=1 ;;
-    *golem-b*) here=b; there=a; there_number=0 ;;
+    *golem.room=a*|*=golem-a\ *) here=a; there=b; there_number=1 ;;      # (golem-a: older boot menus)
+    *golem.room=b*|*=golem-b\ *) here=b; there=a; there_number=0 ;;
     *) stop "can't tell which room is running." ;;
 esac
 current=$($bb cat /etc/golem/version)
@@ -53,7 +53,7 @@ if [ -n "$(/usr/local/bin/save line)" ]; then
 fi
 
 # 4. Write it into the other room.
-target=/dev/disk/by-partlabel/golem-$there
+target=/run/golem/rooms/$there
 [ -b "$target" ] || stop "room $there not found."
 echo "Writing into room $there..."
 $bb unxz -c system.img.xz | $bb dd of="$target" bs=1M 2>/dev/null || stop "writing failed. Room $here is untouched."
@@ -68,7 +68,7 @@ done
 $bb umount /run/newroom
 
 # 6. Tell the boot menu to start the new room next time.
-$bb mount /dev/disk/by-partlabel/golem-start /mnt || stop "can't open the start room."
+$bb mount /run/golem/rooms/start /mnt || stop "can't open the start room."
 $bb mkdir -p /mnt/golem
 echo "set default=$there_number" > /mnt/golem/room.cfg
 $bb umount /mnt

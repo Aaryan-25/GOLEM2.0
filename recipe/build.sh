@@ -196,7 +196,7 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save tools/laptop "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save" "$ROOT/usr/local/bin/laptop"
+cp tools/update tools/save tools/laptop tools/golem-install "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save" "$ROOT/usr/local/bin/laptop" "$ROOT/usr/local/bin/golem-install"
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.

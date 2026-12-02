@@ -43,6 +43,7 @@ jobs:
           sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr
           xz -dk out/golem2.img.xz
           truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
+          truncate -s 8G pc.img             # the virtual laptop's own empty disk (to try "Install onto this PC")
           # Like you would in Windows: drop a (pretend) token file into the letterbox.
           printf 'test-token-for-the-virtual-laptop\r\n' > github-token.txt
           mcopy -i out/golem2.img@@2113M github-token.txt ::/github-token.txt
@@ -56,7 +57,8 @@ jobs:
           qemu-system-x86_64 -machine q35,accel=kvm -m 2048 -smp 2 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=vars.fd \
-            -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen \
+            -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen,id=penusb,bootindex=1 \
+            -drive if=none,id=pc,format=raw,file=pc.img -device virtio-blk-pci,drive=pc,bootindex=2 \
             -nic user,model=virtio-net-pci \
             -vga std -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &

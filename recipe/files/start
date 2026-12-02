@@ -21,12 +21,26 @@ $bb hostname golem
 /usr/bin/udevadm trigger --action=add
 /usr/bin/udevadm settle
 
+# The rooms of THIS disk (the one GOLEM2.0 started from), as /run/golem/rooms/start, a, b, box, data.
+# A pendrive and a PC GOLEM2.0 was installed on use the same room names; these links never mix them up.
+rooms() {
+    me=$($bb readlink -f "/dev/disk/by-partuuid/$(sed -n 's/.*root=PARTUUID=\([^ ]*\).*/\1/p' /proc/cmdline 2>/dev/null)")
+    [ -b "$me" ] || me=$($bb readlink -f /dev/disk/by-partlabel/golem-start)      # (older boot menus)
+    disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${me##*/}/..")")
+    $bb mkdir -p /run/golem/rooms; $bb rm -f /run/golem/rooms/*
+    for p in /sys/class/block/${disk##*/}*; do
+        n=$($bb grep '^PARTNAME=' "$p/uevent" 2>/dev/null | $bb cut -d= -f2)
+        case "$n" in golem-*) $bb ln -sf "/dev/${p##*/}" "/run/golem/rooms/${n#golem-}" ;; esac
+    done
+}
+rooms
+
 # Your data room: your own files live here (at /home), and updates never touch it.
 # On the very first start it doesn't exist yet, so it's made from the pendrive's free space.
 # Just before that, on the pendrive, the small letterbox grows into the big one (32 GB, exFAT)
 # and gets the Golem Key app ready. (Inside the app, its own pendrive gets room B here instead.)
-if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
-    part=$($bb readlink -f /dev/disk/by-partlabel/golem-start)                 # e.g. /dev/sdb1
+if [ ! -e /run/golem/rooms/data ]; then
+    part=$($bb readlink -f /run/golem/rooms/start)                 # e.g. /dev/sdb1
     disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${part##*/}/..")")   # e.g. /dev/sdb
     newroom() {   # newroom SIZE NAME: a new room in the free space (SIZE empty = all of it)
         echo ",$1,L" | /usr/bin/sfdisk -q --no-reread --append "$disk"
@@ -36,8 +50,8 @@ if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
     if [ -b "$disk" ]; then
         echo "GOLEM2.0: getting your pendrive ready (first start only, a minute or two)..."
         /usr/bin/sfdisk -q --no-reread --relocate gpt-bak-std "$disk"          # use the whole pendrive
-        [ -e /dev/disk/by-partlabel/golem-b ] || newroom 1024M golem-b          # (the app's pendrive)
-        box=$($bb readlink -f /dev/disk/by-partlabel/golem-box 2>/dev/null); box=${box##*/}
+        [ -e /run/golem/rooms/b ] || newroom 1024M golem-b          # (the app's pendrive)
+        box=$($bb readlink -f /run/golem/rooms/box 2>/dev/null); box=${box##*/}
         if [ -n "$box" ]; then
             # Letterbox: 32 GB, or half the free space on a smaller pendrive. Its files (README,
             # your token file, the Golem Key app) wait in memory while it's remade as exFAT.
@@ -54,11 +68,11 @@ if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
                 # The Golem Key app's seed: a copy of the start room and of this system room (so
                 # GOLEM2.0 in the app has your password). The app makes its own pendrive from it.
                 if [ -d /run/box/golem-key ]; then
-                    case "$($bb cat /proc/cmdline)" in *golem-b*) here=b ;; *) here=a ;; esac
+                    case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b ;; *) here=a ;; esac
                     seed=/run/box/golem-key/seed.img
-                    $bb dd if=/dev/disk/by-partlabel/golem-start of="$seed" bs=1M seek=1 2>/dev/null
+                    $bb dd if=/run/golem/rooms/start of="$seed" bs=1M seek=1 2>/dev/null
                     $bb sync; $bb mount -o remount,ro / 2>/dev/null           # a still copy of the room
-                    $bb dd if="/dev/disk/by-partlabel/golem-$here" of="$seed" bs=1M seek=65 2>/dev/null   # (written in order, so no conv= needed)
+                    $bb dd if="/run/golem/rooms/$here" of="$seed" bs=1M seek=65 2>/dev/null   # (written in order, so no conv= needed)
                     $bb mount -o remount,rw /
                     $bb dd if=/dev/zero of="$seed" bs=1M seek=1089 count=1 2>/dev/null
                     printf 'label: gpt\nstart=1MiB, size=64MiB, type=uefi, name=golem-start\nstart=65MiB, size=1024MiB, type=linux, name=golem-a\n' \
@@ -73,11 +87,11 @@ if [ ! -e /dev/disk/by-partlabel/golem-data ]; then
             $bb rm -rf /run/boxfiles
         fi
         newroom "" golem-data
-        /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle
-        /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/disk/by-partlabel/golem-data
+        /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle; rooms
+        /usr/bin/mkfs.ext4 -q -L GOLEMDATA /run/golem/rooms/data
     fi
 fi
-if $bb mount /dev/disk/by-partlabel/golem-data /home 2>/dev/null; then
+if $bb mount /run/golem/rooms/data /home 2>/dev/null; then
     [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }
 else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
@@ -87,7 +101,7 @@ fi
 #  1. If you put github-token.txt in it, move the token to where only admin can read it,
 #     then delete the file from the letterbox.
 #  2. Write the boot diary (GOLEM-DIARY.TXT) there, so you can read it from Windows.
-if [ -e /dev/disk/by-partlabel/golem-box ] && { $bb mount -t exfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null || $bb mount -t vfat /dev/disk/by-partlabel/golem-box /mnt 2>/dev/null; }; then
+if [ -e /run/golem/rooms/box ] && { $bb mount -t exfat /run/golem/rooms/box /mnt 2>/dev/null || $bb mount -t vfat /run/golem/rooms/box /mnt 2>/dev/null; }; then
     note="No new token."
     for f in /mnt/github-token*; do
         [ -f "$f" ] || continue
