@@ -208,6 +208,8 @@ for name, inside, kind in (("wgtest.conf", "10.99.0.1", "WireGuard"), ("ovtest.o
 send("curl -sf -m 10 -o /dev/null http://10.0.2.2:8000/version.txt && echo BACK-$((40+2))")
 wait("BACK-42", timeout=30); wait("$ ")
 ok("with the VPN off, the normal way out works again")
+# (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
+send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 
 # ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
