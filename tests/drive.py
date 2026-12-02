@@ -279,6 +279,21 @@ send(NET); wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("the Mask and the Lantern guard each other: the firewall removed behind its back -> Red alert and dark at once")
 
+# Zones, part 1: rooms. Private: no internet, its own folder; Online: internet, its own folder, only
+# the sites on its list (if it has one); Trusted: my files and the internet.
+send("echo s3cret > ~/secret-marker; room private sh -c '[ -e ~/secret-marker ] && echo LEAK || echo HIDDEN-$((40+2)); curl -s -m 5 -o /dev/null http://10.0.2.2:8000/version.txt && echo NET || echo NO-$((40+2))-NET'")
+wait("HIDDEN-42", timeout=40, password="arise")
+if wait("NO-42-NET", "\nNET", timeout=30) != "NO-42-NET": fail("the Private room reached the internet")
+wait("$ ")
+ok("the Private room: my files hidden, no internet")
+send("room online sh -c '[ -e ~/secret-marker ] && echo LEAK || echo HIDDEN-$((40+2)); curl -sf -m 10 -o /dev/null http://10.0.2.2:8000/version.txt && echo ONLINE-$((40+2))'")
+wait("HIDDEN-42", timeout=40, password="arise"); wait("ONLINE-42", timeout=30); wait("$ ")
+send("doas room sites online add example.org; room online sh -c 'curl -s -m 5 -o /dev/null http://10.0.2.2:8000/version.txt || echo ONLY-$((40+2))-ITS-SITES'; doas room sites online remove example.org")
+wait("ONLY-42-ITS-SITES", timeout=60, password="arise"); wait("Removed", timeout=30, password="arise"); wait("$ ")
+send("room trusted sh -c 'cat ~/secret-marker'"); wait("s3cret", timeout=30, password="arise"); wait("$ ")
+send("doas sh -c '/usr/local/bin/mask truth 20 | grep -q \"room | online\" && echo ROOMLOG-$((40+2))'"); wait("ROOMLOG-42", timeout=30, password="arise"); wait("$ ")
+ok("the Online room: its own folder, the internet, and only its sites when it has a list; the Trusted room: my files")
+
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 

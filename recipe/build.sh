@@ -215,9 +215,11 @@ cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look 
 for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
-cp tools/lantern tools/ask tools/friend tools/asus tools/mask "$ROOT/usr/local/bin/"
-for t in lantern ask friend asus mask; do chmod +x "$ROOT/usr/local/bin/$t"; done
+cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
+for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c        # the Mask's eyes while running
+for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
+    [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern

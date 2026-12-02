@@ -30,7 +30,7 @@ daemon() {   # the tunnel's helper, its state kept in the data room
     up && return 0
     $bb pgrep '^tailscaled$' >/dev/null || {
         /usr/bin/modprobe -q tun; [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }
-        /usr/bin/tailscaled --state="$A/tailscaled.state" --socket="$R/tailscaled.sock" --tun=golemasus \
+        /usr/bin/setpriv --bounding-set=-all,+net_admin,+net_raw --no-new-privs /usr/bin/tailscaled --state="$A/tailscaled.state" --socket="$R/tailscaled.sock" --tun=golemasus \
             --port=41641 </dev/null >>"$A/tailscaled.log" 2>&1 &
     }
     i=0; while [ ! -S "$R/tailscaled.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
@@ -133,7 +133,7 @@ logtail:
   enabled: false
 EOF
     $bb grep -qxF "$HS" /etc/golem/mask-allowed.txt 2>/dev/null || echo "$HS" >> /etc/golem/mask-allowed.txt   # (the Mask knows it)
-    $bb pgrep '^headscale$' >/dev/null || { "$HS" serve -c "$A/hs/config.yaml" </dev/null >>"$A/hs/log.txt" 2>&1 & }
+    $bb pgrep '^headscale$' >/dev/null || { /usr/bin/setpriv --bounding-set=-all --no-new-privs "$HS" serve -c "$A/hs/config.yaml" </dev/null >>"$A/hs/log.txt" 2>&1 & }
     i=0; while [ ! -S "$R/headscale.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
     "$HS" -c "$A/hs/config.yaml" users create golem >/dev/null 2>&1
     # The sync helper: one shared place, "golem", one folder per laptop inside it, only on the tunnel.
