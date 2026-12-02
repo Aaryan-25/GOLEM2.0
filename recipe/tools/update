@@ -10,7 +10,7 @@
 bb=/usr/local/bin/busybox
 REPO=Aaryan-25/GOLEM2.0
 URL=https://github.com/$REPO/releases/latest/download
-KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf /etc/golem/rooms.key"
+KEEPERS="/etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf /etc/golem/rooms.key /etc/golem/lantern/block.txt /etc/golem/lantern/usb-always.txt /etc/golem/lantern/my-rules.nft"
 WORK=/home/.update
 
 stop() { echo "Update stopped: $1"; /usr/bin/cryptsetup close golem-new 2>/dev/null; exit 1; }
