@@ -173,6 +173,17 @@ send(NET)
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 ok("lit again after the panic")
 
+# Live connections and records: company and country, which program, how much.
+send("doas lantern-where 140.82.112.3")
+wait("GitHub, Inc.", timeout=30, password="arise"); wait("$ ")
+ok("the company-and-country list knows who an address belongs to (GitHub, US), without asking anyone")
+send("curl -s -m 25 --limit-rate 2k -o /dev/null https://github.com/ & sleep 5; doas lantern live | grep -i github")
+wait("|curl|", timeout=40, password="arise"); wait("$ ", timeout=40)
+ok("live connections show the site, company, country and program (curl to GitHub)")
+send("sleep 22; doas sh -c '/usr/sbin/conntrack -F >/dev/null 2>&1; sleep 3; grep \"| curl | github.com |\" /home/.lantern/connections.txt | grep -q GitHub && echo REC-$((40+2))'")
+wait("REC-42", timeout=90, password="arise"); wait("$ ")
+ok("every connection is written down when it ends (when, program, site, company, country, how long, how much)")
+
 # ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
 send("i=0; while [ $i -lt 30 ] && [ ! -s /run/parts-result ]; do sleep 1; i=$((i+1)); done; cat /run/parts-result")

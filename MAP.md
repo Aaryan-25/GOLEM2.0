@@ -9,7 +9,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | README.md, PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, MAP.md | The project's pages (see README) |
 | CHAT-PROMPTS.md | The prompt that starts each chat |
 | .gitignore | Files the computer makes by itself, kept out of the repo |
-| **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen; uploads the pendrive file, the system room and the parts list |
+| **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen (the toolbox's source kept between cooks, since busybox.net is often down); uploads the pendrive file, the system room and the parts list |
 | **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox (and hands the Golem Key app to a second job on GitHub's Windows computer, tests/key-test.ps1); uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
 | tests/key-test.ps1 | The Golem Key app test on GitHub's Windows computer: makes the app's pendrive from the seed, logs in, checks memory, internet off/on, saves (make, list, delete, load = restart into it), proper shutdown, nothing left behind |
 | tests/drive.py | The pretend person: types on the text port and checks every answer (also that going online makes the part list, with serials and MAC addresses, and notes it in the diary) |
@@ -47,6 +47,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
 | tools/wifi, tools/phone | Getting online (only while the Lantern is lit) |
 | tools/lantern | The Lantern (WEAVE > Lantern): the firewall (nftables, dark at every start, lit from the panel, your own rules in /etc/golem/lantern/my-rules.nft), the panic (Ctrl+Alt+Esc), every new USB device waiting for your yes, the lookup helper with the blocklist, secret lookups (DNS over HTTPS/TLS) stopped, plain records |
+| lantern/where.c | `lantern-where`: which company and country an address belongs to (from a small file made while cooking from open, public-domain lists; nothing is asked online), and which program owns a connection |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -74,10 +75,11 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
 | /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, start, panel, golem-input, golem-watch |
+| /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft) |
 | /usr/lib/udev/rules.d/90-golem-lantern-usb.rules, /etc/resolv.conf | New USB devices to the Lantern; every lookup asks 127.0.0.1 (the Lantern) |
-| /home/.lantern/ | The Lantern's plain readable records (admin only): lookups.txt (every lookup), records.txt (USB, panics) |
+| /home/.lantern/ | The Lantern's plain readable records (admin only): lookups.txt (every lookup), connections.txt (every connection when it ends: when, program, site, company, country, how long, how much), records.txt (USB, panics), where.db |
 | /run/golem/lantern/ | The Lantern now: state (dark/lit), rules.nft, the blocklist unpacked, the network's lookup servers (upstream), USB devices waiting |
 | /usr/local/lib/golem/pages, start-pages | The Control Panel's and the Start panel's pages |
 | /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |

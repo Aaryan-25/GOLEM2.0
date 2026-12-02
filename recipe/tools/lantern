@@ -12,7 +12,11 @@
 #   lantern usb new PATH    (the hardware-waker) a new USB device arrived: it waits, red alert
 #   lantern blocklist on|off   the list of tracker and advert sites (lookups answer "nowhere")
 #   lantern block SITE | unblock SITE   your own list
-#   lantern records         the latest lookups (plain files in /home/.lantern, admin only)
+#   lantern live            every connection open now: site, address, company, country, program, amount
+#   lantern records         the latest records (plain files in /home/.lantern, admin only):
+#                           lookups.txt (every lookup), connections.txt (every connection when it ends:
+#                           when, program, site, company, country, how long, how much), records.txt
+#   lantern watch           (started while lit) writes connections.txt
 # Every site-name lookup goes through the Lantern's own lookup helper (dnsmasq, on 127.0.0.1); apps
 # can't ask another one, nor the known secret-lookup servers (DNS over HTTPS / TLS).
 # Your own firewall rules: /etc/golem/lantern/my-rules.nft (nftables lines, added inside the
@@ -86,9 +90,64 @@ lookups() {   # the lookup helper's settings, then (re)start it
 
 state() { $bb cat "$R/state" 2>/dev/null || echo dark; }
 
+where_ready() {   # the company-and-country list, unpacked into the data room once per version
+    v=$($bb cat /usr/local/lib/golem/where.version 2>/dev/null)
+    [ -s "$REC/where.db" ] && [ "$($bb cat "$REC/where.version" 2>/dev/null)" = "$v" ] && return
+    $bb unxz -c /usr/local/lib/golem/where.db.xz > "$REC/where.db.new" && /usr/bin/mv "$REC/where.db.new" "$REC/where.db" \
+        && echo "$v" > "$REC/where.version"
+}
+site() {   # the site name the Lantern last looked up for an address
+    $bb tail -n 20000 "$REC/lookups.txt" 2>/dev/null | $bb grep " is $1\$" | $bb tail -n 1 \
+        | while read -r a; do n=${a#*: reply }; n=${n#*: cached }; echo "${n%% is *}"; done
+}
+kb() { [ "${1:-0}" -ge 1048576 ] && echo "$(( $1 / 1048576 )) MB" || echo "$(( (${1:-0} + 1023) / 1024 )) KB"; }
+parse() {   # one connection line from conntrack -> P (proto) S D SP DP (this laptop's side) B1 B2 (bytes out/in) T (seconds)
+    P=""; S=""; D=""; SP=""; DP=""; B1=0; B2=0; T=""; k=0; ev=""
+    for w in $1; do
+        case "$w" in
+            "[NEW]") ev=new ;; "[DESTROY]") ev=end ;;
+            tcp|udp|icmp|icmpv6) [ -z "$P" ] && P=$w ;;
+            src=*) k=$((k+1)); [ $k = 1 ] && S=${w#src=} ;;
+            dst=*) [ $k = 1 ] && D=${w#dst=} ;;
+            sport=*) [ $k = 1 ] && SP=${w#sport=} ;;
+            dport=*) [ $k = 1 ] && DP=${w#dport=} ;;
+            bytes=*) [ $k = 1 ] && B1=${w#bytes=} || B2=${w#bytes=} ;;
+            delta-time=*) T=${w#delta-time=} ;;
+        esac
+    done
+}
+local_addr() { case "$1" in 127.*|::1|"") return 0 ;; esac; return 1; }
+watch() {   # every connection, written down when it ends
+    $bb mkdir -p "$R/apps"
+    /usr/sbin/conntrack -E -e NEW,DESTROY -o timestamp,extended 2>/dev/null | while read -r line; do
+        parse "$line"; local_addr "$D" && continue
+        if [ "$ev" = new ]; then
+            [ -n "$SP" ] && /usr/local/bin/lantern-where app "$P" "$SP" > "$R/apps/$P-$SP" 2>/dev/null
+        elif [ "$ev" = end ]; then
+            app=$($bb cat "$R/apps/$P-$SP" 2>/dev/null); $bb rm -f "$R/apps/$P-$SP"
+            w=$(/usr/local/bin/lantern-where "$D" 2>/dev/null); co=${w#*|}; cc=${co##*|}; co=${co%|*}
+            t=${T:-0}; [ "$t" -ge 60 ] && t="$((t/60))m$((t%60))s" || t="${t}s"
+            echo "$($bb date '+%F %T') | ${app:-?} | $(site "$D") | $D:$DP $P | ${co:-?} | ${cc:-?} | $t | sent $(kb "$B1"), got $(kb "$B2")" >> "$REC/connections.txt"
+        fi
+    done
+}
+live() {
+    /usr/sbin/conntrack -L -o extended 2>/dev/null > "$R/live" || : > "$R/live"
+    n=0
+    while read -r line; do
+        parse "$line"; local_addr "$D" && continue
+        w=$(/usr/local/bin/lantern-where "$D" 2>/dev/null); co=${w#*|}; cc=${co##*|}; co=${co%|*}
+        app=$([ -n "$SP" ] && /usr/local/bin/lantern-where app "$P" "$SP" 2>/dev/null)
+        echo "$(site "$D")|$D:$DP $P|${co:-?}|${cc:-?}|${app:-?}|sent $(kb "$B1"), got $(kb "$B2")"; n=$((n+1))
+    done < "$R/live"
+    [ $n = 0 ] && echo "(nothing)|||||"
+}
+
 dark() {
     rules dark; echo dark > "$R/state"
     $bb killall udhcpc wpa_supplicant 2>/dev/null
+    [ -s "$R/watch.pid" ] && $bb kill "$($bb cat "$R/watch.pid")" 2>/dev/null; $bb rm -f "$R/watch.pid"
+    $bb killall conntrack 2>/dev/null
     for c in $(cards); do $bb ip link set "$c" down 2>/dev/null; done
     [ -n "$(/usr/local/bin/save line 2>/dev/null)" ] && /usr/local/bin/save net OFF >/dev/null 2>&1
     $bb rm -f /run/golem/net-on
@@ -99,6 +158,8 @@ lit() {
     rules lit; echo lit > "$R/state"
     for c in $(cards); do $bb ip link set "$c" up 2>/dev/null; done
     $bb pgrep -x dnsmasq >/dev/null || lookups
+    [ -s "$R/watch.pid" ] && $bb kill -0 "$($bb cat "$R/watch.pid")" 2>/dev/null || {
+        "$0" watch </dev/null >/dev/null 2>&1 & echo $! > "$R/watch.pid"; }
     echo "The Lantern is lit: you can go online (Wi-Fi, the phone, or a cable)."
 }
 
@@ -115,6 +176,11 @@ boot)
     rules dark; echo dark > "$R/state"
     for c in $(cards); do $bb ip link set "$c" down 2>/dev/null; done
     lookups
+    # Connection records: how much each connection carried and for how long.
+    /usr/bin/modprobe -q nf_conntrack; /usr/bin/modprobe -q nf_conntrack_netlink
+    echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct 2>/dev/null
+    echo 1 > /proc/sys/net/netfilter/nf_conntrack_timestamp 2>/dev/null
+    where_ready
     # From now on, every USB device plugged in waits for your yes (the ones already here, like the
     # pendrive GOLEM2.0 runs from, stay). The laptop's own keyboard and touchpad aren't USB.
     for b in /sys/bus/usb/devices/usb*; do [ -f "$b/authorized_default" ] && echo 0 > "$b/authorized_default"; done
@@ -175,7 +241,9 @@ block|unblock)
     [ "$1" = block ] && echo "$2" >> "$L/block.txt"
     lookups; echo "$2: ${1}ed." ;;
 records)
-    $bb tail -n "${2:-20}" "$REC/lookups.txt" 2>/dev/null; $bb tail -n 5 "$REC/records.txt" 2>/dev/null ;;
+    $bb tail -n "${2:-20}" "$REC/connections.txt" 2>/dev/null; $bb tail -n 5 "$REC/records.txt" 2>/dev/null ;;
+live) live ;;
+watch) watch ;;
 ""|status)
     echo "The Lantern is $(state)."
     echo "Lookups: through the Lantern ($($bb pgrep -x dnsmasq >/dev/null && echo running || echo NOT running)); blocklist $(get lantern_blocklist on)."

@@ -16,9 +16,8 @@ xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl
 
 echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
 BB=busybox-1.37.0
-curl -sSfL --connect-timeout 30 -o /tmp/$BB.tar.bz2 https://busybox.net/downloads/$BB.tar.bz2 ||
-  curl -sSfL -o /tmp/$BB.tar.bz2 https://sources.voidlinux.org/$BB/$BB.tar.bz2   # (busybox.net is often down: Void's copy;
-                                                                                  #  the fingerprint below checks either)
+if [ -s /downloads/$BB.tar.bz2 ]; then cp /downloads/$BB.tar.bz2 /tmp/   # (kept between cooks, see cook.yml)
+else curl -sSfL --retry 3 -o /tmp/$BB.tar.bz2 https://busybox.net/downloads/$BB.tar.bz2; fi
 # Check the source is exactly the one we expect (its fingerprint); stop if anyone changed it.
 echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/$BB.tar.bz2" | sha256sum -c -
 tar -xjf /tmp/$BB.tar.bz2 -C /tmp
@@ -230,6 +229,27 @@ curl -sSfL -o /tmp/blocklist "https://raw.githubusercontent.com/StevenBlack/host
 echo "e81e4f7c7bdbca3038eddefb35e32059929a8386be0a317f9f5d86a5bf68e35a  /tmp/blocklist" | sha256sum -c -
 mkdir -p "$ROOT/usr/local/lib/golem"; grep '^0\.0\.0\.0 ' /tmp/blocklist | grep -v ' 0\.0\.0\.0$' | gzip -9 > "$ROOT/usr/local/lib/golem/blocklist.gz"
 echo "Blocklist: $(zcat "$ROOT/usr/local/lib/golem/blocklist.gz" | wc -l) sites ($SB)" | tee -a "$OUT/parts-received.txt"
+# Who each address belongs to (company and country), for live connections and records, without asking
+# anyone: sapics/ip-location-db's "user-country" and "origin-asn" lists (public domain, PDDL), pinned
+# to one version, fingerprint-checked, turned into one small file by lantern/where.c.
+IPDB=243a5bb7f880fb32ca77fbc736aafae0706fb5ab
+mkdir -p /tmp/ipdb
+while read -r sum f; do
+    curl -sSfL --retry 3 -o "/tmp/ipdb/${f##*/}" "https://raw.githubusercontent.com/sapics/ip-location-db/$IPDB/$f"
+    echo "$sum  /tmp/ipdb/${f##*/}" | sha256sum -c -
+done <<'EOF'
+9b65fac645d3b55ec3321ecbcf42daf93644ddd4c8291ddafe882360028a2165 user-country/user-country-ipv4.csv
+5b060632501c8a1c6134ee6b3b5edb4c791078fd7a54673fe9672812f542dc28 user-country/user-country-ipv6.csv
+430cb5aaf6a6f5e23f5a25c99a408b484d7137dd8864a73800420caa20f381bf origin-asn/origin-asn-ipv4.csv
+52f98dad864d222d51efce2107e53eefc81d665624e560bf9670ed1004508d3d origin-asn/origin-asn-ipv6.csv
+EOF
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/lantern-where" lantern/where.c
+"$ROOT/usr/local/bin/lantern-where" build /tmp/ipdb/where.db /tmp/ipdb/user-country-ipv4.csv /tmp/ipdb/user-country-ipv6.csv \
+    /tmp/ipdb/origin-asn-ipv4.csv /tmp/ipdb/origin-asn-ipv6.csv
+xz -6e -T0 -c /tmp/ipdb/where.db > "$ROOT/usr/local/lib/golem/where.db.xz"; echo "$IPDB" > "$ROOT/usr/local/lib/golem/where.version"
+LANTERN_WHERE=/tmp/ipdb/where.db "$ROOT/usr/local/bin/lantern-where" 140.82.112.3 | grep -q 'GitHub.*|US$' \
+    || { echo "The company-and-country list doesn't work"; exit 1; }
+echo "Company-and-country list: $(du -k "$ROOT/usr/local/lib/golem/where.db.xz" | cut -f1) KB packed ($IPDB)" | tee -a "$OUT/parts-received.txt"
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.

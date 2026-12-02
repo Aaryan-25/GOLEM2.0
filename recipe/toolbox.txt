@@ -36,6 +36,7 @@ chown
 
 # Programs
 killall
+kill          # stops one program by its number (the Lantern's record keeper)
 pgrep
 sleep
 

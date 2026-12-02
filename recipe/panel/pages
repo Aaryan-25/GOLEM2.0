@@ -44,6 +44,7 @@ SPELL|Saves|saves|game load save golem key app
 SPELL|Send to Claude|claude|report task
 SPELL|Truth log|truth|log mask
 WEAVE|Lantern|lantern|internet firewall dark lit panic usb blocklist trackers adverts lookups dns records
+WEAVE|Live connections|live|lantern connections sites companies countries programs records
 WEAVE|Wi-Fi|wifi|internet network online
 WEAVE|Phone key|phone|tethering usb internet
 WEAVE|Sound|sound|volume speakers headphones mute mic microphone
@@ -215,6 +216,15 @@ lantern.do)
         blocklist) /usr/local/bin/lantern blocklist "$(cycle lantern_blocklist "on off")" ;;
         block|unblock) /usr/local/bin/lantern $act "$in" ;;
     esac ;;
+
+live.show)
+    row "Look again" "" again "Shows every connection open now."
+    /usr/local/bin/lantern live | while IFS='|' read -r site addr co cc app amt; do
+        [ "$site" = "(nothing)" ] && { txt "Nothing is connected" "" "Nothing goes in or out right now."; continue; }
+        txt "${site:-$addr}" "$app" "$co, $cc. $addr. $amt so far."
+    done
+    txt "Records" "/home/.lantern/connections.txt" "Every connection when it ends: when, program, site, company, country, how long, how much." ;;
+live.do) echo "Looked again." ;;
 
 wifi.show)
     if inapp; then

@@ -173,3 +173,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: the panic key is Ctrl+Alt+Esc; it cuts every USB device except the pendrive GOLEM2.0 runs from.
 - 📝 decided by itself: USB devices already plugged in at the start stay; every later one waits (red alert; this time / every time / keep out on WEAVE > Lantern).
 - 📝 decided by itself: the lookup helper is dnsmasq; the blocklist is StevenBlack's hosts list (MIT, pinned to one version, fingerprint-checked), on by default; records are plain files in /home/.lantern.
+- 📝 decided by itself: live connections and connection records (when, program, site, company, country, how long, how much); company and country from public-domain lists (sapics/ip-location-db), pinned, fingerprint-checked, 3 MB packed, looked up on the laptop only.
+- 📝 decided by itself: the toolbox's source (busybox.net is often down) is kept between cooks in GitHub's cache; still fingerprint-checked.
