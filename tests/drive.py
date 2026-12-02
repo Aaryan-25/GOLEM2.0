@@ -77,7 +77,7 @@ ok("doas works (admin rights after your password)")
 
 # One password per start: the first screen logged in by itself after the unlock (and the Start panel
 # opened there). Close it, so the panel tests below can use the screen.
-send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
+send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! /usr/local/bin/busybox pgrep -x panel >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
 if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
     fail("the first screen didn't log in by itself after the unlock")
 wait("$ ", timeout=60)
@@ -166,7 +166,7 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
     if "Wi-Fi" not in shown:
         print(shown); fail(f"panel ({lvl_name}): pressing E didn't open WEAVE with Wi-Fi")
     mon("sendkey esc"); time.sleep(2)
-    send("cat /tmp/panel.log; pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+    send("cat /tmp/panel.log; /usr/local/bin/busybox pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
     ok(f"Control Panel works with animations: {lvl_name} (opens, tabs switch with sand, Esc closes)")
 
 # F finds anything; a red alert covers the panel until Space x3 (whole-panel choices, 2 Dec).
@@ -190,7 +190,7 @@ if "ALERT" in shown:
     print(shown); fail("the red alert didn't go away after Space x3")
 ok("a red alert covers the panel and Space x3 dismisses it")
 mon("sendkey esc"); time.sleep(2)
-send("pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("/usr/local/bin/busybox pgrep -x panel || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 
 # The Start panel (item 2): opens without a password, six tabs from the same template, CONTINUE closes it.
 send("/usr/local/lib/golem/start-pages check")
@@ -201,7 +201,7 @@ shown = screen_text("start-panel")
 if not all(t in shown for t in ["CONTINUE", "FATE", "SLUMBER"]):
     print(shown); fail("the Start panel didn't open (without a password) with its tabs")
 mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)      # Continue > Back to where I was
-send("pgrep -x panel || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
+send("/usr/local/bin/busybox pgrep -x panel || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
@@ -220,7 +220,7 @@ wait("$ ")
 send("echo 'start-screen: colour.png' > ~/looks/testpack/look.txt; doas golem-look check /home/lilgolemwitch/looks/testpack")
 if wait("has colours", "OK:", timeout=30, password="arise") != "has colours": fail("a colour picture wasn't refused")
 wait("$ ")
-send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; pgrep -x panel >/dev/null && echo PACK-$((40+2)); doas /usr/local/bin/killall panel")
+send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; /usr/local/bin/busybox pgrep -x panel >/dev/null && echo PACK-$((40+2)); doas /usr/local/bin/busybox killall panel")
 wait("PACK-42", timeout=60, password="arise"); wait("$ ")
 ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
 
