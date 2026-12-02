@@ -95,6 +95,23 @@ serve)
     $bb mkdir -p "$A/hs" "$A/files"
     # 📝 decided by itself: no relays (Tailscale's would be a company's servers); laptops and the phone
     # reach the Asus directly.
+    # (Headscale needs a relay list that isn't empty: one entry, this Asus itself, for finding the
+    # direct way only. No relay carries anything.)
+    cat > "$A/hs/derp.yaml" <<EOF
+regions:
+  900:
+    regionid: 900
+    regioncode: golem
+    regionname: GOLEM2.0 direct only
+    nodes:
+      - name: 900a
+        regionid: 900
+        hostname: $addr
+        ipv4: $addr
+        stunport: 3478
+        stunonly: true
+        derpport: 0
+EOF
     cat > "$A/hs/config.yaml" <<EOF
 server_url: http://$addr:8080
 listen_addr: 0.0.0.0:8080
@@ -110,7 +127,8 @@ derp:
   server:
     enabled: false
   urls: []
-  paths: []
+  paths:
+    - $A/hs/derp.yaml
   auto_update_enabled: false
 disable_check_updates: true
 database:
@@ -143,6 +161,7 @@ EOF
     printf 'tcp dport 8080 accept\nudp dport 41641 accept\niifname "golemasus" tcp dport 873 accept\niifname "lo" tcp dport 873 accept\n' > "$L/asus-doors.nft"
     /usr/local/bin/lantern lit >/dev/null
     k=$("$HS" -c "$A/hs/config.yaml" preauthkeys create --user 1 --reusable --expiration 24h 2>/dev/null | /usr/bin/tail -n 1)
+    [ -n "$k" ] || { echo "Headscale didn't start:"; /usr/bin/tail -n 15 "$A/hs/log.txt"; exit 1; }
     [ -s "$L/asus.conf" ] || { daemon; echo "server=http://127.0.0.1:8080" > "$L/asus.conf"
         $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; }
 : > "$L/asus-is-me"
