@@ -24,7 +24,8 @@ make)
     $bb dd if=/dev/mapper/golem-root bs=1M 2>/dev/null | $bb gzip -1 > "$d.new/system.img.gz"; r=$?
     $bb mount -o remount,rw /
     [ $r = 0 ] || { $bb rm -rf "$d.new"; stop "Saving the system failed."; }
-    (cd /home && $bb tar -czf "$d.new/home.tar.gz" --exclude=./.saves --exclude=./.update .) || { $bb rm -rf "$d.new"; stop "Saving your files failed."; }
+    printf './.saves\n./.update\n./.lantern/where.db\n' > /tmp/save-skip      # (older saves, updates, and a list made again by itself)
+    (cd /home && $bb tar -czf "$d.new/home.tar.gz" -X /tmp/save-skip .) || { $bb rm -rf "$d.new"; stop "Saving your files failed."; }
     { echo "version=$($bb cat /etc/golem/version)"; echo "date=$($bb date)"; } > "$d.new/about"
     $bb rm -rf "$d"; mv "$d.new" "$d"; echo "Saved." ;;
 delete) ok_name "$2"; [ -d "$S/$2" ] || stop "No save with that name."; $bb rm -rf "${S:?}/$2"; echo "Deleted." ;;
