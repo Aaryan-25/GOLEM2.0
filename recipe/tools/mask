@@ -61,10 +61,10 @@ check)
     if [ -s /run/golem/check-bad ]; then echo "System files changed without an update:"; $bb cat /run/golem/check-bad; exit 1; fi
     echo "Every system file is exactly as cooked ($($bb grep -c . "$SUMS") files)." ;;
 lock)
-    /usr/bin/mountpoint -q /usr || $bb mount --bind /usr /usr
-    $bb mount -o remount,bind,ro /usr && echo "System files locked." ;;
+    /usr/bin/mountpoint -q /usr || /usr/bin/mount --bind /usr /usr
+    /usr/bin/mount -o remount,bind,ro /usr && echo "System files locked." ;;
 unlock)
-    /usr/bin/mountpoint -q /usr && $bb mount -o remount,bind,rw /usr && echo "System files unlocked (lock again: mask lock)."
+    /usr/bin/mountpoint -q /usr && /usr/bin/mount -o remount,bind,rw /usr && echo "System files unlocked (lock again: mask lock)."
     log mask "system files unlocked by ${DOAS_USER:-root}" ;;
 harden)
     # The kernel, locked down after the start (📝 decided by itself: the usual hardening switches).
