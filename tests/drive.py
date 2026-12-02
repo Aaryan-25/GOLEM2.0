@@ -307,9 +307,9 @@ wait("$ ")
 send("echo 'start-screen: colour.png' > ~/looks/testpack/look.txt; doas golem-look check /home/lilgolemwitch/looks/testpack")
 if wait("has colours", "OK:", timeout=30, password="arise") != "has colours": fail("a colour picture wasn't refused")
 wait("$ ")
-send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; /usr/local/bin/busybox pgrep '^panel$' >/dev/null && echo PACK-$((40+2)) || { echo NOPACK; cat /tmp/start.log; }; doas /usr/local/bin/busybox killall panel")
-if wait("PACK-42", "NOPACK", timeout=60, password="arise") != "PACK-42":
-    wait("$ ", timeout=20); print(screen_text("pack-panel")); fail("the Start panel didn't stay open with the look pack (its messages above)")
+send("doas /usr/local/lib/golem/pages looks do 'use testpack'; doas -n /usr/local/bin/panel start 2>/tmp/start.log & sleep 6; /usr/local/bin/busybox pgrep '^panel$' >/dev/null && echo PACK-$((40+2)) || { echo NO-$((40+2))-PACK; cat /tmp/start.log; }; doas /usr/local/bin/busybox killall panel")
+if wait("NO-42-PACK", "PACK-42", timeout=60, password="arise") != "PACK-42":
+    wait("$ ", timeout=20, password="arise"); print(screen_text("pack-panel")); fail("the Start panel didn't stay open with the look pack (its messages above)")
 wait("$ ", password="arise")
 ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
 
