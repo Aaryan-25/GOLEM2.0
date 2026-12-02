@@ -91,3 +91,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 ## 2 Dec 2026 (morning)
 - **Golem Key close button**: does nothing for now (switch off from inside, the Power page); becomes a proper shutdown once the Keeper swaps in the self-built QEMU.
 - **Drivers page uses xbps** (Void's own parts-shop tool, a few MB), brought back only for getting missing drivers, and only after my yes.
+- **One pendrive for everything** (step 1.3): it recognises which laptop it's on (Dell, Asus or a friend's PC) and uses that one's drivers by itself; one file to flash and update.
+- **Asus: Intel graphics only for now; NVIDIA's closed driver comes with Echo.** The HDMI port may not work until then.
