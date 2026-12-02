@@ -74,12 +74,12 @@ echo "Toolbox has every tool we use."
 echo "Size with everything: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 
 echo "== Step 3b: make it light"
-# Firmware: keep only what firmware-keep.txt names, remove the rest.
+# Firmware: keep only what firmware-keep.txt and the laptop cards (laptops/*.txt) name, remove the rest.
 FW="$ROOT/usr/lib/firmware"
-KEEP=$(sed 's/#.*//' firmware-keep.txt | tr -s ' \n' ' ')
+KEEP=$( { sed 's/#.*//' firmware-keep.txt; sed -n 's/#.*//; s/^firmware://p' laptops/*.txt; } | tr -s ' \n' ' ')
 find "$FW" \( -type f -o -type l \) | while read -r f; do
     rel=${f#"$FW"/}; keep=no
-    for pat in $KEEP; do case "$rel" in $pat) keep=yes;; esac; done
+    for pat in $KEEP; do case "$rel" in $pat|$pat.zst|$pat.xz) keep=yes;; esac; done      # (firmware may be packed)
     if [ "$keep" = no ]; then rm -f "$f"; fi
 done
 find "$FW" -type d -empty -delete
@@ -92,11 +92,33 @@ for f in "$FW"/iwlwifi-*.ucode*; do
 done
 # Kernel drivers: remove every folder named in drivers-remove.txt.
 for k in "$ROOT"/usr/lib/modules/*/kernel; do
-    sed 's/#.*//' drivers-remove.txt | while read -r d; do
-        if [ -n "$d" ]; then rm -rf "${k:?}/$d"; fi
+    sed 's/#.*//' drivers-remove.txt | while read -r d keepword keep; do
+        [ -n "$d" ] || continue
+        if [ "$keepword" = "keep:" ]; then          # everything in it except the named sub-folders
+            for sub in "${k:?}/$d"/*; do
+                case " $keep " in *" ${sub##*/} "*) ;; *) rm -rf "$sub" ;; esac
+            done
+        else rm -rf "${k:?}/$d"; fi
     done
     depmod -b "$ROOT" "$(basename "$(dirname "$k")")"   # update the kernel's driver index
 done
+# Every laptop card's drivers and firmware must still be here: the first flash must just work.
+echo "Laptop cards (every driver and firmware they name is here):" | tee -a "$OUT/parts-received.txt"
+LOST=""
+for card in laptops/*.txt; do
+    for m in $(sed -n 's/#.*//; s/^driver://p' "$card"); do
+        re=$(echo "$m" | sed 's/[-_]/[-_]/g')        # (driver files spell - and _ either way)
+        find "$ROOT"/usr/lib/modules/*/kernel -regextype posix-extended -regex ".*/$re\.ko(\..*)?" | grep -q . || \
+            grep -Eq "/$re\.ko\$" "$ROOT"/usr/lib/modules/*/modules.builtin || LOST="$LOST $card:driver:$m"
+    done
+    for pat in $(sed -n 's/#.*//; s/^firmware://p' "$card"); do
+        found=no; for f in "$FW"/$pat "$FW"/$pat.zst "$FW"/$pat.xz; do [ -e "$f" ] && found=yes && break; done
+        [ $found = yes ] || LOST="$LOST $card:firmware:$pat"
+    done
+    echo "  $(sed -n 's/^name: //p' "$card")" | tee -a "$OUT/parts-received.txt"
+done
+[ -z "$LOST" ] || { echo "MISSING for a laptop:$LOST"; exit 1; }
+mkdir -p "$ROOT/usr/local/lib/golem/laptops"; cp laptops/*.txt "$ROOT/usr/local/lib/golem/laptops/"
 # The language data (ICU, about 32 MB): only sqlite asks for it (util-linux -> liblastlog2 -> sqlite),
 # and only for its "upper/lower/LIKE in every language" extras, which nothing in GOLEM2.0 uses.
 # The small ICU libraries stay, so every program still starts; only the big data file goes.
@@ -172,7 +194,7 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save"
+cp tools/update tools/save tools/laptop "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/update" "$ROOT/usr/local/bin/save" "$ROOT/usr/local/bin/laptop"
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.

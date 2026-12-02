@@ -285,7 +285,7 @@ about.show)
     txt "Version" "$($bb cat /etc/golem/version)" ""
     txt "Room" "$($bb grep -o 'golem-[ab]' /proc/cmdline | $bb cut -d- -f2 | $bb tr ab AB)" "Updates go into the other room."
     inapp && txt "Running in" "the Golem Key app (Windows)" ""
-    txt "Laptop" "$($bb cat /sys/class/dmi/id/sys_vendor 2>/dev/null) $($bb cat /sys/class/dmi/id/product_name 2>/dev/null)" ""
+    txt "Laptop" "$(/usr/local/bin/laptop)" "Recognised from what the laptop reports; its drivers load by themselves."
     set -- $($bb free -m | $bb grep Mem:); txt "Memory" "$3 MB used of $2 MB" ""
     set -- $(df -m /home 2>/dev/null | $bb tail -n1); txt "Data room" "$4 MB free of $2 MB" ""
     txt "GitHub token" "$([ -s /etc/golem/github-token ] && echo set || echo 'not set')" "Put github-token.txt in GOLEMBOX to give it."

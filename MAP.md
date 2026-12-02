@@ -39,6 +39,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
 | tools/wifi, tools/phone | Getting online |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
+| laptops/*.txt | The laptop cards: how each laptop is recognised (maker and model) and every driver and firmware it needs (Dell Latitude 3180, Asus TUF F15 FX506LH, any other computer). The cook keeps them all and stops if one is missing |
+| tools/laptop | Which laptop this is (from the cards); `laptop check` (tests) |
 | tools/update | Updates into the other room (inside the Golem Key app: one automatic save first) |
 | tools/save | Game-like saves, inside the Golem Key app only: list, make, load, delete (asks Windows over the private line "golem.key"); also switches the app's internet for `wifi` |
 | key/engine.sh | While cooking: gets QEMU for Windows from MSYS2 (pinned keys → signed list → each package's fingerprint), keeps only the engine and the helper files it names; lists every package in engine-received.txt |
@@ -57,8 +59,9 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, panel, golem-input, golem-watch |
-| /usr/local/lib/golem/pages | The Control Panel's pages | Our tools and the Control Panel |
+| /usr/local/bin/wifi, phone, report, task, update, save, laptop, panel, golem-input, golem-watch |
+| /usr/local/lib/golem/pages | The Control Panel's pages |
+| /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
 | /usr/local/share/golem/ | The Caladea font |
 | /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |

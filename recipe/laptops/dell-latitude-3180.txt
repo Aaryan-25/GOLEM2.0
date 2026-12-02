@@ -1,0 +1,21 @@
+# Dell Latitude 3180 (11.6", Intel Celeron/Pentium "Apollo Lake", 4 GB)
+# How GOLEM2.0 knows it's this laptop (the maker and model the laptop itself reports):
+match: Dell Inc.|Latitude 3180
+name: Dell Latitude 3180
+# Drivers it needs (the cook stops if any is missing). Dell sold this laptop with an Intel AC-7265
+# (Dell's listing) or a Qualcomm card, so both are kept.
+driver: i915                        # graphics (Intel HD 500/505)
+driver: iwlwifi iwlmvm              # Wi-Fi: Intel Dual Band Wireless-AC 7265
+driver: ath10k_pci                  # Wi-Fi: the Qualcomm QCA9377 option
+driver: r8169                       # wired internet (Realtek)
+driver: ahci sdhci_pci mmc_block    # its SSD, or its built-in eMMC storage
+driver: rtsx_pci_sdmmc              # the microSD reader (Realtek)
+driver: i2c_hid_acpi psmouse        # the touchpad (either kind)
+driver: intel_lpss_pci pinctrl_broxton i2c_designware_platform   # what the touchpad hangs on
+driver: dell_laptop dell_wmi intel_hid   # Fn keys, keyboard light, radio switch
+# Firmware it needs (at least one file must match each line):
+firmware: i915/bxt_dmc_*            # graphics power saving
+firmware: iwlwifi-7265D-*           # Intel AC-7265
+firmware: ath10k/QCA9377/*          # Qualcomm QCA9377
+firmware: rtl_nic/rtl8106e-*        # Realtek wired internet (10/100)
+# Later (their items): sound (Realtek ALC3234), Bluetooth, the webcam.

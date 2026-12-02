@@ -1,0 +1,9 @@
+# Any other computer (a friend's PC, the virtual laptop, the Golem Key app's pretend computer).
+# No match line: this card is used when no other card matches. Common parts are kept for it.
+name: another computer
+driver: i915 virtio_blk virtio_net virtio_pci usb_storage uas xhci_pci ehci_pci
+driver: e1000e r8169 iwlwifi rtw88_pci mt7921e ath10k_pci
+firmware: iwlwifi-*
+firmware: rtw88/*
+firmware: rtw89/*
+firmware: rtlwifi/*

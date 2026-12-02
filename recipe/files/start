@@ -100,6 +100,7 @@ if [ -e /dev/disk/by-partlabel/golem-box ] && { $bb mount -t exfat /dev/disk/by-
         echo "== GOLEM2.0 boot diary: $($bb date)"
         echo "== $note"
         echo "== Version: $($bb cat /etc/golem/version)   Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
+        echo "== Laptop: $(/usr/local/bin/laptop)   (card: $($bb basename "$(/usr/local/bin/laptop card)"))"
         echo "== Rooms mounted"; $bb grep -E "^/dev" /proc/mounts
         echo "== Hardware-waker running? $($bb pgrep udevd >/dev/null && echo yes || echo NO)"
         echo "== Keyboards and other input devices"; $bb cat /proc/bus/input/devices
