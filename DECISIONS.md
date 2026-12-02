@@ -93,3 +93,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Drivers page uses xbps** (Void's own parts-shop tool, a few MB), brought back only for getting missing drivers, and only after my yes.
 - **One pendrive for everything** (step 1.3): it recognises which laptop it's on (Dell, Asus or a friend's PC) and uses that one's drivers by itself; one file to flash and update.
 - **Asus: Intel graphics only for now; NVIDIA's closed driver comes with Echo.** The HDMI port may not work until then.
+- **Lantern, more**: the Asus cloud syncs only folders I choose, by itself whenever the Asus is reachable and the Lantern is lit; in the Golem Key app the friend's files are always open to GOLEM2.0 (Windows sees only my SWAP); online AI goes through golem-reports, like `doas report`.
+- **The Lantern and the Mask must be as efficient as possible**: written in C, waking only when something happens (no checking all the time), with numbers measured by the Keeper.
