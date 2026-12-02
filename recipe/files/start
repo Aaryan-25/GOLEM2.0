@@ -130,6 +130,10 @@ else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi
 
+# The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
+# ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
+/usr/local/bin/lantern boot
+
 # The letterbox (GOLEMBOX): a small room Windows can open. Two jobs:
 #  1. If you put github-token.txt in it, move the token to where only admin can read it,
 #     then delete the file from the letterbox.

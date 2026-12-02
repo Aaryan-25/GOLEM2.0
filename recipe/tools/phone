@@ -2,6 +2,9 @@
 # phone: get online through your phone's USB cable.
 # Use: plug in the phone, turn on "USB tethering" on it, then type:  doas phone
 bb=/usr/local/bin/busybox
+# The Lantern decides: while it's dark, nothing goes online.
+[ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || [ "$1" = off ] || {
+    echo "The Lantern is dark. Light it first: WEAVE > Lantern (or: doas lantern lit)."; exit 1; }
 
 # Find the phone: the network whose driver is a phone-sharing driver.
 dev=""

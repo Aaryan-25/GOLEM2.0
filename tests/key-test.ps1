@@ -72,6 +72,7 @@ Ok "memory is at most 4 GB"
 Send "curl -s -m 8 -o /dev/null https://github.com && echo NET-ON || echo NET-OFF-`$((40+2))"
 Wait 'NET-OFF-42' 60 | Out-Null; Wait '$ ' | Out-Null
 Ok "internet is off at start"
+Send "doas lantern lit"; Wait 'The Lantern is lit' 60 'arise' | Out-Null; Wait '$ ' | Out-Null
 Send "doas wifi"; if ((Wait "Windows' connection.", 'Is Windows online?' 120 'arise') -ne "Windows' connection.") { Fail "doas wifi didn't get online" }
 Wait '$ ' | Out-Null
 Send "curl -s -m 20 -o /dev/null https://github.com && echo ONLINE-`$((40+2))"; Wait 'ONLINE-42' 60 | Out-Null; Wait '$ ' | Out-Null

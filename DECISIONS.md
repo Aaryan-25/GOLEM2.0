@@ -167,3 +167,9 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: pendrive saves = system room copy + my files, in the locked data room; loading goes through the other room and restores files on the next start; the automatic save before updates stays in the app only.
 - 📝 decided by itself: printing without a print system (USB direct, network port 9100); touchpad on/off; keyboard light pulse on red alert.
 - 📝 decided by itself: look-pack import checks and imports packs into the locked data room; the Start panel shows the start screen.
+
+## 2 Dec 2026, night (Builder): 📝 decided by itself, the Lantern part 1
+- 📝 decided by itself: dark = network cards off and the firewall (nftables) closed; lit = the firewall open except lookups around the Lantern and secret lookups; Wi-Fi and the phone refuse while dark.
+- 📝 decided by itself: the panic key is Ctrl+Alt+Esc; it cuts every USB device except the pendrive GOLEM2.0 runs from.
+- 📝 decided by itself: USB devices already plugged in at the start stay; every later one waits (red alert; this time / every time / keep out on WEAVE > Lantern).
+- 📝 decided by itself: the lookup helper is dnsmasq; the blocklist is StevenBlack's hosts list (MIT, pinned to one version, fingerprint-checked), on by default; records are plain files in /home/.lantern.

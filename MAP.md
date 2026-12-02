@@ -28,7 +28,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | panel/start-pages | The Start panel's pages (same template): CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER |
 | tools/start, files/profile-start.sh | The Start panel after login on the first text screen (`start` reopens it); FATE opens the Control Panel (password) |
 | panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
-| panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, and the text screens' look (filter, night light) |
+| panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, the text screens' look (filter, night light), and the Lantern's panic key (Ctrl+Alt+Esc) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
 | unlock/module-setup.sh, golem-unlock.sh | The starter pack's unlock step: asks your password at every start (screen or text port) and opens the locked system room; on the very first start it locks the room with "arise" first |
 | tools/golem-autologin | The first screen's login: one password per start (logs in by itself after the unlock; asks after an idle lock) |
@@ -43,9 +43,12 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
 | files/doas.conf | Who may use doas: only me, after my password |
-| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone); the first time online after each start, it sends the part list (`report parts`) in the background |
+| files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) and its lookup servers (only the Lantern's lookup helper asks them); the first time online after each start, it sends the part list (`report parts`) in the background |
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
-| tools/wifi, tools/phone | Getting online |
+| tools/wifi, tools/phone | Getting online (only while the Lantern is lit) |
+| tools/lantern | The Lantern (WEAVE > Lantern): the firewall (nftables, dark at every start, lit from the panel, your own rules in /etc/golem/lantern/my-rules.nft), the panic (Ctrl+Alt+Esc), every new USB device waiting for your yes, the lookup helper with the blocklist, secret lookups (DNS over HTTPS/TLS) stopped, plain records |
+| files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
+| files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
 | laptops/*.txt | The laptop cards: how each laptop is recognised (maker and model) and every driver and firmware it needs (Dell Latitude 3180, Asus TUF F15 FX506LH, any other computer). The cook keeps them all and stops if one is missing |
 | tools/golem-install | Install onto this PC (SPELL page): erases a disk of this PC (never the pendrive or a USB drive; only after ERASE) and copies the boot menu, this system and your files there |
@@ -70,7 +73,12 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, start, panel, golem-input, golem-watch |
+| /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
+| /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft) |
+| /usr/lib/udev/rules.d/90-golem-lantern-usb.rules, /etc/resolv.conf | New USB devices to the Lantern; every lookup asks 127.0.0.1 (the Lantern) |
+| /home/.lantern/ | The Lantern's plain readable records (admin only): lookups.txt (every lookup), records.txt (USB, panics) |
+| /run/golem/lantern/ | The Lantern now: state (dark/lit), rules.nft, the blocklist unpacked, the network's lookup servers (upstream), USB devices waiting |
 | /usr/local/lib/golem/pages, start-pages | The Control Panel's and the Start panel's pages |
 | /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |
 | /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |

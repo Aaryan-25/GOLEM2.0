@@ -43,6 +43,7 @@ SPELL|Storage|storage|space disk clean free full
 SPELL|Saves|saves|game load save golem key app
 SPELL|Send to Claude|claude|report task
 SPELL|Truth log|truth|log mask
+WEAVE|Lantern|lantern|internet firewall dark lit panic usb blocklist trackers adverts lookups dns records
 WEAVE|Wi-Fi|wifi|internet network online
 WEAVE|Phone key|phone|tethering usb internet
 WEAVE|Sound|sound|volume speakers headphones mute mic microphone
@@ -192,6 +193,29 @@ claude.do)
 truth.show) later "The truth log comes with the Mask (item 4)." ;;
 
 # ---------------------------------------------------------------- WEAVE
+lantern.show)
+    st=$($bb cat /run/golem/lantern/state 2>/dev/null || echo dark)
+    row "The Lantern" "$st" toggle "Enter: lit or dark. Dark at every start: nothing goes in or out until you light it."
+    txt "Panic key" "Ctrl+Alt+Esc" "Goes dark at once and cuts every USB device (except the pendrive GOLEM2.0 runs from)."
+    while IFS='|' read -r id name; do
+        [ -n "$id" ] && [ -e "/sys/bus/usb/devices/$id" ] || continue
+        row "USB waiting: ${name:-$id}" "allow" "allow $id" "Enter: let it in this time."
+        row "  ...every time" "always" "always $id" "Enter: let it in now and whenever it's plugged in."
+        row "  ...keep it out" "no" "no $id" "Enter: it stays switched off."
+    done < /run/golem/lantern/usb-waiting 2>/dev/null
+    row "Blocklist" "$(get lantern_blocklist on)" blocklist "Tracker and advert sites (about 80,000) answer \"nowhere\"."
+    ask "Block a site" "" block "Type a site name (like example.com), then Enter. It and everything under it are blocked."
+    ask "Unblock a site" "" unblock "Type a site name from your own list, then Enter."
+    txt "Lookups" "through the Lantern" "Every site-name lookup goes through the Lantern; secret lookups (DNS over HTTPS/TLS) are blocked."
+    txt "Records" "/home/.lantern" "Plain readable files: every lookup, USB devices and panics (admin only)." ;;
+lantern.do)
+    case $act in
+        toggle) if [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ]; then /usr/local/bin/lantern dark; else /usr/local/bin/lantern lit; fi ;;
+        allow\ *|always\ *|no\ *) /usr/local/bin/lantern usb $act ;;
+        blocklist) /usr/local/bin/lantern blocklist "$(cycle lantern_blocklist "on off")" ;;
+        block|unblock) /usr/local/bin/lantern $act "$in" ;;
+    esac ;;
+
 wifi.show)
     if inapp; then
         row "Internet through Windows" "$([ -e /run/golem/net-on ] && echo on || echo off)" toggle "Enter: on or off. In the app the internet is off at every start."; exit 0; fi

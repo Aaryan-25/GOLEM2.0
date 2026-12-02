@@ -1,0 +1,3 @@
+# The Lantern: a USB device plugged in after the start arrives switched off (not "authorized");
+# this tells the Lantern, which keeps it waiting for your yes and raises a red alert.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{authorized}=="0", RUN+="/usr/local/bin/lantern usb new %p"

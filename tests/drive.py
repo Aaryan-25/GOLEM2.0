@@ -120,9 +120,58 @@ send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40
 wait("TOKEN-42", password="arise"); wait("$ ")
 ok("the token from the letterbox is stored where only admin can read it")
 
-send("doas busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n && curl -sI https://github.com | grep HTTP")
+# ---- The Lantern (PLAN item 3): dark at every start ----
+send("doas lantern; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo DARK-$((40+2))")
+if wait("The Lantern is lit", "The Lantern is dark", password="arise") != "The Lantern is dark":
+    fail("the Lantern wasn't dark at the start")
+wait("DARK-42", timeout=30); wait("$ ")
+send("doas wifi list"); wait("The Lantern is dark. Light it first", password="arise"); wait("$ ")
+ok("the Lantern is dark at the start: nothing goes out, and Wi-Fi waits until it's lit")
+
+NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n' && curl -sI https://github.com | grep HTTP"
+send(NET)
 wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
-ok("online (curl reached GitHub)")
+ok("online (curl reached GitHub) after lighting the Lantern")
+
+send("doas sh -c 'grep -q \"query.*github.com from 127.0.0.1\" /home/.lantern/lookups.txt && grep -q nameserver /run/golem/lantern/upstream && echo LOOK-$((40+2))'")
+wait("LOOK-42", timeout=30, password="arise"); wait("$ ")
+ok("the site-name lookup went through the Lantern and is in its plain records")
+
+send("curl -s -m 5 -o /dev/null http://4436230.fls.doubleclick.net/; doas sh -c 'grep -q \"4436230.fls.doubleclick.net is 0.0.0.0\" /home/.lantern/lookups.txt && echo BLOCK-$((40+2))'")
+wait("BLOCK-42", timeout=30, password="arise"); wait("$ ")
+ok("a tracker site from the blocklist answers nowhere")
+
+send("doas lantern block example.org; curl -s -m 5 -o /dev/null http://example.org/ || doas sh -c 'grep -q \"example.org is NXDOMAIN\" /home/.lantern/lookups.txt && echo MINE-$((40+2))'; doas lantern unblock example.org")
+wait("MINE-42", timeout=40, password="arise"); wait("unblocked", password="arise"); wait("$ ")
+ok("a site I block myself can't be reached (and unblocking works)")
+
+send("curl -s -m 3 http://1.2.3.4:53/; curl -s -m 3 https://8.8.8.8/; curl -s -m 3 http://1.2.3.4:853/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep -c 'packets [1-9].*drop comment'")
+r = wait("\n3", "\n2", "\n1", "\n0", timeout=40, password="arise"); wait("$ ")
+if r != "\n3": fail("not every way around the Lantern's lookups was blocked (" + r.strip() + " of 3)")
+ok("lookups around the Lantern, secret lookups (DNS over HTTPS and TLS) are all stopped")
+
+# Every new USB device waits for my yes.
+mon("device_add usb-kbd,id=newkbd"); time.sleep(4)
+send("doas sh -c 'id=$(/usr/local/bin/lantern usb | grep -i keyboard | cut -d\" \" -f1); echo NEW=$id; cat /sys/bus/usb/devices/$id/authorized; grep -q \"waiting for your yes\" /run/golem/alerts.log && echo ALERT-$((40+2)); /usr/local/bin/lantern usb allow $id; cat /sys/bus/usb/devices/$id/authorized'")
+wait("NEW=", password="arise")
+if wait("\n0", "\n1", timeout=20) != "\n0": fail("a new USB keyboard got in without my yes")
+wait("ALERT-42", timeout=20); wait("let in", timeout=20)
+if wait("\n1", "\n0", timeout=20) != "\n1": fail("allowing the USB keyboard didn't let it in")
+wait("$ ")
+ok("a new USB device waits for my yes (red alert), and comes in when allowed")
+
+# The panic key: Ctrl+Alt+Esc goes dark and cuts every USB device but the pendrive.
+mon("sendkey ctrl-alt-esc"); time.sleep(4)
+send("cat /run/golem/lantern/state; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo CUT-$((40+2))")
+wait("dark", timeout=20); wait("CUT-42", timeout=30); wait("$ ")
+send("doas sh -c 'grep -q PANIC /home/.lantern/records.txt && for d in /sys/bus/usb/devices/*-*; do case $d in *:*) ;; *) grep -qi keyboard $d/product 2>/dev/null && cat $d/authorized;; esac; done'")
+if wait("\n0", "\n1", timeout=20, password="arise") != "\n0": fail("the panic key didn't cut the USB keyboard")
+wait("$ ")
+ok("the panic key (Ctrl+Alt+Esc) went dark at once and cut USB; this pendrive kept working")
+mon("device_del newkbd")
+send(NET)
+wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
+ok("lit again after the panic")
 
 # ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.

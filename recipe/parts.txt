@@ -24,3 +24,5 @@ alsa-utils            # sound: volume, mute, the mic switch (amixer) and the tes
 sof-firmware          # sound on newer Intel laptops (the Asus's kind) needs this firmware
 libdrm                # lets the graphics (Mesa) talk to the screen
 expat                 # small helper Mesa needs
+nftables              # the Lantern's firewall (Linux's own, nftables): dark at every start
+dnsmasq               # the Lantern's lookup helper: every site-name lookup, the blocklist, plain records

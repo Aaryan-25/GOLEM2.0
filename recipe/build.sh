@@ -206,6 +206,18 @@ cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/go
 cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look "$ROOT/usr/local/bin/"
 for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
+# The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
+cp tools/lantern "$ROOT/usr/local/bin/lantern"; chmod +x "$ROOT/usr/local/bin/lantern"
+mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
+cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
+echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern
+grep -q '^dnsmasq:' "$ROOT/etc/passwd" || { echo "The lookup helper's own user (dnsmasq) is missing"; exit 1; }
+# The blocklist: StevenBlack's hosts list (MIT licence), pinned to one version, fingerprint-checked.
+SB=530c7dc68775478f7260c20dd943018a35c65595
+curl -sSfL -o /tmp/blocklist "https://raw.githubusercontent.com/StevenBlack/hosts/$SB/hosts"
+echo "e81e4f7c7bdbca3038eddefb35e32059929a8386be0a317f9f5d86a5bf68e35a  /tmp/blocklist" | sha256sum -c -
+mkdir -p "$ROOT/usr/local/lib/golem"; grep '^0\.0\.0\.0 ' /tmp/blocklist | grep -v ' 0\.0\.0\.0$' | gzip -9 > "$ROOT/usr/local/lib/golem/blocklist.gz"
+echo "Blocklist: $(zcat "$ROOT/usr/local/lib/golem/blocklist.gz" | wc -l) sites ($SB)" | tee -a "$OUT/parts-received.txt"
 echo "v${GOLEM_VERSION:-0}" > "$ROOT/etc/golem/version"   # which version this is (update compares it)
 echo "v${GOLEM_VERSION:-0}" > "$OUT/version.txt"
 # Short names for the kernel and starter pack, so the boot menu never needs changing.
