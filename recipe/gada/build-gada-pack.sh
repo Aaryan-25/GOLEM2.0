@@ -28,14 +28,14 @@ if [ ! -s "$KEEP" ]; then
         && make -j"$(nproc)" all-gdb >/tmp/gdb-make.log 2>&1) || { tail -n 30 /tmp/gdb-conf.log /tmp/gdb-make.log; exit 1; }
     cp /tmp/gdb-$GV/b/gdb/gdb "$P/bin/"
     # the libraries each needs that GOLEM2.0's base doesn't have
-    need() {   # need LOADER-ROOT PROGRAM
-        if [ "$1" = / ]; then /lib64/ld-linux-x86-64.so.2 --list "$2"; else chroot "$1" /usr/lib/ld-linux-x86-64.so.2 --list "${2#$1}"; fi \
-          | awk '/=> \//{print $3}' | while read -r l; do
-            b=$(basename "$l"); [ -e "$ROOT/usr/lib/$b" ] || [ -e "$P/lib/$b" ] || cp -L "$1/${l#/}" "$P/lib/$b"; done
+    need() {   # need PROGRAM: its libraries (looked up in the shop's room first, then the kitchen's)
+        LD_LIBRARY_PATH=$R/usr/lib /lib64/ld-linux-x86-64.so.2 --list "$1" > /tmp/need.txt || { cat /tmp/need.txt; echo "$1 can't find its libraries"; exit 1; }
+        ! grep -q 'not found' /tmp/need.txt || { cat /tmp/need.txt; exit 1; }
+        awk '/=> \//{print $3}' /tmp/need.txt | while read -r l; do
+            b=$(basename "$l"); [ -e "$ROOT/usr/lib/$b" ] || [ -e "$P/lib/$b" ] || cp -L "$l" "$P/lib/$b"; done
     }
-    for x in git clangd; do need "$R" "$R/usr/bin/$x"; done
-    for h in git-remote-http git-remote-https; do need "$R" "$R/usr/libexec/git-core/$h"; done
-    need / "$P/bin/gdb"
+    for x in "$R/usr/bin/git" "$R/usr/bin/clangd" "$R/usr/libexec/git-core/git-remote-http" "$R/usr/libexec/git-core/git-remote-https" "$P/bin/gdb"; do need "$x"; done
+    LD_LIBRARY_PATH=$P/lib "$P/bin/clangd" --version >/dev/null || { echo "clangd doesn't start from the pack"; exit 1; }
     strip "$P/bin/"* "$P/libexec/git-core/"* 2>/dev/null || true
     for x in "$P/bin/"*; do patchelf --set-rpath '$ORIGIN/../lib' "$x"; done
     for x in "$P/libexec/git-core/"*; do patchelf --set-rpath '$ORIGIN/../../lib' "$x"; done
