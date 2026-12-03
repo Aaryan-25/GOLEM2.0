@@ -276,6 +276,7 @@ static void draw_term(Term *t, float x0, float y0, float w, float h, int focused
         float fy = y0 + y * lh; int age = b && !t->alt_on ? t->nblk - 1 - bi : 0;
         int shade = 215; if (dim_on && age > 0) { shade = 215 - age * 22; if (shade < 115) shade = 115; }
         char text[T_MAXC * 16]; t_text(t, n, text, sizeof text);
+        if (dump) fprintf(dump, "term %s\n", text);                       /* (tests: each line whole) */
         int err = b && b->out >= 0 && n >= b->out && !t->alt_on && is_error_line(text);
         if (err) { box(x0, fy, w, lh, 34); shade = 245; }
         if (n == hit) box(x0, fy, w, lh, 60);
