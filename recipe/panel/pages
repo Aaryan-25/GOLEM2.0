@@ -233,7 +233,7 @@ map.show)   # the map is the law: what was stopped waits here for one answer (th
         done
     done
     [ -s $q ] || txt "Nothing waiting" "" "Anything new that wants to run is stopped first and asked about here."
-    txt "On the map" "$($bb wc -l < /home/.mask/map.txt 2>/dev/null || echo 0) of yours" "Besides every system file (by its fingerprint). Changed programs are asked about again." ;;
+    txt "On the map" "$($bb cat /home/.mask/map.txt 2>/dev/null | $bb wc -l) of yours" "Besides every system file (by its fingerprint). Changed programs are asked about again." ;;
 map.do)
     r=${act%% *}; sum=${act#* }; path=$($bb awk -F'\t' -v s="$sum" '$3 == s {p=$2} END {print p}' /home/.mask/asks.txt)
     [ -n "$path" ] && /usr/local/bin/mask map "$path" "$r" ;;
@@ -505,8 +505,10 @@ mods.do)
                    order\ *) /usr/local/bin/golem-mod order "${act#order }" "$in" ;;
                    add\ *) /usr/local/bin/golem-mod add "${act#add }" ;; esac ;;
 exts.show)
-    /usr/local/bin/golem-ext | while IFS= read -r l; do case "$l" in "    "*) ;; *) n=${l%% *}
-        row "$n" "$(echo "$l" | $bb sed -n 's/.*\[\(.*\)\].*/\1/p')" "toggle $n" "$(/usr/local/bin/golem-ext | $bb grep -A1 "^$n " | $bb tail -n1 | $bb sed 's/^ *//')" ;; esac; done
+    for d in /home/.golem/extensions/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        st=off; [ -e "$d/.on" ] && st="on ($($bb cat "$d/.on" | $bb tr -d '\n|'))"
+        does=$($bb sed -n 's/^does=//p' "$d/card.txt" | $bb tr -d '|' | /usr/bin/head -n 1); pl=$($bb sed -n 's/^plugs=//p' "$d/card.txt" | $bb tr -d '|' | /usr/bin/head -n 1)
+        row "$n" "$st" "toggle $n" "$does (plugs into: $pl). Enter: on or off."; done
     row "Copy the three examples in" "" examples "Clock and Calculator (for Echo), Markdown preview (for GADA); each stays off until you switch it on."
     txt "The guide" "" "golem-ext guide (or open /usr/local/share/golem/extensions-guide.md in GADA)." ;;
 exts.do)
