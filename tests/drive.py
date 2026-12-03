@@ -73,7 +73,10 @@ def screen_text(name, sparse=False, prog=None):
     os.makedirs("screens", exist_ok=True); shutil.copy(f"{name}.png", f"screens/{name}.png")   # (the "screens" download)
     subprocess.run(["tesseract", f"{name}.png", name] + (["--psm", "11"] if sparse else []), capture_output=True)
     text = open(f"{name}.txt").read()
-    return text + ("\n" + drawn(prog) if prog else "")
+    if not prog: return text
+    d = drawn(prog)
+    open(f"screens/{name}.drawn.txt", "w").write(d)          # (where every text was drawn: tests/layout.py checks it)
+    return text + "\n" + d
 
 def login(password):
     # Your rooms are locked: every start but the very first asks your password before anything else.
@@ -138,6 +141,10 @@ send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40
 wait("TOKEN-42", password="arise"); wait("$ ")
 ok("the token from the letterbox is stored where only admin can read it")
 
+# How the tests light the Lantern and go online (any part that needs the internet uses it).
+NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n' && curl -sI https://github.com | grep HTTP"
+
+#@ part lantern
 # ---- The Lantern (PLAN item 3): dark at every start ----
 send("doas lantern; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo DARK-$((40+2))")
 if wait("The Lantern is lit", "The Lantern is dark", password="arise") != "The Lantern is dark":
@@ -146,7 +153,6 @@ wait("DARK-42", timeout=30); wait("$ ")
 send("doas wifi list"); wait("The Lantern is dark. Light it first", password="arise"); wait("$ ")
 ok("the Lantern is dark at the start: nothing goes out, and Wi-Fi waits until it's lit")
 
-NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n' && curl -sI https://github.com | grep HTTP"
 send(NET + " || echo NO-$((40+2))-NET")
 if wait("HTTP/2 200", "NO-42-NET", timeout=90, password="arise") != "HTTP/2 200":
     wait("$ ", timeout=20)
@@ -259,6 +265,7 @@ wait("start room CHANGED", timeout=60, password="arise"); wait("$ ")
 ok("the outside check: the Asus remembers this pendrive's boot files; a change is caught (and the other way round)")
 send("doas asus off"); wait("is off", password="arise"); wait("$ ")
 
+#@ part mask needs online
 # The Mask (item 4): the start check passed, the truth log is chained, system files locked, kernel hardened,
 # the security chip (TPM) recorded the start.
 send("doas sh -c '/usr/local/bin/mask truth 200 | grep -q \"start check: Every system file is exactly as cooked\" && echo CHECKED-$((40+2))'")
@@ -320,6 +327,7 @@ send("room trusted sh -c 'cat ~/secret-marker'"); wait("s3cret", timeout=30, pas
 send("doas sh -c '/usr/local/bin/mask truth 20 | grep -q \"room | online\" && echo ROOMLOG-$((40+2))'"); wait("ROOMLOG-42", timeout=30, password="arise"); wait("$ ")
 ok("the Online room: its own folder, the internet, and only its sites when it has a list; the Trusted room: my files")
 
+#@ part lab needs online
 # Zones, part 2: cages. A whole pretend computer with a tiny Linux; files go in, nothing of mine is
 # there; internet off by default; reset to clean with one command.
 # (The virtual laptop is itself a pretend computer: the processor's help for cages is unreliable there.)
@@ -372,9 +380,11 @@ send("printf 'mail me at a.b@x.com\\nmail me at a.b@x.com\\n\\ncall +91 98765 43
 wait("4 lines in, 2 out; private bits taken out: 3", timeout=30, password="arise"); wait("$ ")
 ok("the Lab's data lab: e-mails, numbers and links taken out, repeats and empty lines out, kept as a version; thumbs kept")
 
+#@ part fate start gada
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 
+#@ part lantern
 # ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
 send("i=0; while [ $i -lt 30 ] && [ ! -s /run/parts-result ]; do sleep 1; i=$((i+1)); done; cat /run/parts-result")
@@ -396,6 +406,7 @@ send("doas sh -c 'mount -t exfat /run/golem/rooms/box /mnt && grep -q part.list 
 wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
 
+#@ part fate
 # ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
 
 # Every page of the template shows rows in the right shape, with no errors (item 2).
@@ -449,6 +460,7 @@ ok("a red alert covers the panel and Space x3 dismisses it")
 mon("sendkey esc"); time.sleep(2)
 send("/usr/local/bin/busybox pgrep '^panel$' || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 
+#@ part start
 # The Start panel (item 2): opens without a password, six tabs from the same template, CONTINUE closes it.
 send("/usr/local/lib/golem/start-pages check")
 if wait("ALL PAGES OK", "BAD PAGE", timeout=60) != "ALL PAGES OK": fail("a Start panel page isn't a row")
@@ -465,6 +477,7 @@ send("/usr/local/bin/busybox pgrep '^panel$' || echo START-$((40+2))-CLOSED"); w
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
+#@ part fate needs online
 # FATE's bits (proper build): sound, printing, look packs.
 send("cat /proc/asound/cards; doas sh -c 'amixer get Master >/dev/null && /usr/local/lib/golem/pages sound do up && echo SOUND-$((40+2))'")
 wait("SOUND-42", timeout=30, password="arise"); wait("$ ")
@@ -486,6 +499,7 @@ if wait("NO-42-PACK", "PACK-42", timeout=60, password="arise") != "PACK-42":
 wait("$ ", password="arise")
 ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
 
+#@ part gada
 # GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).
 send("echo 'first line' > ~/g.txt; doas -n /usr/local/bin/gada /home/lilgolemwitch/g.txt 2>/tmp/gada.log & sleep 8; touch /tmp/gada-dump-now; sleep 2"); wait("$ ", timeout=30)
 shown = screen_text("gada", sparse=True)
@@ -519,6 +533,7 @@ wait("SPELL-42", timeout=30); wait("$ ")
 if "Spell check on" not in shown: print(shown); print("WARNING: 'Spell check on' wasn't seen on the screen picture (hunspell and my dictionary are checked above)")
 ok("GADA: the dashboard (today, recent, one key each), spell check (hunspell, my own dictionary), the last session remembered")
 
+#@ part gada needs online
 # GADA's helpers, on first use after my yes (a separate fingerprint-checked download): Git, clangd, gdb.
 send("doas gada-get from http://10.0.2.2:8000")
 if wait("GADA's helpers are installed", "Couldn't", "wrong", "dark", "not found", timeout=600, password="arise") != "GADA's helpers are installed": fail("GADA's helpers didn't install")
@@ -532,6 +547,7 @@ wait("HELPERS-42", timeout=120); wait("$ ")
 ok("GADA's helpers on first use: Git (a commit), clangd (finds the mistake in a C file), gdb (answers), fingerprint-checked")
 
 
+#@ part rooms needs online
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
 # (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
 send("echo hello > ~/install-marker; doas golem-install disks")
@@ -607,4 +623,5 @@ if wait("hello", "$ ", timeout=30) != "hello":
 wait("$ ")
 send("readlink -f /run/golem/rooms/a | grep -q vda && echo ONPC-$((40+2))"); wait("ONPC-42", timeout=30); wait("$ ")
 ok("the installed system runs from the PC's disk, with its own data room holding your files")
+#@ end
 print("PASS: everything works")

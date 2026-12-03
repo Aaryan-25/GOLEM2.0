@@ -55,7 +55,7 @@ static int negative;                    /* ink on white (the Negative face) */
 static float light_x, light_y;          /* where the cursor light should go */
 static Uint8 tone(int shade) { return negative ? 255 - shade : shade; }
 static void put(const char *s, int n, float x, float y, int shade) {      /* the code's letters; shade: 0..255 grey */
-    if (dump) fprintf(dump, "%4.0f,%4.0f %3d %.*s\n", x, y, shade, n, s);
+    if (dump) fprintf(dump, "%4.0f,%4.0f %4.0fx%-3.0f %3d %.*s\n", x, y, n * cw, fs, shade, n, s);   /* where, how big, how bright, what */
     float dx = x - L_fx.lx, dy = y - L_fx.ly; float lit = 0.6f + 0.4f * expf(-(dx * dx + dy * dy) / (L_fx.lr * L_fx.lr));
     Uint8 c = tone(shade * lit); SDL_SetTextureColorMod(ftex, c, c, c + (negative ? 0 : (255 - c) / 12));
     float px = x, py = y + fs * 0.8f;
@@ -67,7 +67,7 @@ static void put(const char *s, int n, float x, float y, int shade) {      /* the
     }
 }
 static void ui(const char *s, int n, float x, float y, int shade) {      /* menus, tabs, messages: GOLEM's letters */
-    if (dump) fprintf(dump, "%4.0f,%4.0f %3d %.*s\n", x, y, shade, n, s);
+    if (dump) fprintf(dump, "%4.0f,%4.0f %4.0fx%-3.0f %3d %.*s\n", x, y, n * cw, fs, shade, n, s);   /* where, how big, how bright, what */
     char t[512]; snprintf(t, sizeof t, "%.*s", n, s); L_draw(t, x, y, fs, shade / 255.0f);
 }
 static void box(float x, float y, float w, float h, int shade) {

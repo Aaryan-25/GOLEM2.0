@@ -1,24 +1,42 @@
-# The virtual laptop test: starts the newest pendrive file on a pretend computer and uses it
-# like a person would (login, doas, data room, internet, update, restart).
-# If everything passes, that version is published as "tested", so "doas update" can offer it.
-# Runs only when you press "Run workflow".
+# The virtual laptop test: starts a pendrive file on a pretend computer and uses it like a person would.
+# One part of the test at a time (tests/part.py), at one screen size; "Check GOLEM2.0" (check.yml) runs
+# every part side by side and is the only one that publishes. This one never publishes.
+# Runs when you press "Run workflow", or when check.yml calls it.
 name: Test GOLEM2.0 on a virtual laptop
 
 on:
   workflow_dispatch:
     inputs:
+      part:
+        description: "Which part: all, fate, start, lantern, mask, lab, gada, rooms"
+        default: all
+      screen:
+        description: "Screen size: 1366x768 (the Dell) or 1920x1080 (the Asus)"
+        default: 1366x768
       cook_run:
         description: "Which cook to test (its run number in the address); empty = the newest successful one"
         required: false
+      with_key:
+        description: "Also test the Golem Key app on GitHub's Windows computer"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      part: { type: string, default: all }
+      screen: { type: string, default: 1366x768 }
+      cook_run: { type: string, required: true }
+      with_key: { type: boolean, default: false }
+      called: { type: boolean, default: true }      # (its screen pictures go to check.yml, not straight to the screens branch)
 
 permissions:
-  actions: read      # to fetch the newest pendrive file from "Cook GOLEM2.0"
-  contents: write    # to publish it as a tested version if it passes
+  actions: read      # to fetch the pendrive file from "Cook GOLEM2.0"
+  contents: write    # to put the screen pictures on the screens branch
 
 jobs:
   test:
+    name: ${{ inputs.part }} at ${{ inputs.screen }}
     runs-on: ubuntu-latest
-    env: { GH_TOKEN: "${{ github.token }}" }
+    env: { GH_TOKEN: "${{ github.token }}", PART: "${{ inputs.part }}" }
     steps:
       - name: Get the test files from the repo (with history, for the change notes)
         uses: actions/checkout@v4
@@ -29,7 +47,9 @@ jobs:
         run: |
           # (the newest cook from the SAME branch this test runs on, so testing "keeper" never picks up "main")
           # (GitHub's list of runs can lag behind by hours; a cook can be named directly instead)
-          if [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
+          # (check.yml may hand over the cook it just made in this same run: that one is still running)
+          if [ "${{ inputs.cook_run }}" = "${{ github.run_id }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          elif [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
             [ "$(echo "$run" | jq -r .conclusion)" = success ] || { echo "FAIL: that cook didn't succeed"; exit 1; }
             # (and it must be cooked from this same branch: a test on main may publish, so it never takes another branch's cook)
             [ "$(echo "$run" | jq -r .head_branch)" = "${{ github.ref_name }}" ] || { echo "FAIL: that cook is from another branch"; exit 1; }
@@ -62,6 +82,7 @@ jobs:
           echo "Letterbox before start:"; mdir -i out/golem2.img@@2305M ::/
 
       - name: Pretend VPN servers (WireGuard and OpenVPN) on this computer, for the Lantern's VPN test
+        if: contains(fromJSON('["all","lantern"]'), inputs.part)
         run: |
           set -x; mkdir -p out/vpn-test && cd out/vpn-test
           # WireGuard: this computer is 10.99.0.1, GOLEM2.0 is 10.99.0.2 (it reaches us at 10.0.2.2:51820).
@@ -93,6 +114,7 @@ jobs:
           rm -f h.key g.key ca.key server.key
 
       - name: The Lab's trainer, tried on this computer (its engine only runs in the Lab's room on the Asus)
+        if: contains(fromJSON('["all","lab"]'), inputs.part)
         run: |
           python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           python3 - <<'PY'
@@ -122,13 +144,14 @@ jobs:
           echo "OK: the Lab's layers: say, learning from thumbs (feedback), teacher -> student, mixing two brains"
 
       - name: A tiny brain for Echo's test (stories260K, about 1 MB), served to the virtual laptop
+        if: contains(fromJSON('["all","lab"]'), inputs.part)
         run: |
           mkdir -p out/brains
           curl -sSfL --retry 3 -o out/brains/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
           sha256sum out/brains/tiny.gguf | cut -d' ' -f1 > out/brains/tiny.sha256; cat out/brains/tiny.sha256
 
       - name: Start GOLEM2.0 and use it like a person
-        env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
+        env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}", SCREEN: "${{ inputs.screen }}" }
         run: |
           sudo chmod 666 /dev/kvm || true
           # A pretend security chip (TPM 2.0), so the Mask's verified start can be tested.
@@ -142,7 +165,7 @@ jobs:
             -nic user,model=virtio-net-pci \
             -chardev socket,id=chrtpm,path=tpm/sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
             -audiodev none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
-            -vga std -display none -serial unix:ser.sock,server,nowait \
+            -vga none -device VGA,edid=on,xres=${SCREEN%x*},yres=${SCREEN#*x} -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &
           sleep 2
           # A tiny look pack for the import test: one grayscale picture (good) and one in colour (refused).
@@ -158,9 +181,10 @@ jobs:
           PY
           (cd out && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)   # this cook, for "update from" (10.0.2.2 inside)
           (nohup sh -c 'nc -l 9100 > printed.txt' >/dev/null 2>&1 &)        # a pretend network printer (10.0.2.2:9100 inside)
-          python3 tests/drive.py
-          sudo tail -n 5 out/vpn-test/server.log || true
-          grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }
+          python3 tests/part.py      # (PART says which part; all = the whole test)
+          [ -d out/vpn-test ] && { sudo tail -n 5 out/vpn-test/server.log || true; }
+          if [ "$PART" = all ] || [ "$PART" = fate ]; then
+            grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }; fi
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2
 
@@ -183,14 +207,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: virtual-laptop-test
+          name: virtual-laptop-test-${{ inputs.part }}-${{ inputs.screen }}
           path: |
             tests-typed.txt
             screen-end.png
             panel-*.png
 
+      - name: Hand this part's screen pictures to check.yml (it puts every part's on the screens branch at once)
+        if: always() && inputs.called
+        uses: actions/upload-artifact@v4
+        with: { name: "screens-${{ inputs.part }}-${{ inputs.screen }}", path: screens, if-no-files-found: ignore }
+
       - name: Put this run's screen pictures on the "screens" branch, for the Council (older runs' are deleted)
-        if: always()
+        if: always() && !inputs.called
         env: { TOKEN: "${{ github.token }}" }
         run: |
           [ -n "$(ls screens/*.png 2>/dev/null)" ] || { echo "No screen pictures this time."; exit 0; }
@@ -204,28 +233,16 @@ jobs:
           git push -q --force "$R" HEAD:screens && echo "Pictures on the screens branch: $d"
 
       - name: Hand the Golem Key app to the Windows test
+        if: inputs.part == 'all' || inputs.with_key
         uses: actions/upload-artifact@v4
         with: { name: key-app, path: key-app, compression-level: 1 }
-
-      - name: Passed, so publish this version as tested (what "doas update" offers)
-        # Only versions from main are ever published; tests of other branches (keeper, builder,
-        # council) only check, so they can never reach "doas update" by accident.
-        if: github.ref_name == 'main'
-        run: |
-          v=$(cat out/version.txt)
-          prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
-          { echo "Version $v"; echo
-            if [ -n "$prev" ]; then git log --pretty='- %s' "$prev..${{ steps.cook.outputs.sha }}"
-            else git log --pretty='- %s' "${{ steps.cook.outputs.sha }}"; fi; } > out/changes.txt
-          cat out/changes.txt
-          gh release create "$v" --target "${{ steps.cook.outputs.sha }}" --title "GOLEM2.0 $v (tested)" \
-            --notes-file out/changes.txt \
-            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt
 
   # The Golem Key app on GitHub's Windows computer (PLAN 1.2d): GOLEM-KEY.cmd's script, run for real
   # (in test mode: no window, the text port goes to a file). See tests/key-test.ps1.
   key:
+    name: Golem Key on Windows
     needs: test
+    if: inputs.part == 'all' || inputs.with_key
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

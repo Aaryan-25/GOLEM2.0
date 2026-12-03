@@ -139,6 +139,32 @@ Smaller and nothing hidden (from the 1 Dec 2026 review: 353 MB now, target about
 - ⏳ Tidy build.sh; keep MAP.md complete
 
 Reports (newest first):
+- **3 Dec 2026, Stage A: stopped part-way, as you asked. Everything is on the keeper branch only: nothing cooked, tested, merged into main or published.**
+  - **What's on keeper:** the builder branch as it was at 17:53 (ec5151a), merged in so the faster tests are built on its newest test. The Builder hasn't said it's finished, so this does NOT go to main yet. The only clashes were text in PLAN.md and DECISIONS.md: I kept both sides, with main's (the Council's) wording first and on the Mask line.
+  - **1. Faster tests (written, not yet run on GitHub):**
+    - The virtual-laptop test is cut into 7 parts that run side by side, each on its own virtual laptop: fate, start, lantern, mask, lab (Echo, cages and the Lab), gada, rooms (install, saves, password, update, restart). The Golem Key app on GitHub's Windows computer runs as the 8th, next to them.
+    - How: one plain tag line per section in tests/drive.py (`#@ part lantern`, `#@ part mask needs online`, …). tests/part.py runs the start (unlock, login, basic checks) and then only that part's sections. A part that needs the internet lights the Lantern first. `PART=all` still runs the whole test exactly as before.
+    - test.yml runs one part at one screen size; it sets up only what that part needs (VPN servers only for the Lantern, the Lab's trainer and brain only for the Lab, the printer only for FATE). It no longer publishes anything.
+    - New **Check GOLEM2.0** button (check.yml), which does everything:
+      - reuses the newest cook of the branch when the recipe didn't change, and cooks once only when it did;
+      - runs only the parts a change touches, using the table in tests/parts-map.txt read by tests/touched.sh (a file not in the table touches every part; on main, always every part);
+      - runs FATE, the Start panel and GADA at both the Dell's 1366×768 and the Asus's 1920×1080;
+      - puts every part's screen pictures on the screens branch in one go;
+      - publishes only on main, only when you type yes, and only if every part passed.
+    - Version numbers: cooks made by Check count from v1001 (GitHub numbers each button separately; this keeps every version unique and rising). The button-only cook keeps its own numbers.
+  - **2. The goal board (written, warnings only):** tests/board.sh checks:
+    - every file is in MAP.md;
+    - every download has a fingerprint;
+    - code checkers: shellcheck, format (shfmt / clang-format), unused code (cppcheck, pyflakes), repeated code (jscpd).
+    - every decision is linked to the test that proves it: tests/decisions.txt, checked by tests/decisions.py.
+    - Layout at both sizes: tests/layout.py checks every screen for texts that overlap, are cut off, cramped, or show the same words twice. For this, the panel and GADA now also write each text's width and height (and the screen size) into their test-only list of what they drew. Nothing on screen changes.
+    - First run (here, without the checkers I don't have): 37 warnings.
+      - 10 files missing from MAP.md: the 5 page files, the 3 laptop cards, toolbox-settings.txt, golem-unlock.sh.
+      - 3 downloads without a fingerprint: the Void kitchen fetched as "latest", and the test computer's Python packages for the Lab.
+      - 7 C files not in one format.
+      - 18 decisions still without a test (the other 156 − 18: 80 proven by a test, 50 rules with nothing to test, 8 not built yet).
+  - **3. Merging the Builder: not started.** I'm waiting for the Builder to say it's finished.
+  - **Not done yet:** a first run of Check on GitHub, to see the parts run side by side and get before/after times (the old single test took about 40–50 minutes). It's the first thing to do on your "next", together with fixing whatever that first run shows.
 - **3 Dec 2026: checked and merged the Builder's day of work** (1.3–1.6, Start panel, encryption, FATE's bits, Lantern parts 1–4; builder branch up to 27ccda7).
   - Clashes: none in the code; DECISIONS.md had text added on both sides (kept both). The Council's answers in main stay as they are.
   - Read the code: encryption (LUKS2; your password never written to disk; the room key lives inside the locked room; wrong password just asks again); the Start panel runs without a password but can only sleep, restart, switch off or hand over to FATE (which asks the password); the Lantern's firewall blocks everything coming in, blocks and logs lookups that go around it, blocks secret lookups, and with the VPN nothing leaves outside it; every new download (blocklist, company-and-country list, toolbox) is pinned by fingerprint.

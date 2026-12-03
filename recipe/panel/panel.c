@@ -54,7 +54,7 @@ static float text_width(Font *f, const char *s) { return L_width(s, f->size); }
 /* Draws text with its top-left at (x, y). */
 static FILE *dump;                           /* touch /tmp/panel-dump-now: one frame's texts go to /tmp/panel-drawn.txt (tests) */
 static void text(Font *f, const char *s, float x, float y, float alpha) {
-    if (dump) fprintf(dump, "%4.0f,%4.0f %.2f %s\n", x, y, alpha, s);
+    if (dump) fprintf(dump, "%4.0f,%4.0f %4.0fx%-3.0f %.2f %s\n", x, y, L_width(s, f->size), f->size, alpha, s);   /* where, how big, how bright, what */
     L_draw(s, x, y, f->size, alpha);
 }
 
@@ -472,7 +472,7 @@ int main(int argc, char **argv) {
         check_alert();
         if (!access("/tmp/panel-dump-now", F_OK)) { dump = fopen("/tmp/panel-drawn.txt", "w"); unlink("/tmp/panel-dump-now"); }
         draw_all();
-        if (dump) { fclose(dump); dump = NULL; }
+        if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }
         SDL_RenderPresent(ren);
     }
     SDL_Quit();

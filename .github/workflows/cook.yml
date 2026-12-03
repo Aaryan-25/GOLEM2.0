@@ -1,8 +1,10 @@
-# Tells GitHub how to cook the recipe. It only runs when you press "Run workflow".
+# Tells GitHub how to cook the recipe. It only runs when you press "Run workflow", or when
+# "Check GOLEM2.0" (check.yml) needs a new cook because the recipe changed.
 name: Cook GOLEM2.0
 
 on:
   workflow_dispatch:   # = only by pressing the button, never by itself
+  workflow_call:       # = from check.yml
 
 jobs:
   cook:
@@ -40,7 +42,10 @@ jobs:
 
       - name: Follow the recipe inside a Void Linux kitchen
         run: |
-          docker run --rm --privileged -e GOLEM_VERSION=${{ github.run_number }} \
+          # The version number: this button's run number; cooks made by check.yml count from 1001 on their own
+          # (GitHub numbers each workflow separately), so two different cooks never share a number.
+          v=${{ github.run_number }}; [ "${{ github.workflow }}" = "Cook GOLEM2.0" ] || v=$((1000 + v))
+          docker run --rm --privileged -e GOLEM_VERSION=$v \
             -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" -v "$PWD/downloads:/downloads" -v "$PWD/downloads-qemu:/downloads-qemu" -v "$PWD/downloads-echo:/downloads-echo" -v "$PWD/downloads-gada:/downloads-gada" \
             ghcr.io/void-linux/void-glibc-full:latest \
             sh /recipe/build.sh
