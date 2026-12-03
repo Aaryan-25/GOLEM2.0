@@ -37,7 +37,7 @@ start() {   # start NAME MODE [COMMAND]
     #  where the help is unreliable, like the virtual test laptop)
     $bb grep -q '^cage_engine=slow' /etc/golem/settings.conf 2>/dev/null && accel=tcg
     net="-nic none"; extra=""
-    [ -e "$C/$n/net-on" ] && { net="-nic user,model=virtio-net-pci,romfile="; extra="golem.net=on"; }
+    [ -e "$C/$n/net-on" ] && { net="-netdev user,id=n0 -device virtio-net-pci,netdev=n0,romfile="; extra="golem.net=on"; }
     inbox=""; [ -s "$C/$n/inbox.tar" ] && { inbox="-drive file=$C/$n/inbox.tar,format=raw,if=virtio,readonly=on"; extra="$extra golem.inbox=1"; }
     cmd=""; [ "$mode" = run ] && cmd="golem.cmd=$(printf '%s' "$3" | $bb base64 -w 0)"
     $bb mkdir -p /sys/fs/cgroup/golem/cages 2>/dev/null
