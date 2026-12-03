@@ -4,7 +4,7 @@ while read -r kind rest; do
     case "$kind" in
     prompt) echo "prompt You can work out sums exactly: write USE calculator: followed by the sum." ;;
     use)    s=$(printf '%s' "$rest" | tr -cd '0-9+*/%().^ -')
-            if [ -n "$s" ]; then echo "show $s = $(awk "BEGIN { print ($s) }" 2>/dev/null)"; else echo "show I can only work out numbers."; fi ;;
+            if [ -n "$s" ]; then echo "show $s = $(/usr/local/bin/busybox awk "BEGIN { print ($s) }" 2>/dev/null)"; else echo "show I can only work out numbers."; fi ;;
     esac
     echo done
 done
