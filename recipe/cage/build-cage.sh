@@ -33,7 +33,7 @@ rm -f /tmp/cage-disk.img; dd if=/dev/zero of=/tmp/cage-disk.img bs=1M count=0 se
 mkfs.ext4 -q /tmp/cage-disk.img
 CMD=$(printf 'echo cage-%s' 'works' | base64 -w 0)
 timeout 600 "$ROOT/usr/local/bin/qemu-system-x86_64" -machine pc,accel=tcg -m 512 -smp 1 -nographic -no-reboot -vga none \
-    -L "$ROOT/usr/local/share/qemu" -kernel "$ROOT/boot/vmlinuz" -initrd "$ROOT/usr/local/lib/golem/cage-initramfs.img" \
+    -L "$ROOT/usr/local/share/qemu" -kernel "$(ls "$ROOT"/boot/vmlinuz-* | head -n1)" -initrd "$ROOT/usr/local/lib/golem/cage-initramfs.img" \
     -append "console=ttyS0 quiet panic=1 golem.name=test golem.cmd=$CMD" \
     -drive file=/tmp/cage-disk.img,format=raw,if=virtio -nic none </dev/null > /tmp/cage-boot.txt 2>&1 || true
 if grep -q "cage-works" /tmp/cage-boot.txt && grep -q "== CAGE DONE ==" /tmp/cage-boot.txt; then
