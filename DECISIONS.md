@@ -183,3 +183,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 ## 3 Dec 2026
 - **Reaching the Asus: direct only, no relays** (Builder's ❓). I don't have a router, so no port forwarding: the phone and laptops reach the Asus when they're on the same network (same hotspot or Wi-Fi), and across networks only if a direct path happens to work.
 - **Long distances use Tailscale's relays, automatically** (replaces "no relays" from the same morning): direct first, a relay only when direct fails; encrypted end to end; my phone book stays on the Asus (Headscale); the Lantern shows each relay use and has a switch to turn relays off.
+- **Python only inside the Lab's room on the Asus** (Builder's ❓): the Lab's engine is PyTorch and Hugging Face's training tools, in the Lab's separate download; the base system stays Python-free; nothing outside that room can use it. All three Lab layers stay.
