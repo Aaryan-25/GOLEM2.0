@@ -310,7 +310,7 @@ send("doas cage run test1 'cat /home/inbox/tmp/sample.txt; echo kept > /home/mar
 r = wait("virus-sample", "== CAGE DONE ==", timeout=900, password="arise")
 if r != "virus-sample": fail("the file handed in wasn't in the cage")
 wait("NOT-42-MINE", timeout=60); wait("NO-42-NET", timeout=60); wait("== CAGE DONE ==", timeout=120); wait("$ ", timeout=120)
-send("doas cage run test1 'cat /home/mark'"); wait("kept", timeout=900, password="arise"); wait("== CAGE DONE ==", timeout=120); wait("$ ", timeout=120)
+send("doas cage run test1 'cat /home/mark || ls -la /home; mount | grep home'"); wait("kept", timeout=900, password="arise"); wait("== CAGE DONE ==", timeout=120); wait("$ ", timeout=120)
 send("doas cage reset test1; doas cage run test1 '[ -e /home/mark ] && echo DIRTY || echo CLEAN-$((40+2))'")
 wait("CLEAN-42", timeout=900, password="arise"); wait("$ ", timeout=120)
 ok("cages: a whole pretend computer with a tiny Linux; files handed in; none of mine inside; no internet unless opened; reset to clean")

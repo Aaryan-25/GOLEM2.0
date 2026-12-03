@@ -24,4 +24,4 @@ else
     echo "Your files handed in: /home/inbox. Leave with: poweroff"
     sh </dev/ttyS0 >/dev/ttyS0 2>&1
 fi
-sync; umount /home 2>/dev/null; poweroff -f
+cd /; sync; umount /home 2>/dev/null || echo "(the cage's disk was still busy)"; sync; poweroff -f
