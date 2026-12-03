@@ -132,3 +132,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /run/parts-result, /tmp/parts.txt | This start's part list and what happened to it (gone at power-off) |
 
 Everything else on the system comes from Void's parts (see /etc/golem/parts-received.txt). **To do (Keeper):** list and explain the Void files that change behaviour: hardware-waker rules, login scripts, PAM settings.
+
+## The machine part (the Mask reads this)
+```golem-map
+```

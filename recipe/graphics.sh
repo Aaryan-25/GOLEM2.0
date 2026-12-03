@@ -34,6 +34,8 @@ cd "$HERE"
 
 echo "-- SDL: straight to the screen only"
 rm -rf /tmp/SDL; git clone -q --depth 1 --branch release-3.2.10 https://github.com/libsdl-org/SDL /tmp/SDL
+# Pinned: the release's exact commit (its fingerprint); stop if the tag was moved to other code.
+[ "$(git -C /tmp/SDL rev-parse HEAD)" = 877399b2b2cf21e67554ed9046410f268ce1d1b2 ] || { echo "SDL's source isn't the pinned one"; exit 1; }
 echo "SDL source: $(git -C /tmp/SDL rev-parse HEAD)"
 cmake -S /tmp/SDL -B /tmp/SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/usr/local -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_STATIC=OFF \
@@ -67,7 +69,12 @@ fontforge -lang=ff -script fonts/heavy.pe /tmp/Jaini-Regular.ttf "$G/GolemJaini-
 printf 'Golem Jaini Heavy: Ek Type'"'"'s Jaini (OFL), made heavier with FontForge (%s) by recipe/fonts/heavy.pe, renamed as the OFL asks.\n' \
     "$(fontforge -version 2>/dev/null | grep -m1 -i version | tr -d '\n')" > "$G/licences/GolemJaini-Heavy-README.txt"
 echo "Letters: $(cd "$G" && sha256sum GrenzeGotisch-Black.ttf CutiveMono-Regular.ttf GolemJaini-Heavy.ttf | cut -c1-16 | tr '\n' ' ')"
-rm -rf /tmp/stb; git clone -q --depth 1 https://github.com/nothings/stb /tmp/stb
+# stb (stb_truetype draws the letters, stb_image reads look packs' pictures; public domain or MIT): pinned
+# to one commit (the one every test so far used), fetched by that commit alone.
+STB=6b5799bae8a1fe3792691ef4b72ae26434c3e799
+rm -rf /tmp/stb; git init -q /tmp/stb; git -C /tmp/stb fetch -q --depth 1 https://github.com/nothings/stb "$STB"
+git -C /tmp/stb checkout -q FETCH_HEAD
+[ "$(git -C /tmp/stb rev-parse HEAD)" = "$STB" ] || { echo "stb's source isn't the pinned one"; exit 1; }
 echo "stb source: $(git -C /tmp/stb rev-parse HEAD)"
 
 echo "-- The panel"
