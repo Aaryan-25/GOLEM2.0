@@ -52,7 +52,11 @@ static float light_x, light_y;               /* where the cursor light should go
 static void font_load(Font *f, const char *path, float size) { (void)path; f->size = size; }
 static float text_width(Font *f, const char *s) { return L_width(s, f->size); }
 /* Draws text with its top-left at (x, y). */
-static void text(Font *f, const char *s, float x, float y, float alpha) { L_draw(s, x, y, f->size, alpha); }
+static FILE *dump;                           /* touch /tmp/panel-dump-now: one frame's texts go to /tmp/panel-drawn.txt (tests) */
+static void text(Font *f, const char *s, float x, float y, float alpha) {
+    if (dump) fprintf(dump, "%4.0f,%4.0f %.2f %s\n", x, y, alpha, s);
+    L_draw(s, x, y, f->size, alpha);
+}
 
 /* ---------- Settings ---------- */
 #define SETTINGS "/etc/golem/settings.conf"
@@ -461,7 +465,9 @@ int main(int argc, char **argv) {
         }
         if (exit_with >= 0) { if (scenery) SDL_DestroyTexture(scenery); SDL_Quit(); return exit_with; }
         check_alert();
+        if (!access("/tmp/panel-dump-now", F_OK)) { dump = fopen("/tmp/panel-drawn.txt", "w"); unlink("/tmp/panel-dump-now"); }
         draw_all();
+        if (dump) { fclose(dump); dump = NULL; }
         SDL_RenderPresent(ren);
     }
     SDL_Quit();

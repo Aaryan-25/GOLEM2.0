@@ -52,12 +52,27 @@ def ok(what):
 import subprocess
 def mon(cmd):
     m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
-def screen_text(name, sparse=False):
+def drawn(prog):
+    """What the panel or GADA says it drew in one frame (its own list), read over the text line."""
+    global seen
+    seen = ""; send(f"touch /tmp/{prog}-dump-now; sleep 2; cat /tmp/{prog}-drawn.txt; echo DRAWN-$((40+2))")
+    buf, end = "", time.time() + 30
+    while "DRAWN-42" not in buf and time.time() < end:
+        try: d = s.recv(4096).decode(errors="replace")
+        except socket.timeout: continue
+        log.write(d); buf += d
+    seen = buf[buf.find("DRAWN-42") + 8:] if "DRAWN-42" in buf else ""
+    return buf
+
+def screen_text(name, sparse=False, prog=None):
+    """The words on the screen: read from its picture; with prog, also what the program says it drew
+    (GOLEM's blackletter isn't always read by the picture reader; the pictures go to the screens branch)."""
     # sparse: read scattered small labels too (GADA's sidebar, tabs and bottom line), not only paragraphs
     mon(f"screendump {name}.png -f png"); time.sleep(1)
     os.makedirs("screens", exist_ok=True); shutil.copy(f"{name}.png", f"screens/{name}.png")   # (the "screens" download)
     subprocess.run(["tesseract", f"{name}.png", name] + (["--psm", "11"] if sparse else []), capture_output=True)
-    return open(f"{name}.txt").read()
+    text = open(f"{name}.txt").read()
+    return text + ("\n" + drawn(prog) if prog else "")
 
 def login(password):
     # Your rooms are locked: every start but the very first asks your password before anything else.
@@ -392,12 +407,12 @@ ok("every Control Panel page shows its rows cleanly")
 for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light", "Light"), ("mid", "Mid"), ("full", "Full")]:
     send(f"doas sh -c 'sed -i /^animations=/d /etc/golem/settings.conf 2>/dev/null; echo animations={lvl} >> /etc/golem/settings.conf; panel 2>/tmp/panel.log &'")
     wait("$ ", password="arise"); time.sleep(8)
-    shown = screen_text(f"panel-{lvl}-start")
+    shown = screen_text(f"panel-{lvl}-start", prog="panel")
     if "SPELL" not in shown or "Update" not in shown:
         print(shown); send("cat /tmp/panel.log; doas sh -c 'for p in /proc/[0-9]*; do ls -l $p/fd 2>/dev/null | grep -q dri && { q=$(grep PPid $p/status | cut -f2); r=$(grep PPid /proc/$q/status | cut -f2); echo HOLDS-SCREEN $p $(cat $p/comm) PARENT $q $(tr \\\\0 \" \" < /proc/$q/cmdline) GRANDPARENT $r $(tr \\\\0 \" \" < /proc/$r/cmdline) $(readlink /proc/$r/fd/0); }; done'; echo LOG-$((40+2))"); wait("LOG-42", timeout=30, password="arise")
         fail(f"panel ({lvl_name}) didn't show the SPELL tab with its pages")
-    mon("sendkey e"); time.sleep(0.4); screen_text(f"panel-{lvl}-sand")   # mid page change (sand)
-    time.sleep(2.5); shown = screen_text(f"panel-{lvl}-weave")
+    mon("sendkey e"); time.sleep(0.4); screen_text(f"panel-{lvl}-sand", prog="panel")   # mid page change (sand)
+    time.sleep(2.5); shown = screen_text(f"panel-{lvl}-weave", prog="panel")
     if "Wi-Fi" not in shown:
         print(shown); fail(f"panel ({lvl_name}): pressing E didn't open WEAVE with Wi-Fi")
     mon("sendkey esc"); time.sleep(2)
@@ -406,27 +421,27 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
 
 # F finds anything; a red alert covers the panel until Space x3 (whole-panel choices, 2 Dec).
 send("doas sh -c 'panel 2>/tmp/panel.log &'"); wait("$ ", password="arise"); time.sleep(8)
-screen_text("fate-control-panel")                                      # a picture of FATE, for the Council
+screen_text("fate-control-panel", prog="panel")                                      # a picture of FATE, for the Council
 mon("sendkey f"); time.sleep(0.5)
 for k in "batt": mon(f"sendkey {k}"); time.sleep(0.2)
-time.sleep(1); shown = screen_text("panel-find")
+time.sleep(1); shown = screen_text("panel-find", prog="panel")
 if "Battery" not in shown:
     print(shown); fail("F (find) didn't list the Battery page")
-mon("sendkey ret"); time.sleep(3); shown = screen_text("panel-found")
+mon("sendkey ret"); time.sleep(3); shown = screen_text("panel-found", prog="panel")
 if "Battery" not in shown or "WEAVE" not in shown:
     print(shown); fail("Enter in find didn't jump to WEAVE > Battery")
 ok("F finds a page by a word and Enter jumps there")
 send("doas golem-watch alert 'Test alert'"); wait("$ ", password="arise"); time.sleep(3)
-shown = screen_text("panel-alert")
+shown = screen_text("panel-alert", prog="panel")
 if "ALERT" not in shown:
     print(shown); fail("the red alert didn't cover the panel")
 for _ in range(3): mon("sendkey spc"); time.sleep(0.4)
-time.sleep(2); shown = screen_text("panel-after-alert")
+time.sleep(2); shown = screen_text("panel-after-alert", prog="panel")
 if "ALERT" in shown:
     print(shown); fail("the red alert didn't go away after Space x3")
 # One screen with Hindi/Sanskrit (Golem Jaini Heavy, joined by HarfBuzz), for the Council's eyes.
 send("doas golem-watch alert \"$(printf '\\340\\244\\250\\340\\244\\256\\340\\244\\270\\340\\245\\215\\340\\244\\244\\340\\245\\207\\054\\040\\340\\244\\256\\340\\245\\210\\340\\244\\202\\040\\340\\244\\227\\340\\245\\213\\340\\244\\262\\340\\245\\207\\340\\244\\256\\040\\340\\244\\271\\340\\245\\202\\340\\244\\201\\340\\245\\244\\040\\340\\244\\247\\340\\244\\260\\340\\245\\215\\340\\244\\256\\340\\244\\225\\340\\245\\215\\340\\244\\267\\340\\245\\207\\340\\244\\244\\340\\245\\215\\340\\244\\260\\340\\245\\207\\040\\340\\244\\225\\340\\245\\201\\340\\244\\260\\340\\245\\201\\340\\244\\225\\340\\245\\215\\340\\244\\267\\340\\245\\207\\340\\244\\244\\340\\245\\215\\340\\244\\260\\340\\245\\207')\""); wait("$ ", password="arise"); time.sleep(3)
-screen_text("hindi-alert")
+screen_text("hindi-alert", prog="panel")
 for _ in range(3): mon("sendkey spc"); time.sleep(0.4)
 time.sleep(2)
 ok("a red alert covers the panel and Space x3 dismisses it")
@@ -438,11 +453,11 @@ send("/usr/local/lib/golem/start-pages check")
 if wait("ALL PAGES OK", "BAD PAGE", timeout=60) != "ALL PAGES OK": fail("a Start panel page isn't a row")
 wait("$ ")
 send("doas -n /usr/local/bin/panel start 2>/tmp/start.log &"); wait("$ "); time.sleep(8)
-shown = screen_text("start-panel")
+shown = screen_text("start-panel", prog="panel")
 if not all(t in shown for t in ["CONTINUE", "FATE", "SLUMBER"]):
     print(shown); fail("the Start panel didn't open (without a password) with its tabs")
 for k in ("right", "right"): mon(f"sendkey {k}"); time.sleep(1)       # a picture of the ECHO tab, for the Council
-screen_text("start-echo-tab")
+screen_text("start-echo-tab", prog="panel")
 for k in ("left", "left"): mon(f"sendkey {k}"); time.sleep(1)
 mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)      # Continue > Back to where I was
 send("/usr/local/bin/busybox pgrep '^panel$' || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")

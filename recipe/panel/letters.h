@@ -103,7 +103,7 @@ static void L_put(int font, int glyph, float x, float y, int i, void *u) {
     SDL_FRect src = {g->x, g->y, g->w, g->h}, dst = {x + g->ox + wx, y + g->oy + wy, g->w, g->h};
     /* the cursor light: full near it, darker away (still readable) */
     float dx = dst.x - L_fx.lx, dy = dst.y - L_fx.ly, near = expf(-(dx * dx + dy * dy) / (L_fx.lr * L_fx.lr));
-    float lit = 0.35f + 0.65f * near;
+    float lit = 0.45f + 0.55f * near;
     Uint8 r, gg, b;
     if (L_fx.negative) { r = gg = (Uint8)(150 - 130 * lit); b = (Uint8)(155 - 130 * lit); }      /* ink on white */
     else { r = (Uint8)(110 + 115 * lit); gg = (Uint8)(112 + 117 * lit); b = (Uint8)(120 + 120 * lit); }  /* silver on black */
