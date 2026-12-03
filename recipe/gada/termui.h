@@ -40,7 +40,8 @@ static void term_close(int i) {
 static void terms_save(void) {                    /* the folders open in each tab come back after a restart */
     gdir(); FILE *f = fopen(gpath("terminals"), "w"); if (!f) return;
     for (int i = 0; i < nterm; i++) { char p[64], d[1024] = ""; snprintf(p, sizeof p, "/proc/%d/cwd", terms[i].pid);
-        ssize_t k = readlink(p, d, sizeof d - 1); if (k > 0) d[k] = 0; else snprintf(d, sizeof d, "%s", terms[i].cwd);
+        if (terms[i].cwd[0]) snprintf(d, sizeof d, "%s", terms[i].cwd);   /* (the shell says its folder, OSC 7; the kernel's hardening hides /proc/PID/cwd) */
+        else { ssize_t k = readlink(p, d, sizeof d - 1); if (k > 0) d[k] = 0; }
         if (terms[i].pid > 0) fprintf(f, "%s|%s\n", terms[i].name, d); }
     fclose(f);
 }
