@@ -88,10 +88,11 @@ static void load_system(void) {   /* system.sha256 ("FINGERPRINT  ./usr/...") an
     qsort(sys_map, nsys, sizeof *sys_map, cmp);
 }
 #define MYMAP "/home/.mask/map.txt"
-static time_t my_when;
+static struct timespec my_when; static ino_t my_ino; static off_t my_size;
 static void load_mine(void) {     /* ROOM FINGERPRINT PATH; room: trusted online private cage block */
-    struct stat st; if (stat(MYMAP, &st) || st.st_mtime == my_when) return;
-    my_when = st.st_mtime;
+    struct stat st; if (stat(MYMAP, &st)) return;              /* (reread whenever it changed: time to the nanosecond, file, size) */
+    if (st.st_mtim.tv_sec == my_when.tv_sec && st.st_mtim.tv_nsec == my_when.tv_nsec && st.st_ino == my_ino && st.st_size == my_size) return;
+    my_when = st.st_mtim; my_ino = st.st_ino; my_size = st.st_size;
     for (int i = 0; i < nmy; i++) free(my_map[i].key);
     nmy = 0; static int cap;
     FILE *f = fopen(MYMAP, "r"); char room[16], sum[80], line[PATH_MAX + 120];
