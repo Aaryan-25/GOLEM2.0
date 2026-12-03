@@ -17,6 +17,7 @@ if [ -n "$net" ]; then
     mkdir -p /etc; udhcpc -i eth0 -s /tmp/dhcp -q -n >/dev/null 2>&1
 fi
 cd /home
+echo                                  # (a fresh line, after the pretend PC's own start messages)
 if [ -n "$cmd" ]; then
     echo "$cmd" | base64 -d > /tmp/cmd 2>/dev/null; sh /tmp/cmd 2>&1; echo "== CAGE DONE =="
 else
