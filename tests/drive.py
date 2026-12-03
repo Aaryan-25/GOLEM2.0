@@ -52,9 +52,10 @@ def ok(what):
 import subprocess
 def mon(cmd):
     m = socket.socket(socket.AF_UNIX); m.connect("mon.sock"); m.sendall((cmd + "\n").encode()); time.sleep(0.3); m.close()
-def screen_text(name):
+def screen_text(name, sparse=False):
+    # sparse: read scattered small labels too (GADA's sidebar, tabs and bottom line), not only paragraphs
     mon(f"screendump {name}.png -f png"); time.sleep(1)
-    subprocess.run(["tesseract", f"{name}.png", name], capture_output=True)
+    subprocess.run(["tesseract", f"{name}.png", name] + (["--psm", "11"] if sparse else []), capture_output=True)
     return open(f"{name}.txt").read()
 
 def login(password):
@@ -461,13 +462,13 @@ ok("look packs: a grayscale pack is imported and used (the Start panel opens wit
 
 # GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).
 send("echo 'first line' > ~/g.txt; doas -n /usr/local/bin/gada /home/lilgolemwitch/g.txt 2>/tmp/gada.log & sleep 8"); wait("$ ", timeout=30)
-shown = screen_text("gada")
+shown = screen_text("gada", sparse=True)
 if not ("first line" in shown and ("FILES" in shown or "g.txt" in shown)):
     print(shown); send("cat /tmp/gada.log"); wait("$ "); fail("GADA didn't open with the file and its FILES sidebar")
 mon("sendkey end"); time.sleep(0.5)
 for k in ("x", "y", "z"): mon(f"sendkey {k}"); time.sleep(0.3)
 mon("sendkey ctrl-s"); time.sleep(2)
-shown = screen_text("gada-saved")
+shown = screen_text("gada-saved", sparse=True)
 mon("sendkey ctrl-q"); time.sleep(2)
 send("cat ~/g.txt; stat -c %U ~/g.txt; /usr/local/bin/busybox pgrep '^gada$' || echo GADA-$((40+2))-CLOSED")
 wait("first linexyz", timeout=30); wait("lilgolemwitch", timeout=10); wait("GADA-42-CLOSED", timeout=10); wait("$ ")
@@ -477,12 +478,12 @@ ok("GADA: opens the file with its sidebar, typing and Ctrl+S save it as me (hone
 # GADA, more (📝 based on old Golem: editor/dashboard.lua, writing.lua, languages.nix): with no file, the
 # dashboard (today's saves, recent files, one key each); spell check with hunspell; the last session kept.
 send("printf 'helo wrold\\n' > ~/s.txt; doas -n /usr/local/bin/gada 2>/tmp/gada.log & sleep 8"); wait("$ ", timeout=30)
-shown = screen_text("gada-dash")
+shown = screen_text("gada-dash", sparse=True)
 if not ("RECENT" in shown and "g.txt" in shown): print(shown); fail("GADA's dashboard didn't show the recent file")
 mon("sendkey o"); time.sleep(0.5)
 for k in ("s", "dot", "t", "x", "t", "ret"): mon(f"sendkey {k}"); time.sleep(0.3)
 mon("sendkey f8"); time.sleep(3)
-shown = screen_text("gada-spell")
+shown = screen_text("gada-spell", sparse=True)
 mon("sendkey ctrl-q"); time.sleep(2)
 send("cat ~/.local/share/gada/session ~/.local/share/gada/today; echo helo | hunspell -l -d en_US; ls ~/.local/share/gada/words && echo SPELL-$((40+2))")
 wait("SPELL-42", timeout=30); wait("$ ")
