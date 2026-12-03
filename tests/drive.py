@@ -597,7 +597,7 @@ send("mkdir -p ~/mods/quiet ~/mods/loud; printf 'name=Quiet\\nchanges=the termin
 wait("$ ")
 send("doas sh -c 'm=/usr/local/bin/golem-mod; s=/usr/local/bin/golem-setting; $m add /home/lilgolemwitch/mods/quiet; $m add /home/lilgolemwitch/mods/loud; $m on quiet; $m on loud; echo LONG=$($s terminal_long_seconds) BLOCK=$($s lantern_blocklist); $m; echo HIDDEN=$(/usr/local/lib/golem/pages index | grep -c \"|about|\"); touch /run/golem/safe-mode; $m apply; echo SAFE=$($s terminal_long_seconds); rm /run/golem/safe-mode; $m off quiet; $m off loud'")
 wait("Refused: quiet can't change lantern_blocklist", timeout=60, password="arise"); wait("LONG=44 BLOCK=on", timeout=30); wait("Clash: terminal_long_seconds", timeout=20); wait("HIDDEN=0", timeout=10); wait("SAFE=10", timeout=30); wait("$ ")
-send("doas sh -c 'panel 2>/tmp/panel-info.log &'"); wait("$ ", password="arise"); time.sleep(8)
+send("doas sh -c '/usr/local/bin/busybox killall gada panel 2>/dev/null; sleep 2; panel 2>/tmp/panel-info.log &'"); wait("$ ", password="arise"); time.sleep(8)   # (only FATE on the screen)
 mon("sendkey i"); time.sleep(2); d = drawn("panel")
 if "Info: simple" not in d: print(d[-1500:]); fail("Info (I) didn't open in FATE")
 mon("sendkey tab"); time.sleep(1); d = drawn("panel")
