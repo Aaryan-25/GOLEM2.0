@@ -51,6 +51,7 @@ static void font_load(float size) {
 }
 static FILE *dump;                     /* touch /tmp/gada-dump-now: the texts of one frame, with where, go to /tmp/gada-drawn.txt (for tests) */
 #include "../panel/letters.h"
+#include "../speed/speed.h"            /* the stopwatch: open and key times (/run/golem/speed.log) */
 static int negative;                    /* ink on white (the Negative face) */
 static float light_x, light_y;          /* where the cursor light should go */
 static Uint8 tone(int shade) { return negative ? 255 - shade : shade; }
@@ -566,6 +567,7 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) { char p[2100]; if (argv[i][0] == '/') snprintf(p, sizeof p, "%s", argv[i]); else snprintf(p, sizeof p, "%s/%s", cwd, argv[i]); open_file(p); }
     side_load(); term_start(); SDL_StartTextInput(win);
     fprintf(stderr, "gada: ready (%s)\n", SDL_GetRendererName(ren));
+    Uint64 key_at = 0; int shown = 0;
     for (;;) {
         SDL_Event e; int got = SDL_WaitEventTimeout(&e, 100);
         while (got) {
@@ -576,6 +578,7 @@ int main(int argc, char **argv) {
                 else if (area == A_DRAWER) term_send(e.text.text, strlen(e.text.text));
                 else if (area == A_CODE && cur >= 0 && !(SDL_GetModState() & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) { ins_text(&docs[cur], e.text.text); suggest(&docs[cur]); }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
+                if (!key_at) key_at = e.key.timestamp;
                 SDL_Keycode k = e.key.key; SDL_Keymod m = e.key.mod; int ctrl = m & SDL_KMOD_CTRL, alt = m & SDL_KMOD_ALT, shift = m & SDL_KMOD_SHIFT;
                 Doc *d = cur >= 0 ? &docs[cur] : NULL;
                 if (help_on && (k == SDLK_ESCAPE || k == SDLK_F1)) help_on = 0;
@@ -664,6 +667,8 @@ int main(int argc, char **argv) {
         for (int i = 0; i < ndocs; i++) if (docs[i].dirty && SDL_GetTicks() - docs[i].edited > 2000) { if (save(&docs[i])) strike_at = SDL_GetTicks(); }
         if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
         draw(); SDL_RenderPresent(ren);
+        if (!shown) { sp_log("open-gada", sp_now() - sp_born()); shown = 1; }
+        if (key_at) { sp_log("key-gada", (SDL_GetTicksNS() - key_at) / 1e6); key_at = 0; }
         if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }
     }
 }
