@@ -189,6 +189,11 @@ jobs:
             screen-end.png
             panel-*.png
 
+      - name: Keep a picture of each screen (GADA with a file open, FATE, the Start panel, the ECHO tab), for the Council
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: screens, if-no-files-found: warn }
+
       - name: Hand the Golem Key app to the Windows test
         uses: actions/upload-artifact@v4
         with: { name: key-app, path: key-app, compression-level: 1 }

@@ -1,6 +1,6 @@
 # The virtual laptop "user": types on GOLEM2.0's text port like a person would, and checks the answers.
 # Used by .github/workflows/test.yml. Prints everything it sees into tests-typed.txt.
-import os, socket, sys, time
+import shutil, os, socket, sys, time
 
 FIRST = os.environ.get("FIRST_VERSION") == "1"   # no tested version on GitHub yet -> skip the update part
 log = open("tests-typed.txt", "w")
@@ -55,6 +55,7 @@ def mon(cmd):
 def screen_text(name, sparse=False):
     # sparse: read scattered small labels too (GADA's sidebar, tabs and bottom line), not only paragraphs
     mon(f"screendump {name}.png -f png"); time.sleep(1)
+    os.makedirs("screens", exist_ok=True); shutil.copy(f"{name}.png", f"screens/{name}.png")   # (the "screens" download)
     subprocess.run(["tesseract", f"{name}.png", name] + (["--psm", "11"] if sparse else []), capture_output=True)
     return open(f"{name}.txt").read()
 
@@ -405,6 +406,7 @@ for lvl, lvl_name in [("auto", "Auto"), ("ultra-light", "Ultra light"), ("light"
 
 # F finds anything; a red alert covers the panel until Space x3 (whole-panel choices, 2 Dec).
 send("doas sh -c 'panel 2>/tmp/panel.log &'"); wait("$ ", password="arise"); time.sleep(8)
+screen_text("fate-control-panel")                                      # a picture of FATE, for the Council
 mon("sendkey f"); time.sleep(0.5)
 for k in "batt": mon(f"sendkey {k}"); time.sleep(0.2)
 time.sleep(1); shown = screen_text("panel-find")
@@ -434,6 +436,9 @@ send("doas -n /usr/local/bin/panel start 2>/tmp/start.log &"); wait("$ "); time.
 shown = screen_text("start-panel")
 if not all(t in shown for t in ["CONTINUE", "FATE", "SLUMBER"]):
     print(shown); fail("the Start panel didn't open (without a password) with its tabs")
+for k in ("right", "right"): mon(f"sendkey {k}"); time.sleep(1)       # a picture of the ECHO tab, for the Council
+screen_text("start-echo-tab")
+for k in ("left", "left"): mon(f"sendkey {k}"); time.sleep(1)
 mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)      # Continue > Back to where I was
 send("/usr/local/bin/busybox pgrep '^panel$' || echo START-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
