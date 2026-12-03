@@ -188,3 +188,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Screens are checked by the Council's eyes** (Builder's ❓ on GADA): the virtual-laptop test saves a picture of each screen (GADA, FATE, the Start panel, ECHO) as a download on the test run ("screens"); the Council looks at them and says whether everything is really drawn, instead of leaving it to the first flash.
 - **GOLEM's letters: Grenze Gotisch Black everywhere** (replaces Caladea): the look of a living grimoire, ancient, dark and elegant; letters stay darker until the cursor light reaches them.
 - **Letters, details**: code in GADA stays in Cutive Mono (equal width); the letters get a breathing aura and a slow writhe, following the animation levels; Hindi/Sanskrit gets a matching dark Devanagari font (to choose).
+- **Sand drifts stay** with Grenze Gotisch: letters crumble to sand on a page change and the new page forms from sand; the gentle drift stays.
