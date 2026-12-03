@@ -111,11 +111,21 @@ static const char *fingerprint(int fd) {
     sha_fd(fd, s->sum); return s->sum;
 }
 
+/* settings: read straight from the file (never a program start) */
+/* A number from the settings (/etc/golem/settings.conf), read at most once a minute. */
+static int setting_i(const char *key, int start) {
+    static char text[16384]; static time_t when; if (time(0) - when > 60) { when = time(0); text[0] = '\n'; text[1] = 0;
+        FILE *f = fopen("/etc/golem/settings.conf", "r"); if (f) { size_t n = fread(text + 1, 1, sizeof text - 2, f); text[n + 1] = 0; fclose(f); } }
+    char want[96]; snprintf(want, sizeof want, "\n%s=", key); char *p = strstr(text, want), *q = NULL;
+    while (p) { q = p; p = strstr(p + 1, want); }               /* (the last one counts) */
+    return q ? atoi(q + strlen(want)) : start;
+}
+
 /* ---------- What it says (a queue for mask-watch; never a program start of its own) ---------- */
 static void say(const char *kind, const char *path, const char *sum, const char *extra) {
     static char last[PATH_MAX + 80]; static time_t when; char key[PATH_MAX + 80];
     snprintf(key, sizeof key, "%s %s", kind, sum ? sum : path);
-    if (!strcmp(key, last) && time(0) - when < 30) return;          /* (once, not on every try) */
+    if (!strcmp(key, last) && time(0) - when < setting_i("mask_law_quiet_seconds", 30)) return;          /* (once, not on every try) */
     snprintf(last, sizeof last, "%s", key); when = time(0);
     int q = open("/run/golem/mask-law.queue", O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600); if (q < 0) return;
     dprintf(q, "%s\t%s\t%s\t%s\n", kind, path, sum ? sum : "-", extra ? extra : "-"); close(q);

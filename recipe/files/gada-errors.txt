@@ -1,0 +1,17 @@
+# GADA's terminal: output lines with any of these words are highlighted (one per line; edit freely).
+error
+failed
+failure
+cannot
+can't
+not found
+no such file
+permission denied
+denied
+fatal
+panic
+segmentation fault
+traceback
+exception
+refused
+timed out

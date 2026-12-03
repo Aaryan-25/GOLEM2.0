@@ -1,0 +1,34 @@
+#!/usr/local/bin/sh
+# golem-setting: every setting in GOLEM2.0 in one place (the list: /usr/local/share/golem/settings.txt).
+#   golem-setting KEY                  its value now (or its starting value)
+#   golem-setting list [AREA]          every setting: key, value, starting value, safe range, what it does
+#   doas golem-setting set KEY VALUE   change it (only inside its safe range)
+#   doas golem-setting reset KEY|all   back to the starting value
+#   golem-setting areas                the areas
+bb=/usr/local/bin/busybox
+L=/usr/local/share/golem/settings.txt; SET=/etc/golem/settings.conf
+line() { $bb grep "^[^#|]*|$1|" "$L" | /usr/bin/head -n 1; }
+now() { if $bb grep -q "^$1=" "$SET" 2>/dev/null; then $bb grep "^$1=" "$SET" | $bb tail -n 1 | $bb cut -d= -f2-; else line "$1" | $bb cut -d'|' -f3; fi; }
+case "$1" in
+list)  $bb grep -v '^#' "$L" | while IFS='|' read -r a k s r w; do [ -z "$2" ] || [ "$2" = "$a" ] || continue
+           printf '%s|%s|%s|%s|%s|%s\n' "$a" "$k" "$(now "$k")" "$s" "$r" "$w"; done ;;
+areas) $bb grep -v '^#' "$L" | $bb cut -d'|' -f1 | $bb uniq ;;
+set)   l=$(line "$2"); [ -n "$l" ] || { echo "No setting $2."; exit 1; }
+       [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-setting set $2 VALUE"; exit 1; }
+       r=$(echo "$l" | $bb cut -d'|' -f4)
+       case "$r" in
+       text) ;;
+       *-*) lo=${r%-*}; hi=${r#*-}; v=${3%.*}; case "$v" in ""|*[!0-9]*) echo "$2 is a number from $lo to $hi."; exit 1 ;; esac
+            [ "$v" -ge "$lo" ] && [ "$v" -le "$hi" ] || { echo "$2 must stay from $lo to $hi (safe range)."; exit 1; } ;;
+       *) case ",$r," in *",$3,"*) ;; *) echo "$2 is one of: $r"; exit 1 ;; esac ;;
+       esac
+       $bb mkdir -p /etc/golem; { $bb grep -v "^$2=" "$SET" 2>/dev/null; echo "$2=$3"; } > "$SET.new"; /usr/bin/mv "$SET.new" "$SET"; $bb chmod 644 "$SET"
+       /usr/local/bin/mask log setting "$2=$3" >/dev/null 2>&1; echo "$2 = $3" ;;
+reset) [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-setting reset $2"; exit 1; }
+       if [ "$2" = all ]; then : > "$SET"; echo "Every setting is back to its starting value."; exit; fi
+       l=$(line "$2"); [ -n "$l" ] || { echo "No setting $2."; exit 1; }
+       for f in "$SET"; do $bb grep -v "^$2=" "$f" > "$f.new" 2>/dev/null; /usr/bin/mv "$f.new" "$f" 2>/dev/null; done; $bb chmod 644 "$SET"
+       /usr/local/bin/mask log setting "$2 back to its start" >/dev/null 2>&1; echo "$2 = $(now "$2") (its starting value)" ;;
+""|-h) /usr/bin/sed -n '2,8p' "$0" ;;
+*)     now "$1" ;;
+esac

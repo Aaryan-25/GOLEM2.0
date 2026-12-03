@@ -14,10 +14,11 @@
 bb=/usr/local/bin/busybox
 SET=/etc/golem/settings.conf
 get() { v=$($bb grep "^$1=" "$SET" 2>/dev/null | $bb tail -n1 | $bb cut -d= -f2-); echo "${v:-$2}"; }
-set_() { { $bb grep -v "^$1=" "$SET" 2>/dev/null; echo "$1=$2"; } > "$SET.new"; mv "$SET.new" "$SET"; }
+set_() { { $bb grep -v "^$1=" "$SET" 2>/dev/null; echo "$1=$2"; } > "$SET.new"; mv "$SET.new" "$SET"; $bb chmod 644 "$SET"; }
 row()  { echo "row|$1|$2|$3|$4"; }
 ask()  { echo "ask|$1|$2|$3|$4"; }
 sure() { echo "sure|$1|$2|$3|$4"; }
+secret() { echo "secret|$1|$2|$3|$4"; }
 txt()  { echo "text|$1|$2||$3"; }
 later(){ txt "Later" "" "$1"; }
 cycle() {   # cycle KEY "a b c": the next choice after the current one (the first is the default)
@@ -32,7 +33,7 @@ light() { for b in /sys/class/backlight/*; do [ -d "$b" ] && echo "$b" && return
 
 page=$1; verb=$2; act=$3; in=$PANEL_INPUT
 
-if [ "$page" = index ]; then cat <<'EOF'
+if [ "$page" = index ]; then { cat <<'EOF'
 SPELL|Update|update|new version tested
 SPELL|Power|power|restart switch off shut down idle dim lock screen
 SPELL|Install onto this PC|install|disk
@@ -65,11 +66,25 @@ MIMIC|Night light|nightlight|warm evening eyes
 MIMIC|Red alert|alert|warning battery full
 MIMIC|Keyboard light|keylight|asus backlight
 MIMIC|Import look|looks|look pack start screen lock screen animation sounds theme
+MIMIC|Mods|mods|mod modding load order safe mode clash add drop
+TRUE NAME|Settings: Look|set-look|setting settings number value starting range look look
+TRUE NAME|Settings: Red alerts|set-alerts|setting settings number value starting range alerts red alerts
+TRUE NAME|Settings: Power|set-power|setting settings number value starting range power power
+TRUE NAME|Settings: Keys|set-keys|setting settings number value starting range keys keys
+TRUE NAME|Settings: Lantern|set-lantern|setting settings number value starting range lantern lantern
+TRUE NAME|Settings: Mask|set-mask|setting settings number value starting range mask mask
+TRUE NAME|Settings: Echo|set-echo|setting settings number value starting range echo echo
+TRUE NAME|Settings: Lab|set-lab|setting settings number value starting range lab lab
+TRUE NAME|Settings: GADA|set-gada|setting settings number value starting range gada gada
+TRUE NAME|Settings: Terminal|set-terminal|setting settings number value starting range terminal terminal
+TRUE NAME|Settings: Mods|set-mods|setting settings number value starting range mods mods
+TRUE NAME|Extensions|exts|extension extensions plug echo gada terminal guide examples
 TRUE NAME|About|about|version room memory laptop
 TRUE NAME|All keys|allkeys|keyboard shortcuts help
 TRUE NAME|Golem's principles|principles|rules
 EOF
-exit 0; fi
+/usr/local/bin/golem-mod pages; /usr/local/bin/golem-ext list fate | while read -r x; do echo "TRUE NAME|Extension: $x|x+$x|extension $x"; done
+} | /usr/local/bin/golem-mod hide-filter; exit 0; fi
 
 if [ "$page" = check ]; then      # every page shows clean rows? (the tests use this)
     bad=0
@@ -79,19 +94,25 @@ if [ "$page" = check ]; then      # every page shows clean rows? (the tests use 
     [ $bad = 0 ] && echo "ALL PAGES OK"; exit $bad
 fi
 
+case "$page" in                       # pages from mods (golem-mod) and extensions (golem-ext): theirs to draw
+m+*) n=${page#m+}; id=${n#*+}; n=${n%%+*}; /usr/local/bin/golem-mod page "$n" "$id" "$verb" "$act"; exit 0 ;;
+x+*) n=${page#x+}; if [ "$verb" = show ]; then printf 'hello fate\npage\n' | timeout 20 /usr/local/bin/golem-ext-run "$n" 2>/dev/null | $bb sed '/^done$/q' \
+        | while IFS= read -r l; do case "$l" in show\ *|heading*|code\ *) txt "${l#* }" "" "" ;; say\ *) txt "${l#say }" "" "" ;; esac; done; fi; exit 0 ;;
+esac
 case "$page.$verb" in
 # ---------------------------------------------------------------- SPELL
 update.show)
     txt "Updates" "" "Each new version goes into the room you're not using; yours stays safe."
     row "Check for a new version" "" check "Asks GitHub for the newest tested version and shows what changed."
-    [ -s /run/golem/update-ready ] && row "Install it" "$(cat /run/golem/update-ready)" install "Installs into the other room. Restart afterwards." ;;
+    [ -s /run/golem/update-ready ] && secret "Install it (your update key's password)" "$(cat /run/golem/update-ready)" install "Accepted only if signed with your own key: type its password to sign and install. Restart afterwards."
+    [ -f /etc/golem/update-key.pub ] || txt "No update key yet" "" "Updates are accepted only if signed with your own key: make it in a terminal: doas golem-key new" ;;
 update.do)
     $bb mkdir -p /run/golem
     case $act in
         check) out=$(/usr/local/bin/update check 2>&1); echo "$out"
                echo "$out" | $bb grep -q "up to date" && $bb rm -f /run/golem/update-ready || \
                echo "$out" | $bb grep -o "Newest tested: .*" | $bb cut -d' ' -f3 > /run/golem/update-ready ;;
-        install) /usr/local/bin/update yes 2>&1 | $bb tail -n 4; $bb rm -f /run/golem/update-ready ;;
+        install) GK_PASS=$in /usr/local/bin/update yes 2>&1 | $bb tail -n 4; $bb rm -f /run/golem/update-ready ;;
     esac ;;
 
 power.show)
@@ -462,6 +483,35 @@ principles.show)
     txt "2. Easy words" "" "Everything is explained in easy language."
     txt "3. Options" "" "Every step comes with options; I choose."
     txt "4. Nothing unasked" "" "Nothing is added unless I asked for it." ;;
+set-*.show)   # every setting of this area: its value, starting value, safe range and what it does
+    /usr/local/bin/golem-setting list "${page#set-}" | while IFS='|' read -r a k v st r w; do
+        ask "$k" "$v" "$k" "$w (start: ${st:-empty}; range: $r. Type a new value; R: back to the start)"; done ;;
+set-*.do)
+    case "$act" in reset\ *) /usr/local/bin/golem-setting reset "${act#reset }" ;; *) /usr/local/bin/golem-setting set "$act" "$in" ;; esac
+    case "$act" in animations|face|textsize|nightlight|bw|*look*|*reset\ *) echo LOOK ;; esac ;;
+mods.show)
+    [ -e /run/golem/safe-mode ] && txt "SAFE MODE" "" "GOLEM2.0 started with every mod off (the start menu's safe-mode entry)."
+    for d in /home/.golem/mods/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        ch=$($bb sed -n 's/^changes=//p' "$d/card.txt"); o=$($bb sed -n 's/^order=//p' "$d/card.txt")
+        row "$n" "$([ -e "$d/.on" ] && echo on || echo off), order ${o:-50}" "toggle $n" "It changes: $ch. Enter: on or off. I: its Info (golem-mod info $n)."
+        ask "   load order of $n" "${o:-50}" "order $n" "A higher number loads later and wins when two mods change the same thing."
+    done
+    /usr/local/bin/golem-mod | $bb grep '^Clash:' | while read -r l; do txt "$l" "" "Two mods change the same setting; the later in the load order wins."; done
+    for d in /home/lilgolemwitch/mods/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d"); [ -d "/home/.golem/mods/$n" ] && continue
+        row "Add $n (dropped in ~/mods)" "" "add $d" "Brings it in, off; its programs go on the map (the Mask gives them a room). Your password was the yes."; done
+    txt "How" "" "Drop a mod's folder in ~/mods, then add it here. Locked, never moddable: the Lantern, the Mask, encryption, the start check, the map, updates." ;;
+mods.do)
+    case "$act" in toggle\ *) n=${act#toggle }; [ -e "/home/.golem/mods/$n/.on" ] && /usr/local/bin/golem-mod off "$n" || /usr/local/bin/golem-mod on "$n"; echo LOOK ;;
+                   order\ *) /usr/local/bin/golem-mod order "${act#order }" "$in" ;;
+                   add\ *) /usr/local/bin/golem-mod add "${act#add }" ;; esac ;;
+exts.show)
+    /usr/local/bin/golem-ext | while IFS= read -r l; do case "$l" in "    "*) ;; *) n=${l%% *}
+        row "$n" "$(echo "$l" | $bb sed -n 's/.*\[\(.*\)\].*/\1/p')" "toggle $n" "$(/usr/local/bin/golem-ext | $bb grep -A1 "^$n " | $bb tail -n1 | $bb sed 's/^ *//')" ;; esac; done
+    row "Copy the three examples in" "" examples "Clock and Calculator (for Echo), Markdown preview (for GADA); each stays off until you switch it on."
+    txt "The guide" "" "golem-ext guide (or open /usr/local/share/golem/extensions-guide.md in GADA)." ;;
+exts.do)
+    case "$act" in toggle\ *) n=${act#toggle }; [ -e "/home/.golem/extensions/$n/.on" ] && /usr/local/bin/golem-ext off "$n" || /usr/local/bin/golem-ext on "$n" ;;
+                   examples) /usr/local/bin/golem-ext examples ;; esac ;;
 *.show) txt "Nothing here yet." "" "" ;;
 esac
 exit 0

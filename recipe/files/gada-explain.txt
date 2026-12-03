@@ -1,0 +1,19 @@
+# GADA's terminal: plain-words explanations of common failures (Ctrl+Shift+X on a failed block).
+# One per line: words found in the output|what it means and what to do. Edit freely; the first match wins.
+command not found|There's no program with that name here. Check the spelling, or it isn't on GOLEM2.0 (things you add must be on the map: mask map).
+not found|Something it looked for isn't there: a program, a file or a name. Check the spelling and the folder you're in (pwd).
+No such file or directory|That file or folder doesn't exist where it looked. Check the name, and the folder you're in (pwd); ls shows what's there.
+Permission denied|You aren't allowed to do that as yourself. If it's a system thing, use doas (it asks your password); if it's a program that was stopped, it may not be on the map (MIMIC > The map).
+Operation not permitted|Even admin can't do that now: the system files are locked while running, or the Mask stopped it. Look at the truth log (mask truth).
+No space left on device|The disk is full. Delete or move something (the graveyard keeps deleted things: grave empty frees the space).
+Could not resolve host|No way to look up the name: the Lantern is probably dark (WEAVE > Lantern lights it), or there's no network.
+Network is unreachable|No network: the Lantern is dark, or Wi-Fi isn't connected (WEAVE > Wi-Fi).
+Connection refused|The other side is there but isn't accepting: the service isn't running, or the address or port is wrong.
+timed out|It waited and nothing answered: the network is slow or dark, or the other side is down.
+Is a directory|That's a folder, not a file. Many commands need -r to work on folders.
+Not a directory|Part of that path is a file, not a folder.
+File exists|There's already something with that name. Pick another name, or remove the old one first.
+Read-only file system|That place can't be changed: system files are locked while running (only updates change them).
+Killed|It was stopped from outside: usually it used too much memory, or the Mask stopped it.
+Segmentation fault|The program crashed on its own mistake (it read memory it shouldn't). Not your fault; try another version or other input.
+syntax error|The command line has a typo the shell can't read: check the quotes and brackets.

@@ -1,0 +1,42 @@
+#!/usr/local/bin/sh
+# golem-ext: one extension system for all of GOLEM2.0 (the Council, 3 Dec evening).
+# An extension is one folder in /home/.golem/extensions: card.txt (name=, does=, plugs=, touches=), its
+# working part "run" (any language GOLEM2.0 can run), and pictures if it needs them. Where it plugs in:
+# echo, gada, terminal, fate, start (and, only to read, lantern and mask). It's off until I switch it
+# on; switching on maps it (the Mask asks its room; I say yes with my password).
+# The guide, with examples: /usr/local/share/golem/extensions-guide.md (golem-ext guide).
+# Use:  golem-ext                       every extension, on or off, and where it plugs in
+#       golem-ext list PLACE            the ones switched on for a place (gada, echo, fate...)
+#       doas golem-ext on NAME [ROOM]   switch on (its room: private by default; trusted, online, cage...)
+#       doas golem-ext off NAME
+#       doas golem-ext add FOLDER       copy an extension folder in (then switch it on)
+#       golem-ext guide | examples      the guide; copy the examples in to try
+bb=/usr/local/bin/busybox
+X=/home/.golem/extensions
+card() { $bb sed -n "s/^$2=//p" "$X/$1/card.txt" 2>/dev/null | /usr/bin/head -n 1; }
+name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac; }
+case "$1" in
+""|ls)
+    n=0; for d in "$X"/*/; do [ -f "$d/card.txt" ] || continue; e=$($bb basename "$d"); n=$((n+1))
+        st=off; [ -e "$d/.on" ] && st="on ($($bb cat "$d/.on"))"
+        echo "$e  [$st]  plugs into: $(card "$e" plugs)"; echo "    $(card "$e" does)   touches: $(card "$e" touches)"; done
+    [ $n = 0 ] && echo "No extensions yet. golem-ext guide shows how to make one; golem-ext examples copies three in." ;;
+list) for d in "$X"/*/; do e=$($bb basename "$d"); [ -e "$d/.on" ] || continue; case " $(card "$e" plugs | $bb tr ',' ' ') " in *" $2 "*) echo "$e" ;; esac; done ;;
+on)   name_ok "$2"; [ -f "$X/$2/card.txt" ] && [ -f "$X/$2/run" ] || { echo "No extension $2 (a folder with card.txt and run)."; exit 1; }
+      [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-ext on $2 (your password is the yes)"; exit 1; }
+      r=${3:-$(card "$2" room)}; r=${r:-private}
+      case "$r" in trusted|online|private|cage|block) ;; *) echo "Room: trusted, online, private, cage or block"; exit 1 ;; esac
+      $bb chmod 755 "$X/$2/run"; /usr/local/bin/mask map "$X/$2/run" "$r" >/dev/null || exit 1
+      echo "$r" > "$X/$2/.on"; /usr/local/bin/mask log ext "extension $2 on (room $r; touches: $(card "$2" touches))" >/dev/null
+      echo "$2 is on, in the $r room. It plugs into: $(card "$2" plugs)." ;;
+off)  name_ok "$2"; [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-ext off $2"; exit 1; }
+      $bb rm -f "$X/$2/.on"; /usr/local/bin/mask log ext "extension $2 off" >/dev/null; echo "$2 is off." ;;
+add)  [ -f "$2/card.txt" ] || { echo "No card.txt in $2."; exit 1; }; n=$($bb basename "$2"); name_ok "$n"
+      [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-ext add $2"; exit 1; }
+      $bb mkdir -p "$X"; $bb rm -rf "$X/$n"; $bb cp -r "$2" "$X/$n"; $bb rm -f "$X/$n/.on"; echo "Added $n (off until: doas golem-ext on $n)." ;;
+guide) $bb cat /usr/local/share/golem/extensions-guide.md ;;
+examples) [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-ext examples"; exit 1; }
+      $bb mkdir -p "$X"; for d in /usr/local/share/golem/extension-examples/*/; do n=$($bb basename "$d"); [ -d "$X/$n" ] || $bb cp -r "$d" "$X/$n"; done
+      echo "Copied in: $($bb ls /usr/local/share/golem/extension-examples | $bb tr '\n' ' ')(each off until you switch it on)." ;;
+*) /usr/bin/sed -n '2,16p' "$0"; exit 1 ;;
+esac

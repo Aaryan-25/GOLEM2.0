@@ -1,0 +1,8 @@
+#!/usr/local/bin/sh
+# echo-talk: talk to an Echo from GADA's Echo panel (allowed without a password, doas.conf): only
+# "chat" and the list of Echos; the Echo's own room and permissions still apply. Use: echo-talk [NAME 'MESSAGE']
+case "$1" in
+"") for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] && /usr/local/bin/busybox basename "$d"; done ;;
+*[!A-Za-z0-9_-]*) exit 1 ;;
+*) [ -n "$2" ] || exit 1; exec /usr/local/bin/echoes chat "$1" "$2" ;;
+esac

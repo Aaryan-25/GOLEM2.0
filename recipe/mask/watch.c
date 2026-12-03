@@ -30,10 +30,18 @@
 #include <time.h>
 #include <unistd.h>
 
-#define RANSOM_FILES 150
-#define RANSOM_SECONDS 10
+#define RANSOM_FILES setting_i("mask_ransom_files", 150)
+#define RANSOM_SECONDS setting_i("mask_ransom_seconds", 10)
 #define MAXP 256
 
+/* A number from the settings (/etc/golem/settings.conf), read at most once a minute. */
+static int setting_i(const char *key, int start) {
+    static char text[16384]; static time_t when; if (time(0) - when > 60) { when = time(0); text[0] = '\n'; text[1] = 0;
+        FILE *f = fopen("/etc/golem/settings.conf", "r"); if (f) { size_t n = fread(text + 1, 1, sizeof text - 2, f); text[n + 1] = 0; fclose(f); } }
+    char want[96]; snprintf(want, sizeof want, "\n%s=", key); char *p = strstr(text, want), *q = NULL;
+    while (p) { q = p; p = strstr(p + 1, want); }               /* (the last one counts) */
+    return q ? atoi(q + strlen(want)) : start;
+}
 static const char *GUARDED[] = { "/etc/doas.conf", "/etc/passwd", "/etc/shadow", "/etc/group", "/etc/inittab",
     "/etc/profile", "/etc/profile.d/", "/etc/golem/start", "/etc/golem/serial-login", "/etc/golem/udhcpc.script",
     "/etc/ld.so.preload", "/etc/ld.so.conf.d/", "/etc/resolv.conf", "/etc/hosts", "/etc/udev/", "/etc/xbps.d/", "/etc/sv/", 0 };

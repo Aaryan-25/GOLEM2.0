@@ -1,0 +1,5 @@
+name=Markdown preview
+does=Shows the Markdown file you're editing in GADA as it will look: headings, lists, code (live, as you type).
+plugs=gada
+touches=the open file (GADA sends it; read only)
+room=private

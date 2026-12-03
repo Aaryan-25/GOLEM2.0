@@ -56,6 +56,27 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/friend | Inside the Golem Key app: the friend's files (list, copy, change) and the SWAP folder, over the private line (`doas friend ...`) |
 | tools/asus | The Asus as my cloud: the private tunnel (tailscale, with my own Headscale on the Asus, no company servers or relays), the folders I choose syncing both ways (rsync), and `asus serve` to be the Asus |
 | tools/mask | The Mask: the chained truth log (/home/.mask/truth.log, kept forever), the start check of every system file (list: /usr/local/lib/golem/system.sha256; its fingerprint: golem/a.sum, b.sum in the start room), system files locked (/usr read-only), kernel hardening, verified start with the security chip (TPM) |
+| gada/term.h | GADA's own terminal engine: the screen of cells (Hindi letters joined), long scroll-back, the full-screen programs' screen, xterm codes, the mouse, command blocks from the shell's marks (start, end, result, folder, time, memory), recording |
+| gada/termui.h | GADA as a very nice terminal: tabs and splits, blocks (+/x, jump, fold, copy, rerun), error lines, history suggestions, completion, clipboard history, search, paths, Hindi keys (InScript), explaining failures (plain words or an Echo after y), spells, watch, recording and playback, the careful warning, long-command notes, Info (Ctrl+I) |
+| gada/panels.h | GADA hosts panels: extensions draw beside or below the code by short notes (text, headings, code, a picture); the Echo panel |
+| gada/settings.h | GADA reads every number from the settings (gset) |
+| files/gada-shellrc | The terminal's bash setup: the invisible marks around each command, the prompt from pieces, the graveyard (rm, grave), j (jump to a folder) |
+| files/gada-errors.txt | The terminal's error words (lines with them are highlighted; edit freely) |
+| files/gada-explain.txt | Plain-words explanations of common failures (Ctrl+Shift+X; edit freely) |
+| files/gada-spells-example.txt | How a spell is written (name|command) |
+| tools/golem-ext | One extension system for all of GOLEM2.0: list, switch on (mapped, with its room) and off, add, the guide, the examples |
+| tools/golem-ext-run | Starts a switched-on extension in its room, talking by short notes (no password: doas.conf) |
+| tools/echo-talk | GADA's Echo panel talks to an Echo (chat only; no password: doas.conf) |
+| extensions/guide.md | The extensions' guide (every place it plugs in, the notes both ways, three examples) |
+| extensions/clock, extensions/calculator, extensions/markdown-preview | The examples: two for Echo, one for GADA |
+| tools/golem-mod | Mods like a game's: add, on/off, load order, clashes, Info, apply (the guards refused), pages and hidden pages, safe mode |
+| tools/golem-setting | Every setting: its value, starting value, safe range and what it does; set (inside the range) and reset |
+| settings/settings.txt | The list of every setting in GOLEM2.0 (area, key, starting value, safe range, what it does) |
+| tools/golem-key | My own update key: made with its own password, backed up, signs; updates are accepted only if signed with it |
+| info/make-info.sh, info/components.txt, info/limits.txt | Kitchen only: the Info (key I) for every page, tab and part, simple and deep, made from what's really there |
+| echo/recipe.txt | An Echo's starting recipe: what its brain receives, as one plain file |
+| echo/avatar.c | Kitchen only: draws an Echo's starting pictures (idle, thinking, speaking, working, refusing) |
+| lab/merge.py | The Lab's "Make an Echo from this": the add-on merged in, the brain turned into GGUF (llama.cpp's converter), in the Lab's room |
 | mask/law.c | `mask-law` (started at boot, kept running): the map is the law: every program start is checked against the built-in map (every system file's fingerprint) and my map (/home/.mask/map.txt); anything else is stopped first and asked about once (Trusted / Online / Private / Cage / Block), and each program runs only in its room |
 | mask/watch.c | `mask-watch` (started at boot, kept running): sees every file written and by which program (guarded files: Red alert), pauses a program changing many of my files fast, Red alert for unknown programs, checks its partner (golem-watch) |
 | tools/room | The Mask's rooms (zones, part 1): Trusted, Private (no internet), Online (only its sites, if it has a list); my files hidden in Private and Online; each room a kernel group the Lantern can tell apart |

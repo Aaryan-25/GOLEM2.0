@@ -10,6 +10,7 @@ jobs:
     steps:
       - name: Get the recipe from the repo
         uses: actions/checkout@v4
+        with: { fetch-depth: 0 }        # (the whole history, for each part's version history in its Info)
 
       # busybox.net is often down: its source is kept between cooks (the recipe still checks its fingerprint).
       - name: Keep the toolbox's source between cooks
@@ -41,6 +42,7 @@ jobs:
       - name: Follow the recipe inside a Void Linux kitchen
         run: |
           cp MAP.md recipe/MAP.md          # (the built-in map goes along, for reading)
+          cp tests/drive.py recipe/tests-drive.py; git log --format='%h %ad %s' --date=short -n 400 -- recipe tests > recipe/info-history.txt   # (for the Info)
           docker run --rm --privileged -e GOLEM_VERSION=${{ github.run_number }} \
             -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" -v "$PWD/downloads:/downloads" -v "$PWD/downloads-qemu:/downloads-qemu" -v "$PWD/downloads-echo:/downloads-echo" -v "$PWD/downloads-gada:/downloads-gada" \
             ghcr.io/void-linux/void-glibc-full:latest \

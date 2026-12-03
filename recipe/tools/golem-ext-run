@@ -1,0 +1,17 @@
+#!/usr/local/bin/sh
+# golem-ext-run NAME: start a switched-on extension in its room, talking to whoever started it (GADA,
+# the panel, Echo) by short notes on its input and output. Allowed without a password (doas.conf):
+# it only ever starts extensions I switched on, each in the room the Mask gave it.
+bb=/usr/local/bin/busybox
+X=/home/.golem/extensions; n=$1
+case "$n" in ""|*[!A-Za-z0-9_-]*) exit 1 ;; esac
+[ -f "$X/$n/.on" ] || { echo "say $n is off (doas golem-ext on $n)"; exit 1; }
+r=$($bb cat "$X/$n/.on"); me=${DOAS_USER:-lilgolemwitch}
+/usr/local/bin/mask log ext "extension $n started (room $r)" >/dev/null 2>&1
+case "$r" in
+trusted) cd "$X/$n" && exec /usr/local/bin/room trusted "$X/$n/run" ;;
+private|online)                       # its room can't see my files: its folder goes in with it
+    d=/home/.rooms/$r/ext; $bb mkdir -p "$d"; $bb rm -rf "$d/$n"; $bb cp -r "$X/$n" "$d/$n"; $bb chown -R "$me" "/home/.rooms/$r"
+    exec /usr/local/bin/room "$r" /usr/local/bin/busybox sh -c 'cd "$HOME/ext/$1" && exec ./run' ext "$n" ;;
+*) echo "say $n lives in the $r room: it can't run here"; exit 1 ;;
+esac

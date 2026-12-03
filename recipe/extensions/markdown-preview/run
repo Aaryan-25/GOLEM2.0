@@ -1,0 +1,31 @@
+#!/usr/local/bin/sh
+# A GADA extension: GADA sends "open PATH", then the file as "text LINE" notes and "textend"; this
+# answers with "clear" and one line each: "heading", "heading2", "show" (plain), "code" (equal width).
+md=0; code=0; out=""
+while IFS= read -r line; do
+    kind=${line%% *}; rest=${line#* }; [ "$kind" = "$line" ] && rest=""
+    case "$kind" in
+    open)    case "$rest" in *.md|*.markdown) md=1 ;; *) md=0 ;; esac; echo done ;;
+    text)    [ $md = 1 ] || continue
+             if [ "${rest#\`\`\`}" != "$rest" ]; then code=$((1 - code)); continue; fi
+             if [ $code = 1 ]; then out="$out
+code $rest"; continue; fi
+             rest=$(printf '%s' "$rest" | sed 's/\*\*//g; s/__//g; s/`//g')
+             case "$rest" in
+             "## "*) out="$out
+heading2 ${rest#\#\# }" ;;
+             "# "*)  out="$out
+heading ${rest#\# }" ;;
+             "- "*|"* "*) out="$out
+show  •  ${rest#??}" ;;
+             "") out="$out
+show " ;;
+             *) out="$out
+show $rest" ;;
+             esac ;;
+    textend) echo clear
+             if [ $md = 1 ]; then printf '%s\n' "$out" | sed '/^$/d'; else echo "show (Markdown preview: open a .md file)"; fi
+             out=""; code=0; echo done ;;
+    *)       echo done ;;
+    esac
+done
