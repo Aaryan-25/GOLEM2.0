@@ -62,6 +62,7 @@ def drawn(prog):
         except socket.timeout: continue
         log.write(d); buf += d
     seen = buf[buf.find("DRAWN-42") + 8:] if "DRAWN-42" in buf else ""
+    wait("$ ", timeout=15)          # (its prompt, so the next command's questions aren't mistaken)
     return buf
 
 def screen_text(name, sparse=False, prog=None):
