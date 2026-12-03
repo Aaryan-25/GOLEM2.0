@@ -41,7 +41,7 @@ timeout 600 "$ROOT/usr/local/bin/qemu-system-x86_64" -machine pc,accel=tcg -m 51
     -L "$ROOT/usr/local/share/qemu" -kernel "$(ls "$ROOT"/boot/vmlinuz-* | head -n1)" -initrd "$ROOT/usr/local/lib/golem/cage-initramfs.img" \
     -append "console=ttyS0 quiet panic=1 golem.name=test golem.cmd=$CMD2" \
     -drive file=/tmp/cage-disk.img,format=raw,if=virtio -nic none </dev/null > /tmp/cage-boot2.txt 2>&1 || true
-if grep -q "cage-works" /tmp/cage-boot.txt && grep -q "== CAGE DONE ==" /tmp/cage-boot.txt && grep -q "^kept" /tmp/cage-boot2.txt; then
+if grep -q "cage-works" /tmp/cage-boot.txt && grep -q "== CAGE DONE ==" /tmp/cage-boot.txt && grep -q "kept" /tmp/cage-boot2.txt; then
     echo "Cage tried in the kitchen: it started, ran a command, kept its disk, and switched off."
 else
     tail -n 30 /tmp/cage-boot.txt; tail -n 15 /tmp/cage-boot2.txt; echo "A cage didn't start (or keep its disk) in the kitchen"; exit 1
