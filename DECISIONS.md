@@ -191,6 +191,7 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Sand drifts stay** with Grenze Gotisch: letters crumble to sand on a page change and the new page forms from sand; the gentle drift stays.
 - **Our own "Golem Grimoire" Devanagari, now, in the proper build**: no free gothic Devanagari exists, so a free one (OFL) is reshaped by a script in the kitchen to match Grenze Gotisch Black (blackletter angle, broken straight cuts, sharp points), renamed; previews reviewed by me and the Council before it's used.
 - **Hindi/Sanskrit: Jaini, thickened** (finalised; replaces making our own Devanagari from scratch): Ek Type's Jaini (OFL), from a 1503 Jain manuscript, made heavier in the font by a script in the kitchen to match Grenze Gotisch Black, renamed as the licence requires.
+<<<<<<< HEAD
 
 ## 3 Dec 2026 (Builder): 📝 decided by itself, the Lantern part 5 and the Mask part 1
 - 📝 decided by itself: the Asus tunnel uses no relays (no company servers); sync both ways, newer wins, nothing deleted; `asus serve` makes a laptop the Asus (Headscale fingerprint-checked).
@@ -199,3 +200,7 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: GADA's F5 reads a plain list (/etc/golem/gada-run.txt) instead of a Nix list; spell check is hunspell (English first) with my own dictionary in ~/.local/share/gada.
 - 📝 decided by itself: rooms are kernel groups plus their own folder (Private: no network at all; Online: only its sites if it has a list); cages run our own small QEMU built while cooking, with a tiny Linux from our kernel and toolbox; files go in on a read-only disk, nothing comes out.
 - 📝 decided by itself (Builder, letters): Golem Jaini Heavy = Jaini + FontForge's ChangeWeight(70) in the kitchen, renamed as the OFL asks; Grenze Gotisch Black from Omnibus-Type's own static file (pinned commit); HarfBuzz joins Devanagari; GADA's code letters stay steady (silver and light only, no writhe or aura); screen pictures go to the `screens` branch (only the newest run kept).
+=======
+- **GOLEM2.0 must never hang, and be quick as a snap**: memory guard and compressed memory, me first and heavy jobs last, running from memory, the Mask catching anything stuck, a rescue key, hard limits for rooms and cages; sleep and wake in about 1 s, FATE/Start panel/GADA kept warm; snap targets with numbers (full list in PLAN.md); the Auditor tries to hang it on purpose.
+- **The map is the law, permanently**: the Mask runs nothing that isn't on GOLEM2.0's built-in map (MAP.md with fingerprints). New things get one question (Trusted / Online / Private / Cage / Block) that maps them and gives them their room, with a suggested room by where they came from. **The Mask is aggressive**: unmapped or suspicious things are stopped first, then I'm asked or told (replaces "alert with a stop button" for unknown processes). **The kitchen's gate**: no version is made unless the goal board passes (mapped, fingerprinted, clean code, layout, speed, stress and attack tests).
+>>>>>>> origin/main
