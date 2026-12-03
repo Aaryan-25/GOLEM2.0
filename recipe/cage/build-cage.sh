@@ -9,7 +9,7 @@ KV=$(ls "$ROOT/usr/lib/modules" | head -n1)
 W=/tmp/cage-root; rm -rf "$W"; mkdir -p "$W/bin" "$W/proc" "$W/sys" "$W/dev" "$W/home" "$W/tmp" "$W/lib/modules"
 cp "$BB" "$W/bin/busybox"
 [ -x "$BB" ] || { echo "No static toolbox for the cage"; exit 1; }
-for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg tr grep; do ln -s busybox "$W/bin/$a"; done
+for a in sh mount umount mkdir cat ls echo insmod ip udhcpc poweroff sync base64 tar sleep cp rm dmesg tr grep chmod; do ln -s busybox "$W/bin/$a"; done
 # The drivers a pretend computer needs (disks, network, the disk's format), in the order they load.
 modprobe -d "$ROOT" -S "$KV" -a --show-depends virtio_pci virtio_blk virtio_net ext4 2>/dev/null \
   | sed -n 's/^insmod \([^ ]*\).*/\1/p' | awk '!seen[$0]++' > /tmp/cage-mods
@@ -36,13 +36,13 @@ timeout 600 "$ROOT/usr/local/bin/qemu-system-x86_64" -machine pc,accel=tcg -m 51
     -L "$ROOT/usr/local/share/qemu" -kernel "$(ls "$ROOT"/boot/vmlinuz-* | head -n1)" -initrd "$ROOT/usr/local/lib/golem/cage-initramfs.img" \
     -append "console=ttyS0 quiet panic=1 golem.name=test golem.cmd=$CMD" \
     -drive file=/tmp/cage-disk.img,format=raw,if=virtio -nic none </dev/null > /tmp/cage-boot.txt 2>&1 || true
-CMD2=$(printf 'cat /home/mark' | base64 -w 0)
+CMD2=$(printf 'cat /home/mark; ip addr show eth0 | grep -q "inet " && echo cage-online' | base64 -w 0)
 timeout 600 "$ROOT/usr/local/bin/qemu-system-x86_64" -machine pc,accel=tcg -m 512 -smp 1 -nographic -no-reboot -vga none \
     -L "$ROOT/usr/local/share/qemu" -kernel "$(ls "$ROOT"/boot/vmlinuz-* | head -n1)" -initrd "$ROOT/usr/local/lib/golem/cage-initramfs.img" \
-    -append "console=ttyS0 quiet panic=1 golem.name=test golem.cmd=$CMD2" \
-    -drive file=/tmp/cage-disk.img,format=raw,if=virtio -nic none </dev/null > /tmp/cage-boot2.txt 2>&1 || true
-if grep -q "cage-works" /tmp/cage-boot.txt && grep -q "== CAGE DONE ==" /tmp/cage-boot.txt && grep -q "kept" /tmp/cage-boot2.txt; then
-    echo "Cage tried in the kitchen: it started, ran a command, kept its disk, and switched off."
+    -append "console=ttyS0 quiet panic=1 golem.name=test golem.net=on golem.cmd=$CMD2" \
+    -drive file=/tmp/cage-disk.img,format=raw,if=virtio -netdev user,id=n0 -device virtio-net-pci,netdev=n0,romfile= </dev/null > /tmp/cage-boot2.txt 2>&1 || true
+if grep -q "cage-works" /tmp/cage-boot.txt && grep -q "== CAGE DONE ==" /tmp/cage-boot.txt && grep -q "kept" /tmp/cage-boot2.txt && grep -q "cage-online" /tmp/cage-boot2.txt; then
+    echo "Cage tried in the kitchen: it started, ran a command, kept its disk, went online when allowed, and switched off."
 else
     tail -n 30 /tmp/cage-boot.txt; tail -n 15 /tmp/cage-boot2.txt; echo "A cage didn't start (or keep its disk) in the kitchen"; exit 1
 fi
