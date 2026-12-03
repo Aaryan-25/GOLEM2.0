@@ -36,3 +36,4 @@ pixman
 libslirp
 hunspell               # GADA spell check (F8); 📝 taken from hunspell
 hunspell-en_US         # its English dictionary
+harfbuzz               # joins Hindi/Sanskrit letters for the panel and GADA; 📝 taken from HarfBuzz

@@ -10,7 +10,7 @@
  * Every page is drawn from ONE template: a list of rows (label, value, help) plus choices.
  * The pages themselves live in /usr/local/lib/golem/pages (a shell file); this program only draws
  * them and runs the choice you pick. 📝 based on old Golem: panel/panel.py.
- * Look: black and white (or white and black), Caladea letters, sand between pages, drift, a light on
+ * Look: black and white (or white and black), Grenze Gotisch Black letters (Hindi: Golem Jaini Heavy), silver, lit near the cursor, breathing, sand between pages, drift, a light on
  * your choice. Settings are in /etc/golem/settings.conf and apply at once.
  * Red alert: when /run/golem/alert appears (golem-watch), it covers the panel until Space is pressed 3 times.
  */
@@ -28,8 +28,8 @@
 #define STBI_ONLY_PNG
 #include "stb_image.h"                 /* look packs' pictures (grayscale PNG) */
 
-#define FONT_REG "/usr/local/share/golem/Caladea-Regular.ttf"
-#define FONT_BOLD "/usr/local/share/golem/Caladea-Bold.ttf"
+#define FONT_LATIN "/usr/local/share/golem/GrenzeGotisch-Black.ttf"     /* GOLEM's letters (the Council, 3 Dec) */
+#define FONT_DEVA "/usr/local/share/golem/GolemJaini-Heavy.ttf"       /* Hindi / Sanskrit */
 
 /* ---------- Animation levels ---------- */
 enum { ULTRA, LIGHT, MID, FULL, AUTO };
@@ -45,45 +45,14 @@ static SDL_Renderer *ren;
 static SDL_Texture *scenery;                /* a look pack's start screen (Start panel only) */
 static int W, H;
 
-typedef struct { stbtt_bakedchar ch[96]; SDL_Texture *tex; float size; } Font;
+#include "letters.h"
+typedef struct { float size; } Font;          /* the letters themselves live in letters.h */
 static Font f_small, f_big, f_tab;
-
-static void font_load(Font *f, const char *path, float size) {
-    FILE *fp = fopen(path, "rb");
-    if (!fp) { fprintf(stderr, "panel: font missing: %s\n", path); exit(1); }
-    static unsigned char ttf[1 << 20];
-    fread(ttf, 1, sizeof ttf, fp); fclose(fp);
-    unsigned char *alpha = calloc(1024 * 1024, 1);
-    stbtt_BakeFontBitmap(ttf, 0, size, alpha, 1024, 1024, 32, 96, f->ch);
-    unsigned char *rgba = malloc(1024 * 1024 * 4);
-    for (int i = 0; i < 1024 * 1024; i++) {           /* white letters; the shape is in the alpha */
-        rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = 255; rgba[i * 4 + 3] = alpha[i];
-    }
-    f->tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, 1024, 1024);
-    SDL_UpdateTexture(f->tex, NULL, rgba, 1024 * 4);
-    SDL_SetTextureBlendMode(f->tex, SDL_BLENDMODE_BLEND);
-    f->size = size; free(alpha); free(rgba);
-}
-
-static float text_width(Font *f, const char *s) {
-    float x = 0;
-    for (; *s; s++) if (*s >= 32 && *s < 128) x += f->ch[*s - 32].xadvance;
-    return x;
-}
-
+static float light_x, light_y;               /* where the cursor light should go (set while drawing) */
+static void font_load(Font *f, const char *path, float size) { (void)path; f->size = size; }
+static float text_width(Font *f, const char *s) { return L_width(s, f->size); }
 /* Draws text with its top-left at (x, y). */
-static void text(Font *f, const char *s, float x, float y, float alpha) {
-    SDL_SetTextureAlphaModFloat(f->tex, alpha); SDL_SetTextureColorMod(f->tex, ink, ink, ink);
-    float px = x, py = y + f->size * 0.8f;
-    for (; *s; s++) {
-        if (*s < 32 || *s >= 128) continue;
-        stbtt_aligned_quad q;
-        stbtt_GetBakedQuad(f->ch, 1024, 1024, *s - 32, &px, &py, &q, 1);
-        SDL_FRect src = {q.s0 * 1024, q.t0 * 1024, (q.s1 - q.s0) * 1024, (q.t1 - q.t0) * 1024};
-        SDL_FRect dst = {q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0};
-        SDL_RenderTexture(ren, f->tex, &src, &dst);
-    }
-}
+static void text(Font *f, const char *s, float x, float y, float alpha) { L_draw(s, x, y, f->size, alpha); }
 
 /* ---------- Settings ---------- */
 #define SETTINGS "/etc/golem/settings.conf"
@@ -235,7 +204,7 @@ static void sand_from_content(void) {
         int x = content.x + rand() % (int)content.w, y = content.y + rand() % (int)content.h;
         if (x >= c->w || y >= c->h) continue;
         Uint8 *px = (Uint8 *)c->pixels + y * c->pitch + x * 4;
-        if (px[0] > 128) {                      /* a white pixel of a letter becomes a grain */
+        if (abs(px[0] - paper) > 90) {          /* a pixel of a letter becomes a grain */
             Grain *g = &grains[ngrains++];
             g->tx = x; g->ty = y;
             float a = (rand() % 628) / 100.0f, r = 80 + rand() % 300;
@@ -260,7 +229,7 @@ static void draw_content(float ox, float oy) {
     if (sel_item >= top_item + fit) top_item = sel_item - fit + 1;
     for (int i = top_item; i < nrows && i < top_item + fit; i++) {
         Row *r = &rows[i];
-        if (focus_right && i == sel_item) {
+        if (focus_right && i == sel_item) { light_x = content.x + 60; light_y = y;
             float pulse = level >= MID ? 0.10f + 0.06f * sinf(SDL_GetTicks() / 300.0f) : 0.14f;
             fill(content.x + ox - 10, y - 4, content.w - 20, lh, pulse);
         }
@@ -285,6 +254,7 @@ static void draw_content(float ox, float oy) {
 static void draw_all(void) {
     float t = SDL_GetTicks() / 1000.0f;
     float ox = DRIFT[level] * sinf(t * 0.7f), oy = DRIFT[level] * cosf(t * 0.5f);
+    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_light_to(light_x, light_y, W * 0.35f);
     SDL_SetRenderDrawColor(ren, paper, paper, paper, 255); SDL_RenderClear(ren);
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
 
@@ -300,6 +270,7 @@ static void draw_all(void) {
     /* Pages on the left */
     float y = H * 0.2f;
     for (int i = 0; i < npage_ids; i++) {
+        if (i == sel_page && !focus_right) { light_x = W * 0.05f + 40; light_y = y; }
         if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);
         text(&f_big, PAGES[page_ids[i]].name, W * 0.05f + ox, y + oy, i == sel_page ? 1 : 0.7f);
         y += f_big.size * 1.45f;
@@ -408,11 +379,9 @@ void load_look(void) {
     setting("nightlight", night, sizeof night); setting("bw", bw, sizeof bw); setting("animations", anim, sizeof anim);
     if (!strcmp(face, "black-on-white")) { ink = 0; paper = 255; } else { ink = 255; paper = 0; }
     float k = !strcmp(textsize, "small") ? 0.85f : !strcmp(textsize, "big") ? 1.2f : !strcmp(textsize, "huge") ? 1.45f : 1;
-    Font *fs[] = {&f_small, &f_big, &f_tab};
-    for (int i = 0; i < 3; i++) if (fs[i]->tex) SDL_DestroyTexture(fs[i]->tex);
-    font_load(&f_small, FONT_REG, H / 36.0f * k);
-    font_load(&f_big, FONT_REG, H / 26.0f * k);
-    font_load(&f_tab, FONT_BOLD, H / 22.0f * k);
+    font_load(&f_small, FONT_LATIN, H / 36.0f * k);
+    font_load(&f_big, FONT_LATIN, H / 26.0f * k);
+    font_load(&f_tab, FONT_LATIN, H / 22.0f * k);
     chosen = AUTO;
     for (int i = 0; i < AUTO; i++) if (!strcmp(anim, LEVEL_NAME[i])) chosen = i;
     if (chosen == AUTO && measured < 0) measured = measure();
@@ -435,6 +404,7 @@ int main(int argc, char **argv) {
     if (!ren) { fprintf(stderr, "panel: can't draw: %s\n", SDL_GetError()); return 1; }
     SDL_SetRenderVSync(ren, 1);
     SDL_GetWindowSizeInPixels(win, &W, &H);
+    L_init(ren, FONT_LATIN, FONT_DEVA);
     grains = malloc(sizeof(Grain) * GRAINS[FULL]);
     content = (SDL_FRect){W * 0.36f, H * 0.2f, W * 0.6f, H * 0.7f};
     pages_run("index", "", "", add_page);

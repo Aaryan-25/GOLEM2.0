@@ -424,6 +424,11 @@ for _ in range(3): mon("sendkey spc"); time.sleep(0.4)
 time.sleep(2); shown = screen_text("panel-after-alert")
 if "ALERT" in shown:
     print(shown); fail("the red alert didn't go away after Space x3")
+# One screen with Hindi/Sanskrit (Golem Jaini Heavy, joined by HarfBuzz), for the Council's eyes.
+send("doas golem-watch alert \"$(printf '\\340\\244\\250\\340\\244\\256\\340\\244\\270\\340\\245\\215\\340\\244\\244\\340\\245\\207\\054\\040\\340\\244\\256\\340\\245\\210\\340\\244\\202\\040\\340\\244\\227\\340\\245\\213\\340\\244\\262\\340\\245\\207\\340\\244\\256\\040\\340\\244\\271\\340\\245\\202\\340\\244\\201\\340\\245\\244\\040\\340\\244\\247\\340\\244\\260\\340\\245\\215\\340\\244\\256\\340\\244\\225\\340\\245\\215\\340\\244\\267\\340\\245\\207\\340\\244\\244\\340\\245\\215\\340\\244\\260\\340\\245\\207\\040\\340\\244\\225\\340\\245\\201\\340\\244\\260\\340\\245\\201\\340\\244\\225\\340\\245\\215\\340\\244\\267\\340\\245\\207\\340\\244\\244\\340\\245\\215\\340\\244\\260\\340\\245\\207')\""); wait("$ ", password="arise"); time.sleep(3)
+screen_text("hindi-alert")
+for _ in range(3): mon("sendkey spc"); time.sleep(0.4)
+time.sleep(2)
 ok("a red alert covers the panel and Space x3 dismisses it")
 mon("sendkey esc"); time.sleep(2)
 send("/usr/local/bin/busybox pgrep '^panel$' || echo PANEL-$((40+2))-CLOSED"); wait("CLOSED"); wait("$ ")

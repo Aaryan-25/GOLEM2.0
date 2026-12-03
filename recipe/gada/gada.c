@@ -33,7 +33,9 @@
 #include "stb_truetype.h"
 #define PACK "/home/.gada/pack"          /* GADA's helpers (gada-get): Git, clangd, gdb */
 
-#define FONT_MONO "/usr/local/share/golem/Cousine-Regular.ttf"
+#define FONT_MONO "/usr/local/share/golem/CutiveMono-Regular.ttf"       /* the code: equal width */
+#define FONT_LATIN "/usr/local/share/golem/GrenzeGotisch-Black.ttf"    /* menus, tabs, messages (GOLEM's letters) */
+#define FONT_DEVA "/usr/local/share/golem/GolemJaini-Heavy.ttf"
 static SDL_Window *win; static SDL_Renderer *ren; static int W, H;
 static stbtt_bakedchar ch[96]; static SDL_Texture *ftex; static float fs, cw, lh;
 
@@ -48,9 +50,14 @@ static void font_load(float size) {
     free(a); free(rgba); fs = size; cw = ch['M' - 32].xadvance; lh = size * 1.25f;
 }
 static FILE *dump;                     /* touch /tmp/gada-dump-now: the texts of one frame, with where, go to /tmp/gada-drawn.txt (for tests) */
-static void put(const char *s, int n, float x, float y, int shade) {      /* shade: 0..255 grey */
+#include "../panel/letters.h"
+static int negative;                    /* ink on white (the Negative face) */
+static float light_x, light_y;          /* where the cursor light should go */
+static Uint8 tone(int shade) { return negative ? 255 - shade : shade; }
+static void put(const char *s, int n, float x, float y, int shade) {      /* the code's letters; shade: 0..255 grey */
     if (dump) fprintf(dump, "%4.0f,%4.0f %3d %.*s\n", x, y, shade, n, s);
-    SDL_SetTextureColorMod(ftex, shade, shade, shade);
+    float dx = x - L_fx.lx, dy = y - L_fx.ly; float lit = 0.6f + 0.4f * expf(-(dx * dx + dy * dy) / (L_fx.lr * L_fx.lr));
+    Uint8 c = tone(shade * lit); SDL_SetTextureColorMod(ftex, c, c, c + (negative ? 0 : (255 - c) / 12));
     float px = x, py = y + fs * 0.8f;
     for (int i = 0; i < n && s[i]; i++) {
         unsigned char c = s[i]; if (c == '\t') { px += cw * 4; continue; } if (c < 32 || c >= 128) c = '?';
@@ -59,8 +66,12 @@ static void put(const char *s, int n, float x, float y, int shade) {      /* sha
         SDL_RenderTexture(ren, ftex, &src, &dst);
     }
 }
+static void ui(const char *s, int n, float x, float y, int shade) {      /* menus, tabs, messages: GOLEM's letters */
+    if (dump) fprintf(dump, "%4.0f,%4.0f %3d %.*s\n", x, y, shade, n, s);
+    char t[512]; snprintf(t, sizeof t, "%.*s", n, s); L_draw(t, x, y, fs, shade / 255.0f);
+}
 static void box(float x, float y, float w, float h, int shade) {
-    SDL_SetRenderDrawColor(ren, shade, shade, shade, 255); SDL_FRect r = {x, y, w, h}; SDL_RenderFillRect(ren, &r);
+    shade = tone(shade); SDL_SetRenderDrawColor(ren, shade, shade, shade, 255); SDL_FRect r = {x, y, w, h}; SDL_RenderFillRect(ren, &r);
 }
 
 /* ---------- Files (each tab one file: lines of text) ---------- */
@@ -277,15 +288,15 @@ static int saves_today(int add) {
 static void draw_dash(float x, float y) {
     if (SDL_GetTicks() - dash_at > 2000) dash_load();
     char t[200]; time_t now = time(NULL); strftime(t, sizeof t, "G A D A        %A %d %B, %H:%M", localtime(&now));
-    put(t, 60, x, y, 255);
-    snprintf(t, sizeof t, "TODAY   %d saves", saves_today(0)); put(t, 40, x, y + lh * 2, 200);
-    put(npinned ? "PINNED" : "PINNED  (Alt+P pins a file)", 40, x, y + lh * 4, 200);
+    ui(t, 60, x, y, 255);
+    snprintf(t, sizeof t, "TODAY   %d saves", saves_today(0)); ui(t, 40, x, y + lh * 2, 200);
+    ui(npinned ? "PINNED" : "PINNED  (Alt+P pins a file)", 40, x, y + lh * 4, 200);
     float yy = y + lh * 5;
     for (int i = 0; i < ndash; i++) {
-        if (i == npinned) { yy += lh; put("RECENT", 6, x, yy, 200); yy += lh; }
-        snprintf(t, sizeof t, "%d  %s", i + 1, dash[i]); put(t, 80, x + 2 * cw, yy, 170); yy += lh;
+        if (i == npinned) { yy += lh; ui("RECENT", 6, x, yy, 200); yy += lh; }
+        snprintf(t, sizeof t, "%d  %s", i + 1, dash[i]); ui(t, 80, x + 2 * cw, yy, 170); yy += lh;
     }
-    put("1-9 open   R last session   N new   O open   B files   T terminal   Q close   F1 every key", 100, x, yy + lh, 140);
+    ui("1-9 open   R last session   N new   O open   B files   T terminal   Q close   F1 every key", 100, x, yy + lh, 140);
 }
 
 /* ---------- Help while writing: word suggestions and spell check ----------
@@ -351,23 +362,26 @@ static void sug_take(Doc *d) {
 }
 
 static void draw(void) {
-    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren);
+    Uint8 bg = tone(0); SDL_SetRenderDrawColor(ren, bg, bg, bg, 255); SDL_RenderClear(ren);
+    L_fx.t = SDL_GetTicks() / 1000.0f; L_fx.negative = negative;
+    if (area == A_DRAWER) { light_x = W * 0.5f; light_y = H * 0.75f; } else if (cur < 0 && area == A_CODE) { light_x = W * 0.3f; light_y = H * 0.2f; }
+    L_light_to(light_x, light_y, W * 0.4f);
     float sw = side_on ? W * 0.18f : 0, bh = lh * 1.3f, dh = drawer_on ? (TR * lh * 0.62f) : 0;
     float cx0 = sw + 10, cy0 = lh * 1.4f, ch_ = H - cy0 - bh - dh;
     if (side_on) {                                                          /* sidebar */
         box(0, 0, sw, H - bh, 18);
-        put(SIDETABS[sidetab], strlen(SIDETABS[sidetab]), 8, 4, 255);       /* its tab's name (the 5 names didn't fit side by side) */
-        for (int i = 0; i < 5; i++) { char d[2] = {'1' + i, 0}; put(d, 1, sw - (5 - i) * cw * 1.6f, 4, i == sidetab ? 255 : 90); }
+        ui(SIDETABS[sidetab], strlen(SIDETABS[sidetab]), 8, 4, 255);       /* its tab's name (the 5 names didn't fit side by side) */
+        for (int i = 0; i < 5; i++) { char d[2] = {'1' + i, 0}; ui(d, 1, sw - (5 - i) * cw * 1.6f, 4, i == sidetab ? 255 : 90); }
         for (int i = 0; i < nside && 2 + i < (H - bh) / lh; i++) {
-            if (area == A_SIDE && i == side_sel) box(0, lh * (1.6f + i), sw, lh, 60);
-            put(side_items[i], (int)(sw / cw) - 1, 8, lh * (1.6f + i), 200);
+            if (area == A_SIDE && i == side_sel) { box(0, lh * (1.6f + i), sw, lh, 60); light_x = 40; light_y = lh * (1.6f + i); }
+            ui(side_items[i], (int)(sw / cw) - 1, 8, lh * (1.6f + i), 200);
         }
     }
     for (int i = 0; i < ndocs; i++) {                                       /* file tabs */
         const char *b = strrchr(docs[i].path, '/'); b = b ? b + 1 : docs[i].path;
         char t[64]; snprintf(t, sizeof t, " %s%s ", b, docs[i].dirty ? "*" : "");
         float x = cx0 + i * 18 * cw; if (i == cur) box(x, 0, 17 * cw, lh * 1.2f, 50);
-        put(t, 17, x, 2, i == cur ? 255 : 140);
+        ui(t, 17, x, 2, i == cur ? 255 : 140);
     }
     if (cur >= 0) {                                                         /* the code */
         Doc *d = &docs[cur]; int rows = ch_ / lh, maxc = (W - cx0 - 6 * cw) / cw;
@@ -390,6 +404,7 @@ static void draw(void) {
                 q = e;
             }
         }
+        if (area == A_CODE) { light_x = cx0 + (5 + d->cx) * cw; light_y = cy0 + (d->cy - d->top) * lh; }
         if (area == A_CODE && (SDL_GetTicks() / 500) % 2 == 0) {
             int vis = 0; for (int i = 0; i < d->cx; i++) vis += d->t.l[d->cy][i] == '\t' ? 4 : 1;
             box(cx0 + (5 + vis) * cw, cy0 + (d->cy - d->top) * lh, 2, lh, 255);
@@ -401,7 +416,7 @@ static void draw(void) {
         }
     } else draw_dash(cx0 + 2 * cw, cy0 + lh);
     if (drawer_on) {                                                        /* the drawer: the terminal */
-        float y0 = H - bh - dh; box(sw, y0, W - sw, dh, 12); put(" TERMINAL", 9, sw + 4, y0, area == A_DRAWER ? 255 : 120);
+        float y0 = H - bh - dh; box(sw, y0, W - sw, dh, 12); ui(" TERMINAL", 9, sw + 4, y0, area == A_DRAWER ? 255 : 120);
         float s = 0.62f; for (int r = 0; r < TR; r++) put(term[r], (int)((W - sw) / (cw * 1.0f)), sw + 6, y0 + lh + r * lh * s, 210);
         (void)s;
     }
@@ -412,8 +427,8 @@ static void draw(void) {
     else if (cur >= 0) snprintf(left, sizeof left, "%s  %s   line %d, col %d", docs[cur].dirty ? "UNSAVED" : "SAVED",
                                 docs[cur].path, docs[cur].cy + 1, docs[cur].cx + 1);
     else snprintf(left, sizeof left, "GADA");
-    put(left, 120, 8, H - bh + 4, 255);
-    if (SDL_GetTicks() - status_at < 4000) put(status, 60, W * 0.55f, H - bh + 4, 200);
+    ui(left, 120, 8, H - bh + 4, 255);
+    if (SDL_GetTicks() - status_at < 4000) ui(status, 60, W * 0.55f, H - bh + 4, 200);
     /* the gada: a little mace travelling its lane while something runs, striking on save */
     float gx = W - 14 * cw + (float)(gada_x % (10 * (int)cw)); int strike = SDL_GetTicks() - strike_at < 400;
     put(strike ? "-o*" : "-o", 3, gx, H - bh + 4, strike ? 255 : 160);
@@ -425,7 +440,7 @@ static void draw(void) {
             "Esc back to the code", "F5 run this file", "Ctrl+Tab next tab, Ctrl+W close it", "Ctrl+\\ split view", "Ctrl+Shift+L the CRT look", "Ctrl+2 search the folder, Ctrl+4 run and outline",
             "F8 spell check, Alt+. its suggestions", "Tab takes a suggested word", "Alt+P pin to the dashboard", "Ctrl+3 GIT (commit, push, pull, changes)", "Palette: Problems (clangd), Debug (gdb)",
             "Ctrl+Q quit", "F1 this list", 0};
-        for (int i = 0; keys[i]; i++) put(keys[i], 60, W * 0.23f, H * 0.18f + i * lh, 230);
+        for (int i = 0; keys[i]; i++) ui(keys[i], 60, W * 0.23f, H * 0.18f + i * lh, 230);
     }
 }
 
@@ -537,7 +552,16 @@ int main(int argc, char **argv) {
     if (!ren) { fprintf(stderr, "gada: can't draw: %s\n", SDL_GetError()); return 1; }
     become_me();
     SDL_SetRenderVSync(ren, 1); SDL_GetWindowSizeInPixels(win, &W, &H);
-    font_load(H / 46.0f);
+    font_load(H / 46.0f); L_init(ren, FONT_LATIN, FONT_DEVA);
+    {   /* the look from the settings: Negative, and the animation level (letters' aura and writhe) */
+        FILE *f = fopen("/etc/golem/settings.conf", "r"); char l[160];
+        L_fx.level = 2;
+        while (f && fgets(l, sizeof l, f)) {
+            if (!strncmp(l, "face=black-on-white", 19)) negative = 1;
+            if (!strncmp(l, "animations=", 11)) L_fx.level = strstr(l, "ultra") ? 0 : !strncmp(l + 11, "light", 5) ? 1 : strstr(l, "full") ? 3 : 2;
+        }
+        if (f) fclose(f);
+    }
     if (!getcwd(cwd, sizeof cwd) || access(cwd, R_OK)) snprintf(cwd, sizeof cwd, "%s", getenv("HOME") ? getenv("HOME") : "/");
     for (int i = 1; i < argc; i++) { char p[2100]; if (argv[i][0] == '/') snprintf(p, sizeof p, "%s", argv[i]); else snprintf(p, sizeof p, "%s/%s", cwd, argv[i]); open_file(p); }
     side_load(); term_start(); SDL_StartTextInput(win);

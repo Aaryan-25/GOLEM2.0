@@ -189,10 +189,19 @@ jobs:
             screen-end.png
             panel-*.png
 
-      - name: Keep a picture of each screen (GADA with a file open, FATE, the Start panel, the ECHO tab), for the Council
+      - name: Put this run's screen pictures on the "screens" branch, for the Council (older runs' are deleted)
         if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: screens, path: screens, if-no-files-found: warn }
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          [ -n "$(ls screens/*.png 2>/dev/null)" ] || { echo "No screen pictures this time."; exit 0; }
+          R="https://x-access-token:$TOKEN@github.com/${{ github.repository }}"
+          rm -rf /tmp/sc; mkdir /tmp/sc; cd /tmp/sc; git init -q; git checkout -q --orphan screens
+          d=run-${{ github.run_id }}; mkdir "$d"; cp "$GITHUB_WORKSPACE"/screens/*.png "$d/"
+          printf '# Screens of the virtual-laptop test\n\nRun %s, branch %s, commit %s (cook %s). One folder per run; only the newest is kept.\n\n' \
+            "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" "${{ inputs.cook_run }}" > README.md
+          for f in "$d"/*.png; do printf -- '- %s\n\n  ![%s](%s)\n' "$(basename "$f" .png)" "$(basename "$f" .png)" "$f" >> README.md; done
+          git add -A; git -c user.name="GOLEM2.0 tests" -c user.email="tests@golem2.invalid" commit -qm "Screens of test run ${{ github.run_id }}"
+          git push -q --force "$R" HEAD:screens && echo "Pictures on the screens branch: $d"
 
       - name: Hand the Golem Key app to the Windows test
         uses: actions/upload-artifact@v4

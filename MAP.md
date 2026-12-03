@@ -63,6 +63,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | cage/build-cage.sh, cage/cage-init | While cooking: the cage's tiny Linux (our kernel, the toolbox, a few drivers) and its first program |
 | tools/echoes | Echo (item 5): my own AIs, offline: the engine and brains as fingerprint-checked downloads, Echo cards, chat in its own room, diary memory, rules, notes, permissions, compare, describe, voice notes, extensions, saves and carry, STOP (Ctrl+Alt+End) |
 | echo/build-echo.sh | While cooking: Echo's engine (llama.cpp + whisper.cpp, pinned commits, every x86 processor), packed as the separate download echo-pack.tar.xz; its fingerprint goes into the system |
+| panel/letters.h | GOLEM's letters for the panel and GADA's menus: Grenze Gotisch Black and Golem Jaini Heavy, joined by HarfBuzz; silver, lit near the cursor, breathing aura and slow writhe by animation level |
+| fonts/heavy.pe | Kitchen only (FontForge script): makes Jaini heavier and renames it Golem Jaini Heavy |
 | gada/gada.c | GADA (item 6), the editor and terminal: one screen with the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code (file tabs, black-and-white colouring, auto-indent, matching brackets), the drawer (a terminal), the bottom line (honest SAVED, the gada's lane); opens the screen as admin then becomes you; the dashboard (today, pinned, recent, last session), word suggestions, spell check (hunspell), F5 by gada-run.txt; GIT tab (changes, commit, push, pull), problems (clangd), debugger (gdb) |
 | tools/lab, lab/tiny.py, lab/lora.py, lab/teach.py, lab/mix.py, lab/fit.py, lab/lock.txt | The Lab: runs as folders (every setting, seed, data version, curve, samples, results, notebook), clone-and-change-one-thing, will-it-fit, the overnight queue, compare, inside the brain, say, blind tests, the data lab, thumbs (feedback), teacher → student, mixing; its trainers run only in the Lab's room on the Asus with the Lab's own Python (a separate download: python-build-standalone + every package pinned by fingerprint) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
@@ -102,7 +104,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |
 | /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
-| /usr/local/share/golem/ | The Caladea font; Cousine (GADA's monospace letters) |
+| /usr/local/share/golem/ | GOLEM's letters: Grenze Gotisch Black (Omnibus-Type, OFL, pinned at commit 7b5eac16, fingerprint 7b6a7c26…), Golem Jaini Heavy (Ek Type's Jaini, OFL, from google/fonts 659809ed, fingerprint 67224e60…, made heavier in the kitchen and renamed), Cutive Mono for GADA's code (google/fonts 659809ed, fingerprint 96a36a00…); their licences in licences/ |
 | /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |
 | /etc/golem/start, serial-login, udhcpc.script, github.conf | From recipe/files/ |
 | /etc/golem/version | Which version this is |
