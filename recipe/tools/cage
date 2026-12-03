@@ -41,7 +41,7 @@ start() {   # start NAME MODE [COMMAND]
     /usr/local/bin/mask log cage "$n started ($mode, internet $([ -e "$C/$n/net-on" ] && echo on || echo off))" >/dev/null 2>&1
     # The cage runs in its own kernel group (the Lantern knows it) and with no special powers at all.
     echo $$ > /sys/fs/cgroup/golem/cages/cgroup.procs 2>/dev/null
-    lim=""; [ "$mode" = run ] && lim="/usr/bin/timeout 900"          # (a one-command run never hangs forever)
+    lim=""; [ "$mode" = run ] && lim="/usr/bin/timeout --foreground 900"          # (a one-command run never hangs forever)
     $lim /usr/bin/setpriv --bounding-set=-all --no-new-privs $Q -machine pc,accel=$accel -m $mem -smp 1 \
         -nographic -no-reboot -vga none -L /usr/local/share/qemu \
         -kernel /boot/vmlinuz -initrd /usr/local/lib/golem/cage-initramfs.img \
