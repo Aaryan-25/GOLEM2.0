@@ -37,6 +37,9 @@ jobs:
           mkdir -p downloads downloads-qemu downloads-echo downloads-gada
           [ -s downloads/busybox-1.37.0.tar.bz2 ] || curl --retry 6 --retry-all-errors --retry-delay 30 -sSfL \
             -o downloads/busybox-1.37.0.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 || true
+          # (its fingerprint, checked here too: a wrong file is thrown away, never kept between cooks)
+          [ ! -s downloads/busybox-1.37.0.tar.bz2 ] || echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  downloads/busybox-1.37.0.tar.bz2" \
+            | sha256sum -c - || rm -f downloads/busybox-1.37.0.tar.bz2
 
       # The kitchen itself is pinned by its fingerprint (the Void image every cook so far used, 3 Dec 2026).
       - name: Follow the recipe inside a Void Linux kitchen
