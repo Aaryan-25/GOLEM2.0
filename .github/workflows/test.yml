@@ -31,6 +31,8 @@ jobs:
           # (GitHub's list of runs can lag behind by hours; a cook can be named directly instead)
           if [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
             [ "$(echo "$run" | jq -r .conclusion)" = success ] || { echo "FAIL: that cook didn't succeed"; exit 1; }
+            # (and it must be cooked from this same branch: a test on main may publish, so it never takes another branch's cook)
+            [ "$(echo "$run" | jq -r .head_branch)" = "${{ github.ref_name }}" ] || { echo "FAIL: that cook is from another branch"; exit 1; }
           else
             run=$(gh api "repos/${{ github.repository }}/actions/workflows/cook.yml/runs?status=success&per_page=1&branch=${{ github.ref_name }}" --jq '.workflow_runs[0]')
           fi

@@ -180,6 +180,11 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself (fixes found by the Lantern's tests): the toolbox's `pgrep -x` never matched programs started by their full path (tests now use `pgrep '^name$'`, and some earlier "closed" checks were passing by accident); the laptop's inside line (lo) is switched on at the start; golem-input notices new keyboards within a second; pendrive saves use `tar -X`.
 - 📝 decided by itself: online AI = `doas ask` through golem-reports (only the typed words go; answers kept in /home/.lantern/ask); the friend's files in the Golem Key app = `doas friend` over the app's private line; Windows sees only GOLEMBOX\SWAP; per-app site lists are built with the Mask's rooms.
 
+## 3 Dec 2026
+- **Reaching the Asus: direct only, no relays** (Builder's ❓). I don't have a router, so no port forwarding: the phone and laptops reach the Asus when they're on the same network (same hotspot or Wi-Fi), and across networks only if a direct path happens to work.
+- **Long distances use Tailscale's relays, automatically** (replaces "no relays" from the same morning): direct first, a relay only when direct fails; encrypted end to end; my phone book stays on the Asus (Headscale); the Lantern shows each relay use and has a switch to turn relays off.
+- **Python only inside the Lab's room on the Asus** (Builder's ❓): the Lab's engine is PyTorch and Hugging Face's training tools, in the Lab's separate download; the base system stays Python-free; nothing outside that room can use it. All three Lab layers stay.
+
 ## 3 Dec 2026 (Builder): 📝 decided by itself, the Lantern part 5 and the Mask part 1
 - 📝 decided by itself: the Asus tunnel uses no relays (no company servers); sync both ways, newer wins, nothing deleted; `asus serve` makes a laptop the Asus (Headscale fingerprint-checked).
 - 📝 decided by itself: the Mask's start check fingerprints every file in /usr; the list's fingerprint lives in the start room; a changed system goes back to the other room once, else a Red alert; /usr is read-only while running; usual kernel hardening switches; TPM records (8, 9) learned on the first start and after updates.
