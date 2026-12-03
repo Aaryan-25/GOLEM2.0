@@ -33,6 +33,16 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 - **Size target (about 200 MB) is nice to have**, not a must.
 - Every Keeper test passes. Then the Keeper asks me, publishes it, and I flash.
 
+## From here to the first flash (settled 3 Dec)
+**The goal board** (every goal is a check the machine runs on every cook; first as warnings, then failures; then it is **the kitchen's gate**: no version is made unless it passes): every file in MAP.md · every download fingerprinted · code checkers clean (format, unused, repeated code) · never hang (stress test: keys and clicks answer within 0.1 s under full load) · snap timings · layout at Dell 1366×768 and Asus 1920×1080 (no overlaps, nothing cut off or cramped) · Lantern and Mask attack tests · every decision in DECISIONS.md linked to the test that proves it.
+- **Phase 0:** the Builder finishes (fonts and screen fixes, cages' tests, the Mask's last items: verified start, kernel hardening, the map is the law, the aggressive Mask).
+- **Phase 1, several chats at once, each on its own branch; only the KEEPER merges:** KEEPER (faster tests side by side, merge, goal board as warnings) · SPEED (never hang and snap, branch `speed`) · MAPPER (MAP.md complete and machine-readable as the Mask's built-in map, fingerprints, credits, branch `mapper`).
+- **Phase 2:** KEEPER merges SPEED and MAPPER, one clean-code pass, switches the goal board to failures.
+- **Phase 3:** the AUDITOR (read-only, branch `audit`): every decision, looks at both screen sizes, attacks on the Lantern and Mask, tries to hang it, an honest verdict on Echo and GADA's usefulness.
+- **Phase 4:** fixes (small: KEEPER; big: the Builder), my yes, the KEEPER publishes, I flash; the first boot on each laptop sends its part list and diary.
+- **Phase 5:** polish through normal updates, guarded by the goal board and the Mask.
+- **The Council:** checks the screen pictures, summarises each report, answers every ❓.
+
 ## Builder: the order (one at a time; the Council and I can change it)
 **Night shift, 2 Dec 2026 (tonight only):** the Builder does step 1.2 (a) to (d), then starts the Control Panel (item 2), jumping ahead of 1.3 to 1.6; only the Builder runs (to save tokens): it cooks and runs the virtual-laptop test on its own branch itself (a test on a side branch never publishes), stacking the steps on its branch. The Keeper checks and merges everything in the morning. Nothing is published.
 1. ⏳ **Three versions**: golem-dell, golem-asus and Golem Key, in small steps, **Golem Key first** (it lets me try updates without flashing, sends reports at once, and gets the exact part lists of both laptops):
