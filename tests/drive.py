@@ -558,7 +558,7 @@ send("grep -o 'golem.room=[ab]' /proc/cmdline"); r = wait("golem.room=b", "golem
 if r != "golem.room=b":
     fail("it started room A again, not the updated room B")
 ok("it started from room B, the updated room")
-send("cat ~/save-marker"); r = wait("before", "after", timeout=30); wait("$ ")
+send("cat ~/save-marker || { ls -la /home /home/.saves; cat /run/golem/restore-errors.txt; }"); r = wait("before", "after", "No such", timeout=30); wait("$ ")
 if r != "before": fail("the loaded save didn't bring the file back as it was")
 ok("the loaded save brought your files back as they were (a file changed after saving came back)")
 

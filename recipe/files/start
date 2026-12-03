@@ -122,7 +122,8 @@ if $bb mount "$data" /home 2>/dev/null; then
         if [ -f "/home/.saves/$r/home.tar.gz" ]; then
             echo "GOLEM2.0: bringing your files back as they were in the save \"$r\"..."
             for f in /home/* /home/.[!.]*; do case "$f" in /home/.saves|/home/.update|*'*'*) ;; *) $bb rm -rf "$f" ;; esac; done
-            (cd /home && $bb gunzip -c "/home/.saves/$r/home.tar.gz" | $bb tar -xf -)
+            (cd /home && $bb gunzip -c "/home/.saves/$r/home.tar.gz" | $bb tar -xf -) 2>/run/golem/restore-errors.txt \
+                || echo "GOLEM2.0: the save \"$r\" came back with problems: $($bb head -c 300 /run/golem/restore-errors.txt)"
         fi
     fi
     [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }

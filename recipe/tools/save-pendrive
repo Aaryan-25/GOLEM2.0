@@ -16,7 +16,7 @@ list) for d in "$S"/*/; do [ -f "$d/system.img.gz" ] && $bb basename "$d"; done 
 make)
     ok_name "$2"; d="$S/$2"
     free=$(df -m /home | $bb tail -n1 | $bb tr -s ' ' | $bb cut -d' ' -f4)
-    need=$(( $(du -sm --exclude=.saves --exclude=.update /home | $bb cut -f1) + 500 ))
+    need=$(( $(du -sm --exclude=.saves --exclude=.update --exclude=.gada/pack --exclude=.echo/engine --exclude=.lab/engine /home | $bb cut -f1) + 500 ))
     [ "$free" -gt "$need" ] || stop "Not enough space for a save (needs about $need MB, $free MB free). Storage page: clean up, or delete an old save."
     echo "Saving \"$2\" (system, settings and your files; a few minutes)..."
     $bb rm -rf "$d.new"; $bb mkdir -p "$d.new"
@@ -24,7 +24,7 @@ make)
     $bb dd if=/dev/mapper/golem-root bs=1M 2>/dev/null | $bb gzip -1 > "$d.new/system.img.gz"; r=$?
     $bb mount -o remount,rw /
     [ $r = 0 ] || { $bb rm -rf "$d.new"; stop "Saving the system failed."; }
-    printf './.saves\n./.update\n./.lantern/where.db\n' > /tmp/save-skip      # (older saves, updates, and a list made again by itself)
+    printf './.saves\n./.update\n./.lantern/where.db\n./.gada/pack\n./.echo/engine\n./.lab/engine\n' > /tmp/save-skip      # (older saves, updates, a list made again by itself, and engines downloaded again on use)
     (set -o pipefail; cd /home && $bb tar -cf - -X /tmp/save-skip . | $bb gzip -1 > "$d.new/home.tar.gz") || { $bb rm -rf "$d.new"; stop "Saving your files failed."; }
     { echo "version=$($bb cat /etc/golem/version)"; echo "date=$($bb date)"; } > "$d.new/about"
     $bb rm -rf "$d"; mv "$d.new" "$d"; echo "Saved." ;;
