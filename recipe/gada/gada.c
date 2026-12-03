@@ -710,6 +710,7 @@ int main(int argc, char **argv) {
         if (!access("/tmp/gada-shot-now", F_OK)) { unlink("/tmp/gada-shot-now"); draw(); SDL_Surface *sf = SDL_RenderReadPixels(ren, NULL); if (sf) { SDL_SaveBMP(sf, "/tmp/gada-shot.bmp"); SDL_DestroySurface(sf); } }
         if (!access("/run/golem/want-terminal", F_OK) && !unlink("/run/golem/want-terminal") && !fullterm) { drawer_on = 1; area = A_DRAWER; }
         for (int i = 0; i < ndocs; i++) if (docs[i].dirty && SDL_GetTicks() - docs[i].edited > (Uint64)gseti("gada_autosave_ms", 2000)) { if (save(&docs[i])) strike_at = SDL_GetTicks(); }
+        { static Uint64 tsaved; if (nterm && SDL_GetTicks() - tsaved > 3000) { terms_save(); tsaved = SDL_GetTicks(); } }   /* (tabs' folders kept even after a crash or power cut) */
         if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
         draw(); SDL_RenderPresent(ren);
         if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }

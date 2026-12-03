@@ -575,7 +575,7 @@ send("printf 'cd /tmp\\n' > /tmp/gada-type-now; sleep 3"); wait("$ ", timeout=20
 mon("sendkey ctrl-shift-p"); time.sleep(0.5)
 for k in "quit": mon(f"sendkey {k}"); time.sleep(0.2)
 mon("sendkey ret"); time.sleep(3)
-send("cat ~/.local/share/gada/terminals; ls ~/.graveyard | grep -c . && echo TABS-$((40+2))")
+send("cat ~/.local/share/gada/terminals; pgrep -l gada; tail -n 5 /tmp/gt.log; ls ~/.graveyard | grep -c . && echo TABS-$((40+2))")
 wait("|/tmp", timeout=20); wait("TABS-42", timeout=20); wait("$ ")
 ok("the terminal: blocks with x for failures, error lines, the careful warning, plain-words explaining, the graveyard, its tabs' folders kept")
 
