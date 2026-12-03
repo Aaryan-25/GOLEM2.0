@@ -16,6 +16,6 @@ curl -sSfL -o "$G/gada-pack.tar.xz" "$url/gada-pack.tar.xz" || { echo "Couldn't 
 [ "$($bb sha256sum "$G/gada-pack.tar.xz" | $bb cut -d' ' -f1)" = "$want" ] || { $bb rm -f "$G/gada-pack.tar.xz"; echo "Their fingerprint is wrong: not used."; exit 1; }
 $bb rm -rf "$P"; $bb mkdir -p "$P"; $bb unxz -c "$G/gada-pack.tar.xz" | $bb tar -x -C "$P"; $bb rm -f "$G/gada-pack.tar.xz"
 $bb chmod -R go+rX "$P"
-for x in "$P/bin/"* "$P/libexec/git-core/"*; do $bb grep -qx "$x" /etc/golem/mask-allowed.txt 2>/dev/null || /usr/local/bin/mask allow "$x" >/dev/null; done
+/usr/local/bin/mask map-dir "$P" trusted >/dev/null           # (on the map: the download was fingerprint-checked)
 /usr/local/bin/mask log gada "helpers installed ($($bb tr '\n' ' ' < "$P/VERSION"))" >/dev/null 2>&1
 echo "GADA's helpers are installed: $($bb tr '\n' ' ' < "$P/VERSION")"

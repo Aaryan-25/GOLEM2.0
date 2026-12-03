@@ -222,6 +222,7 @@ mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/g
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
 for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-law" mask/law.c          # the map is the law
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/echo-feed" echo/feed.c        # Echo's feeding from chats        # the Mask's eyes while running
 # The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
 cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
@@ -310,6 +311,10 @@ SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 # kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
 mkdir -p "$ROOT/usr/local/lib/golem"
 (cd "$ROOT" && find etc -type f | sort) > "$ROOT/usr/local/lib/golem/system-etc.txt"     # (mask audit)
+# The built-in map (the map is the law): every system file's fingerprint (system.sha256, below) and /etc's
+# programs; MAP.md itself goes along, for reading.
+(cd "$ROOT" && find ./etc -type f -perm -u+x -print0 | sort -z | xargs -0 -r sha256sum) > "$ROOT/usr/local/lib/golem/system-etc-programs.sha256"
+cp MAP.md "$ROOT/usr/local/share/golem/MAP.md"
 (cd "$ROOT" && find ./usr -type f ! -path ./usr/local/lib/golem/system.sha256 -print0 | sort -z | xargs -0 sha256sum) \
     > "$ROOT/usr/local/lib/golem/system.sha256"
 sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum

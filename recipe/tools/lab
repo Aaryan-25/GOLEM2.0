@@ -53,11 +53,12 @@ install)
         || { echo "Couldn't download it."; exit 1; }
     [ "$($bb sha256sum "$LAB/python.tgz" | $bb cut -d' ' -f1)" = "$PYSUM" ] || { $bb rm -f "$LAB/python.tgz"; echo "Its fingerprint is wrong: not used."; exit 1; }
     $bb rm -rf "$ENG" "$LAB/python"; $bb mkdir -p "$LAB/python"; $bb tar -xzf "$LAB/python.tgz" -C "$LAB/python"; $bb rm -f "$LAB/python.tgz"
+    /usr/local/bin/mask map-dir "$LAB/python" trusted >/dev/null          # (on the map: its fingerprint was checked)
     "$LAB/python/python/bin/python3" -m venv "$ENG" || exit 1
     echo "Getting the Lab's packages (several GB; each one's fingerprint is checked)..."
     "$ENG/bin/python3" -m pip install --quiet --require-hashes --no-deps --only-binary=:all: -r /usr/local/lib/golem/lab/lock.txt \
         || { echo "A package didn't arrive or its fingerprint was wrong."; exit 1; }
-    $bb chmod -R go+rX "$LAB/python" "$ENG"; truth "engine installed (Python $PY, packages pinned)"; echo "The Lab's engine is installed." ;;
+    $bb chmod -R go+rX "$LAB/python" "$ENG"; /usr/local/bin/mask map-dir "$ENG" trusted >/dev/null; truth "engine installed (Python $PY, packages pinned)"; echo "The Lab's engine is installed." ;;
 methods) echo "$METHODS" | while IFS='|' read -r m how fails; do echo "$m: $how"; echo "   When it fails: $fails"; done ;;
 new)
     name_ok "$2"; [ -d "$R/$2" ] && { echo "There's already a run called \"$2\"."; exit 1; }

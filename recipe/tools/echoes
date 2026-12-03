@@ -132,7 +132,8 @@ install)
     curl -sSfL -o "$E/echo-pack.tar.xz" "$url/echo-pack.tar.xz" || { echo "Couldn't download it."; exit 1; }
     [ "$($bb sha256sum "$E/echo-pack.tar.xz" | $bb cut -d' ' -f1)" = "$want" ] || { $bb rm -f "$E/echo-pack.tar.xz"; echo "Its fingerprint is wrong: not used."; exit 1; }
     $bb rm -rf "$ENG"; $bb mkdir -p "$ENG"; $bb unxz -c "$E/echo-pack.tar.xz" | $bb tar -x -C "$ENG"; $bb rm -f "$E/echo-pack.tar.xz"
-    $bb chmod -R go+rX "$ENG"; truth "engine installed ($(/usr/bin/head -n 1 "$ENG/VERSION"))"
+    $bb chmod -R go+rX "$ENG"; /usr/local/bin/mask map-dir "$ENG/bin" trusted >/dev/null   # (on the map: fingerprint-checked)
+    truth "engine installed ($(/usr/bin/head -n 1 "$ENG/VERSION"))"
     echo "Echo's engine is installed: $($bb tr '\n' ' ' < "$ENG/VERSION")" ;;
 brains) [ -s "$E/brains/shelf.txt" ] && $bb cat "$E/brains/shelf.txt" || echo "No brains yet. Add one: echoes brain add NAME ADDRESS FINGERPRINT" ;;
 brain)

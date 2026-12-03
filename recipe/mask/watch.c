@@ -9,8 +9,9 @@
  *    RANSOM_SECONDS seconds) is paused at once (SIGSTOP), with a Red alert; I decide on SPELL >
  *    Running (mask resume PID / mask end PID). My own commands and the Asus sync are paused too, but
  *    the alert asks instead of warning.
- *  - Unknown programs: a program running from outside the locked system files (/usr), and not on my
- *    allowed list (/etc/golem/mask-allowed.txt), gets a Red alert, a truth-log line and a stop button.
+ *  - The map is the law: mask-law (mask/law.c) stops anything not on the map; what it says comes through
+ *    here (truth log, the question on MIMIC > The map, Red alerts). Where new files came from (GADA or a
+ *    download) is noted for the suggested room.
  * Writes what it sees to the truth log through "mask log" (so the chain stays whole).
  * 📝 based on old Golem: mask/watch.py (guarded files), mask/ransom.py (the mass-change stop).
  */
@@ -67,13 +68,6 @@ static void comm_of(pid_t pid, char *out, size_t n) {     /* its name ("busybox 
     size_t k = fread(a, 1, sizeof a - 1, f); fclose(f); a[k] = 0;
     size_t first = strlen(a); if (first + 1 < k) { char *b = strrchr(a + first + 1, '/'); snprintf(out, n, "%s", b ? b + 1 : a + first + 1); }
 }
-static int allowed_program(const char *exe) {
-    if (starts(exe, "/usr/")) return 1;                       /* the locked, fingerprinted system files */
-    FILE *f = fopen("/etc/golem/mask-allowed.txt", "r"); char l[PATH_MAX]; int ok = 0;
-    while (f && fgets(l, sizeof l, f)) { l[strcspn(l, "\n")] = 0; if (*l && !strcmp(l, exe)) ok = 1; }
-    if (f) fclose(f);
-    return ok;
-}
 /* My own command: a program whose parents lead to a shell on a text screen (I typed it). */
 static int mine(pid_t pid) {
     for (int depth = 0; depth < 12 && pid > 1; depth++) {
@@ -115,8 +109,9 @@ static void count_write(pid_t pid, const char *path) {
     }
 }
 
+static void origin(pid_t pid, const char *path);
 static void file_written(pid_t pid, const char *path) {
-    count_write(pid, path);
+    count_write(pid, path); origin(pid, path);
     if (!starts(path, "/etc/")) return;
     char exe[PATH_MAX], comm[64]; exe_of(pid, exe, sizeof exe); comm_of(pid, comm, sizeof comm);
     char line[2 * PATH_MAX + 100];
@@ -135,36 +130,69 @@ static void file_written(pid_t pid, const char *path) {
     }
 }
 
-/* Unknown programs: checked every few seconds. */
-static pid_t seen[1024]; static int nseen;
-static void scan_programs(void) {
-    DIR *d = opendir("/proc"); struct dirent *e;
-    while (d && (e = readdir(d))) {
-        pid_t pid = atoi(e->d_name); if (pid <= 1) continue;
-        char exe[PATH_MAX]; if (!exe_of(pid, exe, sizeof exe) || !*exe) continue;      /* kernel threads */
-        if (allowed_program(exe)) continue;
-        int known = 0; for (int i = 0; i < nseen; i++) if (seen[i] == pid) known = 1;
-        if (known) continue;
-        if (nseen < 1024) seen[nseen++] = pid; else nseen = 0;
-        char line[PATH_MAX + 120];
-        snprintf(line, sizeof line, "UNKNOWN PROGRAM: %s (pid %d), running from outside the system files", exe, pid);
-        truth(line);
-        snprintf(line, sizeof line, "Unknown program running: %s. Stop it on SPELL > Running (mask end %d), or allow it.", exe, pid);
+/* The map is the law: mask-law stops programs that aren't on the map and leaves what it has to say in
+ * a queue (it never starts programs itself); here it becomes truth-log lines, questions and Red alerts. */
+static void law_queue(void) {
+    if (rename("/run/golem/mask-law.queue", "/run/golem/mask-law.work")) return;
+    FILE *f = fopen("/run/golem/mask-law.work", "r"); char l[2 * PATH_MAX], line[2 * PATH_MAX + 200];
+    while (f && fgets(l, sizeof l, f)) {
+        l[strcspn(l, "\n")] = 0; char *kind = l, *path = strchr(kind, '\t'); if (!path) continue; *path++ = 0;
+        char *sum = strchr(path, '\t'); if (!sum) continue; *sum++ = 0; char *extra = strchr(sum, '\t'); if (!extra) continue; *extra++ = 0;
+        char short_sum[17]; snprintf(short_sum, sizeof short_sum, "%s", sum);
+        if (!strcmp(kind, "STARTED")) { truth("the map is the law: nothing runs that isn't on it"); continue; }
+        if (!strcmp(kind, "ASK")) {
+            snprintf(line, sizeof line, "NOT ON THE MAP, stopped: %s (fingerprint %s; suggested room: %s)", path, short_sum, extra); truth(line);
+            FILE *a = fopen("/home/.mask/asks.txt", "a"); if (a) { fprintf(a, "%ld\t%s\t%s\t%s\n", (long)time(0), path, sum, extra); fclose(a); }
+            snprintf(line, sizeof line, "Stopped: %s isn't on the map. Give it a room: MIMIC > The map (suggested: %s).", path, extra);
+        } else if (!strcmp(kind, "ROOM")) {
+            snprintf(line, sizeof line, "STOPPED OUTSIDE ITS ROOM: %s (its room: %s)", path, extra); truth(line);
+            snprintf(line, sizeof line, "Stopped: %s runs only in the %s room (mask run %s).", path, extra, path);
+        } else if (!strcmp(kind, "CAGE")) {
+            snprintf(line, sizeof line, "STOPPED (it lives in a cage): %s", path); truth(line);
+            snprintf(line, sizeof line, "Stopped: %s lives in a cage (cage put).", path);
+        } else {
+            snprintf(line, sizeof line, "BLOCKED: %s (fingerprint %s)", path, short_sum); truth(line);
+            snprintf(line, sizeof line, "Blocked: %s.", path);
+        }
         alert(line);
     }
-    if (d) closedir(d);
+    if (f) fclose(f);
+    unlink("/run/golem/mask-law.work");
 }
+/* Where new files came from, for the map's suggested room: written from GADA (or its terminal) ->
+ * Private; downloaded -> Cage. */
+static void origin(pid_t pid, const char *path) {
+    if ((!starts(path, "/home/") && !starts(path, "/tmp/")) || starts(path, "/home/.mask/")) return;
+    static const char *DL[] = { "curl", "wget", "rsync", "git", "git-remote-http", "tailscaled", "scp", "nc", 0 };
+    const char *from = NULL; pid_t p = pid;
+    for (int depth = 0; depth < 12 && p > 1 && !from; depth++) {
+        char c[64]; comm_of(p, c, sizeof c);
+        if (!strcmp(c, "gada")) from = "gada";
+        else if (depth == 0) for (int i = 0; DL[i]; i++) if (!strcmp(c, DL[i])) from = "download";
+        char sp[64], buf[512]; snprintf(sp, sizeof sp, "/proc/%d/stat", p); FILE *f = fopen(sp, "r"); if (!f) break;
+        size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0; char *rp = strrchr(buf, ')'); if (!rp) break;
+        if (sscanf(rp + 2, "%*c %d", &p) != 1) break;
+    }
+    if (!from) return;
+    static char done[64][PATH_MAX]; static int nd;                     /* (each file once, not at every save) */
+    for (int i = 0; i < 64; i++) if (!strcmp(done[i], path)) return;
+    snprintf(done[nd++ % 64], PATH_MAX, "%s", path);
+    FILE *o = fopen("/home/.mask/origin.txt", "a"); if (o) { fprintf(o, "%s %s\n", from, path); fclose(o); }
+}
+
 /* The Mask and the Lantern guard each other: the Red-alert watcher (golem-watch, which also checks the
  * Lantern) must be running. */
 static void check_partner(void) {
-    DIR *d = opendir("/proc"); struct dirent *e; int found = 0; static int said;
-    while (d && !found && (e = readdir(d))) {
+    DIR *d = opendir("/proc"); struct dirent *e; int found = 0, law = 0; static int said, said_law, since;
+    while (d && (e = readdir(d))) {
         pid_t pid = atoi(e->d_name); if (pid <= 1) continue;
-        char c[64]; comm_of(pid, c, sizeof c); if (!strcmp(c, "golem-watch")) found = 1;
+        char c[64]; comm_of(pid, c, sizeof c); if (!strcmp(c, "golem-watch")) found = 1; if (!strcmp(c, "mask-law")) law = 1;
     }
     if (d) closedir(d);
     if (!found && !said) { truth("GOLEM-WATCH STOPPED (the Lantern's guard): being restarted"); alert("The Red-alert watcher stopped (it's being restarted)."); }
     said = !found;
+    if (++since > 2 && !law && !said_law) { truth("MASK-LAW STOPPED (the map is the law): being restarted"); alert("The map's guard (mask-law) stopped (it's being restarted)."); }
+    said_law = !law && since > 2;
 }
 
 int main(void) {
@@ -175,7 +203,7 @@ int main(void) {
         if (fanotify_mark(fan, FAN_MARK_ADD | FAN_MARK_FILESYSTEM, FAN_CLOSE_WRITE, AT_FDCWD, "/") < 0) perror("mask-watch: /");
         if (fanotify_mark(fan, FAN_MARK_ADD | FAN_MARK_FILESYSTEM, FAN_CLOSE_WRITE, AT_FDCWD, "/home") < 0) perror("mask-watch: /home");
     }
-    truth("watch started (files written, many-files stop, unknown programs)");
+    truth("watch started (files written, many-files stop, the map's questions)");
     time_t last_scan = 0; pid_t self = getpid();
     char buf[8192] __attribute__((aligned(__alignof__(struct fanotify_event_metadata))));
     for (;;) {
@@ -194,6 +222,7 @@ int main(void) {
                 }
             }
         } else if (fan < 0) sleep(2);
-        if (time(0) - last_scan >= 5) { scan_programs(); check_partner(); last_scan = time(0); }
+        law_queue();
+        if (time(0) - last_scan >= 5) { check_partner(); last_scan = time(0); }
     }
 }

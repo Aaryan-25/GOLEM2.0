@@ -56,6 +56,7 @@ WEAVE|Clock|clock|time date
 WEAVE|Brightness|brightness|screen light dim
 WEAVE|Battery|battery|charge limit 80 health
 WEAVE|Keyboard and touchpad|keyboard|repeat touchpad mouse pointer tap
+MIMIC|The map|map|mask law programs allow block room cage trusted private online new
 MIMIC|Face|face|white black colours invert
 MIMIC|Black-and-white filter|bw|grey gray colour filter
 MIMIC|Animations|animations|sand movement speed
@@ -200,6 +201,21 @@ claude.do)
                  partsmode) set_ parts_send "$(cycle parts_send "auto ask")"; echo "Part list at start: $(get parts_send auto)" ;;
                  partsnow) /usr/local/bin/report parts 2>&1 | $bb tail -n 2 ;;
                  read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;
+
+map.show)   # the map is the law: what was stopped waits here for one answer (the Council, 3 Dec)
+    q=/home/.mask/asks.txt; n=0
+    [ -s $q ] && $bb sort -t"$(printf '\t')" -k3,3 -u $q | while IFS="$(printf '\t')" read -r when path sum sug; do
+        [ -f "$path" ] || continue
+        txt "${path##*/}" "suggested: $sug" "Stopped: it isn't on the map ($path). Give it a room:"
+        for r in trusted online private cage block; do
+            row "   $r$([ $r = "$sug" ] && echo '  (suggested)')" "" "$r $sum" "$r: $(case $r in trusted) echo 'runs anywhere, sees your files';; online) echo 'the internet, its own folder only';; private) echo 'no internet, its own folder only';; cage) echo 'only inside a cage (a whole pretend computer)';; block) echo 'never runs';; esac)"
+        done
+    done
+    [ -s $q ] || txt "Nothing waiting" "" "Anything new that wants to run is stopped first and asked about here."
+    txt "On the map" "$($bb wc -l < /home/.mask/map.txt 2>/dev/null || echo 0) of yours" "Besides every system file (by its fingerprint). Changed programs are asked about again." ;;
+map.do)
+    r=${act%% *}; sum=${act#* }; path=$($bb awk -F'\t' -v s="$sum" '$3 == s {p=$2} END {print p}' /home/.mask/asks.txt)
+    [ -n "$path" ] && /usr/local/bin/mask map "$path" "$r" ;;
 
 truth.show)
     row "Check the chain" "" verify "Checks that no line was changed or removed (each line carries the one before's fingerprint)."
