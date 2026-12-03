@@ -45,7 +45,7 @@ start() {   # start NAME MODE [COMMAND]
     $lim /usr/bin/setpriv --bounding-set=-all --no-new-privs $Q -machine pc,accel=$accel -m $mem -smp 1 \
         -nographic -no-reboot -vga none -L /usr/local/share/qemu \
         -kernel /boot/vmlinuz -initrd /usr/local/lib/golem/cage-initramfs.img \
-        -append "console=ttyS0 quiet panic=1 acpi=off golem.name=$n $extra $cmd" \
+        -append "console=ttyS0 quiet panic=1 golem.name=$n $extra $cmd" \
         -drive "file=$C/$n/disk.img,format=raw,if=virtio" $inbox $net
 }
 case "$1" in
