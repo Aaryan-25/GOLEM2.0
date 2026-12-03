@@ -42,6 +42,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
+| files/gada-run.txt | GADA's F5: how each kind of file runs (ending, then the command) |
+| echo/feed.c | `echo-feed`: an Echo's feeding from chats (WhatsApp exports): who's in a chat; one person's messages with what they answered; voice notes to text |
 | files/doas.conf | Who may use doas: only me, after my password |
 | files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) and its lookup servers (only the Lantern's lookup helper asks them); the first time online after each start, it sends the part list (`report parts`) in the background |
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
@@ -59,7 +61,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | cage/build-cage.sh, cage/cage-init | While cooking: the cage's tiny Linux (our kernel, the toolbox, a few drivers) and its first program |
 | tools/echoes | Echo (item 5): my own AIs, offline: the engine and brains as fingerprint-checked downloads, Echo cards, chat in its own room, diary memory, rules, notes, permissions, compare, describe, voice notes, extensions, saves and carry, STOP (Ctrl+Alt+End) |
 | echo/build-echo.sh | While cooking: Echo's engine (llama.cpp + whisper.cpp, pinned commits, every x86 processor), packed as the separate download echo-pack.tar.xz; its fingerprint goes into the system |
-| gada/gada.c | GADA (item 6), the editor and terminal: one screen with the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code (file tabs, black-and-white colouring, auto-indent, matching brackets), the drawer (a terminal), the bottom line (honest SAVED, the gada's lane); opens the screen as admin then becomes you |
+| gada/gada.c | GADA (item 6), the editor and terminal: one screen with the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code (file tabs, black-and-white colouring, auto-indent, matching brackets), the drawer (a terminal), the bottom line (honest SAVED, the gada's lane); opens the screen as admin then becomes you; the dashboard (today, pinned, recent, last session), word suggestions, spell check (hunspell), F5 by gada-run.txt |
 | tools/lab, lab/tiny.py, lab/lora.py, lab/fit.py, lab/lock.txt | The Lab: runs as folders (every setting, seed, data version, curve, samples, results, notebook), clone-and-change-one-thing, will-it-fit, the overnight queue, compare, inside the brain; its trainers run only in the Lab's room on the Asus with the Lab's own Python (a separate download: python-build-standalone + every package pinned by fingerprint) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |

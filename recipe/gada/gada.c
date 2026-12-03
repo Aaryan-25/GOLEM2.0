@@ -14,6 +14,7 @@
  */
 #define _GNU_SOURCE
 #include <SDL3/SDL.h>
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -26,6 +27,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
@@ -85,6 +87,7 @@ static int open_file(const char *path) {
     while (f && (k = getline(&line, &cap, f)) >= 0) { if (k && line[k-1] == '\n') line[k-1] = 0; t_insline(&d->t, d->t.n, line); }
     if (f) fclose(f); free(line);
     if (!d->t.n) t_insline(&d->t, 0, "");
+    void list_put(const char *, const char *, int, int); list_put("recent", path, 1, 20);
     return cur = ndocs++;
 }
 static int save(Doc *d) {
@@ -147,7 +150,7 @@ static int area = A_CODE, side_on = 1, drawer_on, sidetab, side_sel;
 static const char *SIDETABS[] = {"FILES", "SEARCH", "GIT", "RUN", "EXTEND"};
 static char cwd[1024], side_items[200][256]; static int nside;
 static char prompt[256], prompt_kind;             /* a question on the bottom line: g(oto) f(ind) p(alette) o(file) */
-static int help_on, crt, split = -1; static Uint64 strike_at, gada_x;
+static int swallow, help_on, crt, split = -1; static Uint64 strike_at, gada_x;
 static char search_word[128];
 
 static void side_load(void) {
@@ -225,13 +228,123 @@ static int match_bracket(Doc *d, int *my, int *mx) {
     return 0;
 }
 
+static void ins_text(Doc *d, const char *s);
+/* ---------- The dashboard: pinned, recent, today, last session ----------
+ * 📝 based on old Golem: editor/dashboard.lua (what shows with no file open; one letter per thing). */
+static const char *gpath(const char *n) {
+    static char p[4][1200]; static int k; k = (k + 1) % 4; const char *h = getenv("HOME") ? getenv("HOME") : "/tmp";
+    snprintf(p[k], sizeof p[k], "%s/.local/share/gada/%s", h, n); return p[k];
+}
+static void gdir(void) { char d[1200]; const char *h = getenv("HOME") ? getenv("HOME") : "/tmp";
+    snprintf(d, sizeof d, "%s/.local", h); mkdir(d, 0700); strcat(d, "/share"); mkdir(d, 0700); strcat(d, "/gada"); mkdir(d, 0700); }
+static int list_read(const char *n, char out[][512], int max) {
+    FILE *f = fopen(gpath(n), "r"); int c = 0; if (!f) return 0;
+    while (c < max && fgets(out[c], 512, f)) { out[c][strcspn(out[c], "\n")] = 0; if (*out[c]) c++; }
+    fclose(f); return c;
+}
+void list_put(const char *n, const char *s, int front, int max) {   /* front: to the top; else toggle */
+    char l[40][512]; int c = list_read(n, l, 40), had = 0; gdir();
+    FILE *f = fopen(gpath(n), "w"); if (!f) return;
+    for (int i = 0; i < c; i++) if (!strcmp(l[i], s)) had = 1;
+    if (front || !had) fprintf(f, "%s\n", s);
+    for (int i = 0, k = 1; i < c && k < max; i++) if (strcmp(l[i], s)) { fprintf(f, "%s\n", l[i]); k++; }
+    fclose(f);
+}
+static char dash[18][512]; static int ndash, npinned; static Uint64 dash_at;
+static void dash_load(void) {
+    npinned = list_read("pinned", dash, 9); ndash = npinned + list_read("recent", dash + npinned, 9 - npinned > 0 ? 9 - npinned : 0);
+    dash_at = SDL_GetTicks();
+}
+static int saves_today(int add) {
+    char day[16], l[1][512]; time_t t = time(NULL); strftime(day, sizeof day, "%Y-%m-%d", localtime(&t));
+    int n = 0; if (list_read("today", l, 1) && !strncmp(l[0], day, 10)) n = atoi(l[0] + 11);
+    if (add) { gdir(); FILE *f = fopen(gpath("today"), "w"); if (f) { fprintf(f, "%s %d\n", day, n + add); fclose(f); } }
+    return n + add;
+}
+static void draw_dash(float x, float y) {
+    if (SDL_GetTicks() - dash_at > 2000) dash_load();
+    char t[200]; time_t now = time(NULL); strftime(t, sizeof t, "G A D A        %A %d %B, %H:%M", localtime(&now));
+    put(t, 60, x, y, 255);
+    snprintf(t, sizeof t, "TODAY   %d saves", saves_today(0)); put(t, 40, x, y + lh * 2, 200);
+    put(npinned ? "PINNED" : "PINNED  (Alt+P pins a file)", 40, x, y + lh * 4, 200);
+    float yy = y + lh * 5;
+    for (int i = 0; i < ndash; i++) {
+        if (i == npinned) { yy += lh; put("RECENT", 6, x, yy, 200); yy += lh; }
+        snprintf(t, sizeof t, "%d  %s", i + 1, dash[i]); put(t, 80, x + 2 * cw, yy, 170); yy += lh;
+    }
+    put("1-9 open   R last session   N new   O open   B files   T terminal   Q close   F1 every key", 100, x, yy + lh, 140);
+}
+
+/* ---------- Help while writing: word suggestions and spell check ----------
+ * 📝 based on old Golem: editor/writing.lua. 📝 taken from hunspell (Void's package, signed): the spell checker. */
+static char sug[8][64]; static int nsug, sug_sel, sug_fix;      /* sug_fix: suggestions for a misspelt word */
+static char bad[300][48]; static int nbad, spell_on;
+static int wordc(int c) { return isalnum(c) || c == '_' || c >= 128; }
+static void suggest(Doc *d) {
+    nsug = 0; sug_fix = 0; sug_sel = 0; char *l = d->t.l[d->cy]; int b = d->cx; while (b && wordc((unsigned char)l[b-1])) b--;
+    int pl = d->cx - b; if (pl < 3) return;
+    for (int k = 0, lines = 0; k < ndocs && nsug < 5; k++) for (int y = 0; y < docs[k].t.n && nsug < 5 && lines++ < 20000; y++) {
+        char *s = docs[k].t.l[y];
+        for (int i = 0; s[i] && nsug < 5; ) {
+            if (!wordc((unsigned char)s[i])) { i++; continue; }
+            int j = i; while (wordc((unsigned char)s[j])) j++;
+            if (j - i > pl && j - i < 63 && !strncmp(s + i, l + b, pl) && !(k == cur && y == d->cy && i == b)) {
+                int dup = 0; for (int q = 0; q < nsug; q++) if ((int)strlen(sug[q]) == j - i && !strncmp(sug[q], s + i, j - i)) dup = 1;
+                if (!dup) { memcpy(sug[nsug], s + i, j - i); sug[nsug++][j - i] = 0; }
+            }
+            i = j;
+        }
+    }
+}
+static int is_code(const char *p) { const char *e = strrchr(p, '.'); return e && strstr(".c.h.sh.lua.js.py.nix.rs.go", e); }
+static void spell_check(Doc *d) {
+    nbad = 0; if (!spell_on) return;
+    if (access("/usr/bin/hunspell", X_OK)) { say("Spell check needs hunspell."); spell_on = 0; return; }
+    char in[64]; snprintf(in, sizeof in, "/tmp/gada-words-%d", (int)getpid()); FILE *f = fopen(in, "w"); if (!f) return;
+    int code = is_code(d->path);
+    for (int y = 0; y < d->t.n; y++) {                       /* in code: only comments */
+        char *s = d->t.l[y], *c = s;
+        if (code) { char *h = strstr(s, "//"), *g = strchr(s, '#'), *st = strstr(s, "/*"); c = h ? h : g ? g : st ? st : (strncmp(s, " *", 2) ? NULL : s); }
+        if (c) fprintf(f, "%s\n", c);
+    }
+    fclose(f); gdir(); char cmd[1500];
+    snprintf(cmd, sizeof cmd, "touch '%s'; hunspell -d en_US -p '%s' -l < %s | sort -u", gpath("words"), gpath("words"), in);
+    FILE *p = popen(cmd, "r"); char w[64];
+    while (p && nbad < 300 && fgets(w, sizeof w, p)) { w[strcspn(w, "\n")] = 0; if (*w && strlen(w) < 47) strcpy(bad[nbad++], w); }
+    if (p) pclose(p); unlink(in);
+}
+static int is_bad(const char *s, int n) { for (int i = 0; i < nbad; i++) if ((int)strlen(bad[i]) == n && !strncmp(bad[i], s, n)) return 1; return 0; }
+static void spell_fixes(Doc *d) {                          /* Alt+. on a word: its suggestions, or keep it */
+    char *l = d->t.l[d->cy]; int b = d->cx, e = d->cx; while (b && wordc((unsigned char)l[b-1])) b--; while (wordc((unsigned char)l[e])) e++;
+    if (e == b || e - b > 40 || access("/usr/bin/hunspell", X_OK)) return;
+    char cmd[200]; snprintf(cmd, sizeof cmd, "echo '%.*s' | hunspell -a -d en_US 2>/dev/null", e - b, l + b);
+    FILE *p = popen(cmd, "r"); char line[1024]; nsug = 0;
+    while (p && fgets(line, sizeof line, p)) if (line[0] == '&') {
+        char *c = strchr(line, ':'); for (char *t = c ? strtok(c + 1, ",\n") : NULL; t && nsug < 6; t = strtok(NULL, ",\n")) { while (*t == ' ') t++; snprintf(sug[nsug++], 64, "%s", t); }
+    }
+    if (p) pclose(p);
+    snprintf(sug[nsug++], 64, "+ keep \"%.*s\" (my dictionary)", e - b > 30 ? 30 : e - b, l + b); sug_fix = 1; sug_sel = 0;
+}
+static void edited(Doc *d);
+static void sug_take(Doc *d) {
+    char *l = d->t.l[d->cy]; int b = d->cx, e = d->cx; while (b && wordc((unsigned char)l[b-1])) b--;
+    if (sug_fix) {
+        while (wordc((unsigned char)l[e])) e++;
+        if (sug[sug_sel][0] == '+') { gdir(); FILE *f = fopen(gpath("words"), "a"); if (f) { fprintf(f, "%.*s\n", e - b, l + b); fclose(f); } say("Kept in my dictionary."); }
+        else { snapshot(d); char *nl = malloc(strlen(l) + 64); sprintf(nl, "%.*s%s%s", b, l, sug[sug_sel], l + e); free(d->t.l[d->cy]); d->t.l[d->cy] = nl; d->cx = b + strlen(sug[sug_sel]); edited(d); }
+        nsug = 0; spell_check(d); return;
+    }
+    const char *rest = sug[sug_sel] + (d->cx - b); nsug = 0; ins_text(d, rest); nsug = 0;
+}
+
 static void draw(void) {
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren);
     float sw = side_on ? W * 0.18f : 0, bh = lh * 1.3f, dh = drawer_on ? (TR * lh * 0.62f) : 0;
     float cx0 = sw + 10, cy0 = lh * 1.4f, ch_ = H - cy0 - bh - dh;
     if (side_on) {                                                          /* sidebar */
         box(0, 0, sw, H - bh, 18);
-        for (int i = 0; i < 5; i++) put(SIDETABS[i], strlen(SIDETABS[i]), 8 + i * (sw / 5), 4, i == sidetab ? 255 : 110);
+        put(SIDETABS[sidetab], strlen(SIDETABS[sidetab]), 8, 4, 255);       /* its tab's name (the 5 names didn't fit side by side) */
+        for (int i = 0; i < 5; i++) { char d[2] = {'1' + i, 0}; put(d, 1, sw - (5 - i) * cw * 1.6f, 4, i == sidetab ? 255 : 90); }
         for (int i = 0; i < nside && 2 + i < (H - bh) / lh; i++) {
             if (area == A_SIDE && i == side_sel) box(0, lh * (1.6f + i), sw, lh, 60);
             put(side_items[i], (int)(sw / cw) - 1, 8, lh * (1.6f + i), 200);
@@ -257,12 +370,23 @@ static void draw(void) {
             put(num, 4, cx0, cy0 + r * lh, 80);
             if (y == my) box(cx0 + (5 + mx) * cw, cy0 + r * lh, cw, lh, 70);
             draw_line(d->t.l[y], cx0 + 5 * cw, cy0 + r * lh, maxc);
+            if (nbad) for (char *q = d->t.l[y]; *q; ) {                    /* misspelt words: underlined */
+                if (!wordc((unsigned char)*q)) { q++; continue; }
+                char *e = q; while (wordc((unsigned char)*e)) e++;
+                int col = q - d->t.l[y]; if (is_bad(q, e - q) && col < maxc) box(cx0 + (5 + col) * cw, cy0 + r * lh + lh - 3, (e - q) * cw, 2, 200);
+                q = e;
+            }
         }
         if (area == A_CODE && (SDL_GetTicks() / 500) % 2 == 0) {
             int vis = 0; for (int i = 0; i < d->cx; i++) vis += d->t.l[d->cy][i] == '\t' ? 4 : 1;
             box(cx0 + (5 + vis) * cw, cy0 + (d->cy - d->top) * lh, 2, lh, 255);
         }
-    } else put("Open a file: FILES on the left (Ctrl+1), or Ctrl+P.", 60, cx0, cy0, 160);
+        if (nsug && area == A_CODE) {                                       /* suggestions under the cursor */
+            float sx = cx0 + (5 + d->cx) * cw, sy = cy0 + (d->cy - d->top + 1) * lh;
+            box(sx, sy, 34 * cw, nsug * lh, 40);
+            for (int i = 0; i < nsug; i++) { if (i == sug_sel) box(sx, sy + i * lh, 34 * cw, lh, 90); put(sug[i], 33, sx + cw / 2, sy + i * lh, 240); }
+        }
+    } else draw_dash(cx0 + 2 * cw, cy0 + lh);
     if (drawer_on) {                                                        /* the drawer: the terminal */
         float y0 = H - bh - dh; box(sw, y0, W - sw, dh, 12); put(" TERMINAL", 9, sw + 4, y0, area == A_DRAWER ? 255 : 120);
         float s = 0.62f; for (int r = 0; r < TR; r++) put(term[r], (int)((W - sw) / (cw * 1.0f)), sw + 6, y0 + lh + r * lh * s, 210);
@@ -271,7 +395,7 @@ static void draw(void) {
     box(0, H - bh, W, bh, 30);                                              /* the bottom line */
     char left[400];
     if (prompt_kind) snprintf(left, sizeof left, "%s: %s_", prompt_kind == 'g' ? "Go to line" : prompt_kind == 'f' ? "Find" :
-                              prompt_kind == 'o' ? "Open file" : prompt_kind == 's' ? "Search the folder for" : "Command", prompt);
+                              prompt_kind == 'o' ? "Open file" : prompt_kind == 'n' ? "New file" : prompt_kind == 's' ? "Search the folder for" : "Command", prompt);
     else if (cur >= 0) snprintf(left, sizeof left, "%s  %s   line %d, col %d", docs[cur].dirty ? "UNSAVED" : "SAVED",
                                 docs[cur].path, docs[cur].cy + 1, docs[cur].cx + 1);
     else snprintf(left, sizeof left, "GADA");
@@ -286,6 +410,7 @@ static void draw(void) {
         const char *keys[] = {"Ctrl+S save (also by itself)", "Ctrl+Shift+P command palette", "Ctrl+P go to file", "Ctrl+G go to line",
             "Ctrl+F find", "Ctrl+Z undo", "Ctrl+B sidebar, Ctrl+1..5 its tabs", "Ctrl+J drawer (terminal)", "Alt+arrows between areas",
             "Esc back to the code", "F5 run this file", "Ctrl+Tab next tab, Ctrl+W close it", "Ctrl+\\ split view", "Ctrl+Shift+L the CRT look", "Ctrl+2 search the folder, Ctrl+4 run and outline",
+            "F8 spell check, Alt+. its suggestions", "Tab takes a suggested word", "Alt+P pin to the dashboard",
             "Ctrl+Q quit", "F1 this list", 0};
         for (int i = 0; keys[i]; i++) put(keys[i], 60, W * 0.23f, H * 0.18f + i * lh, 230);
     }
@@ -322,14 +447,24 @@ static void backspace(Doc *d) {
 static void clampx(Doc *d) { int n = strlen(d->t.l[d->cy]); if (d->cx > n) d->cx = n; }
 static void do_save(void) {
     if (cur < 0) return;
-    if (save(&docs[cur])) { strike_at = SDL_GetTicks(); say("Saved."); }
+    if (save(&docs[cur])) { strike_at = SDL_GetTicks(); say("Saved."); saves_today(1); spell_check(&docs[cur]); }
 }
 static void run_file(void) {
     if (cur < 0) return; do_save(); drawer_on = 1; area = A_DRAWER;
-    char cmd[1200]; const char *p = docs[cur].path, *e = strrchr(p, '.');
-    if (e && !strcmp(e, ".c")) snprintf(cmd, sizeof cmd, "cc -o /tmp/gada-run '%s' && /tmp/gada-run\n", p);
-    else snprintf(cmd, sizeof cmd, "sh '%s'\n", p);
-    term_send(cmd, strlen(cmd));
+    /* how each kind of file runs: /etc/golem/gada-run.txt (ending, then the command; %f is the file).
+     * 📝 based on old Golem: editor/languages.nix (one plain list of languages I can run) */
+    char cmd[2400] = "", line[600]; const char *p = docs[cur].path, *e = strrchr(p, '.'); e = e ? e : "";
+    FILE *f = fopen("/etc/golem/gada-run.txt", "r");
+    while (f && fgets(line, sizeof line, f)) {
+        char *sp = strchr(line, ' '); if (line[0] != '.' || !sp || (size_t)(sp - line) != strlen(e) || strncmp(line, e, sp - line)) continue;
+        while (*sp == ' ') sp++; sp[strcspn(sp, "\n")] = 0;
+        for (char *c = sp, *o = cmd; ; c++) { if (c[0] == '%' && c[1] == 'f') { o += sprintf(o, "'%s'", p); c++; } else if (!(*o++ = *c)) break; }
+        break;
+    }
+    if (f) fclose(f);
+    if (!*cmd) { if (!access(p, X_OK)) snprintf(cmd, sizeof cmd, "'%s'", p); else { say("GADA doesn't know how to run this kind of file (gada-run.txt)."); return; } }
+    if (!strncmp(cmd, "no ", 3)) { say(cmd + 3); return; }
+    strcat(cmd, "\n"); term_send(cmd, strlen(cmd));
 }
 static void run_cmd(const char *c) {
     if (!strcmp(c, "Save")) do_save();
@@ -344,7 +479,9 @@ static void run_cmd(const char *c) {
         t_free(&docs[cur].t); for (int i = 0; i < docs[cur].nundo; i++) t_free(&docs[cur].undo[i]);
         memmove(docs + cur, docs + cur + 1, (ndocs - cur - 1) * sizeof(Doc)); ndocs--; cur = ndocs ? (cur ? cur - 1 : 0) : -1;
     } else if (!strcmp(c, "Next tab") && ndocs) cur = (cur + 1) % ndocs;
-    else if (!strcmp(c, "Quit")) { for (int i = 0; i < ndocs; i++) if (docs[i].dirty) save(&docs[i]); SDL_Quit(); exit(0); }
+    else if (!strcmp(c, "Quit")) {
+        gdir(); FILE *f = fopen(gpath("session"), "w"); for (int i = 0; f && i < ndocs; i++) fprintf(f, "%s\n", docs[i].path); if (f) fclose(f);
+        for (int i = 0; i < ndocs; i++) if (docs[i].dirty) save(&docs[i]); SDL_Quit(); exit(0); }
 }
 static void answer_prompt(void) {
     char k = prompt_kind; prompt_kind = 0;
@@ -353,7 +490,7 @@ static void answer_prompt(void) {
         Doc *d = &docs[cur];
         for (int i = 1; i <= d->t.n; i++) { int y = (d->cy + i) % d->t.n; char *h = strstr(d->t.l[y], prompt); if (h) { d->cy = y; d->cx = h - d->t.l[y]; return; } }
         say("Not found.");
-    } else if (k == 'o') { char p[2100]; if (prompt[0] == '/') snprintf(p, sizeof p, "%s", prompt); else snprintf(p, sizeof p, "%s/%s", cwd, prompt); open_file(p); area = A_CODE; }
+    } else if (k == 'o' || k == 'n') { char p[2100]; if (prompt[0] == '/') snprintf(p, sizeof p, "%s", prompt); else snprintf(p, sizeof p, "%s/%s", cwd, prompt); open_file(p); area = A_CODE; }
     else if (k == 's') { snprintf(search_word, sizeof search_word, "%s", prompt); for (char *c = search_word; *c; c++) if (*c == '\'') *c = ' '; sidetab = 1; side_load(); area = A_SIDE; }
     else if (k == 'p') { for (int i = 0; CMDS[i]; i++) if (strcasestr(CMDS[i], prompt)) { run_cmd(CMDS[i]); return; } say("No such command."); }
 }
@@ -381,13 +518,29 @@ int main(int argc, char **argv) {
         while (got) {
             if (e.type == SDL_EVENT_QUIT) run_cmd("Quit");
             else if (e.type == SDL_EVENT_TEXT_INPUT) {
-                if (prompt_kind) { if (strlen(prompt) + strlen(e.text.text) < sizeof prompt - 1) strcat(prompt, e.text.text); }
+                if (swallow) swallow = 0;
+                else if (prompt_kind) { if (strlen(prompt) + strlen(e.text.text) < sizeof prompt - 1) strcat(prompt, e.text.text); }
                 else if (area == A_DRAWER) term_send(e.text.text, strlen(e.text.text));
-                else if (area == A_CODE && cur >= 0 && !(SDL_GetModState() & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) ins_text(&docs[cur], e.text.text);
+                else if (area == A_CODE && cur >= 0 && !(SDL_GetModState() & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) { ins_text(&docs[cur], e.text.text); suggest(&docs[cur]); }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
                 SDL_Keycode k = e.key.key; SDL_Keymod m = e.key.mod; int ctrl = m & SDL_KMOD_CTRL, alt = m & SDL_KMOD_ALT, shift = m & SDL_KMOD_SHIFT;
                 Doc *d = cur >= 0 ? &docs[cur] : NULL;
                 if (help_on && (k == SDLK_ESCAPE || k == SDLK_F1)) help_on = 0;
+                else if (nsug && d && area == A_CODE && (k == SDLK_TAB || k == SDLK_RETURN || k == SDLK_UP || k == SDLK_DOWN || k == SDLK_ESCAPE)) {
+                    if (k == SDLK_UP) sug_sel = sug_sel ? sug_sel - 1 : nsug - 1; else if (k == SDLK_DOWN) sug_sel = (sug_sel + 1) % nsug;
+                    else if (k == SDLK_ESCAPE || (k == SDLK_RETURN && !sug_fix)) { nsug = 0; if (k == SDLK_RETURN) ins_text(d, "\n"); }
+                    else sug_take(d);
+                } else if (!d && area == A_CODE && !prompt_kind && !ctrl && !alt && ((k >= SDLK_1 && k <= SDLK_9) || k == SDLK_R || k == SDLK_N || k == SDLK_O || k == SDLK_B || k == SDLK_T || k == SDLK_Q)) {
+                    swallow = 1;                                       /* the dashboard: one letter each */
+                    if (k >= SDLK_1 && k <= SDLK_9) { if (k - SDLK_1 < ndash) open_file(dash[k - SDLK_1]); }
+                    else if (k == SDLK_R) { char l[12][512]; int c = list_read("session", l, 12); for (int i = 0; i < c; i++) open_file(l[i]); if (!c) say("No last session yet."); }
+                    else if (k == SDLK_N) { prompt_kind = 'n'; prompt[0] = 0; } else if (k == SDLK_O) { prompt_kind = 'o'; prompt[0] = 0; }
+                    else if (k == SDLK_B) { side_on = 1; sidetab = 0; side_load(); area = A_SIDE; } else if (k == SDLK_T) { drawer_on = 1; area = A_DRAWER; }
+                    else run_cmd("Quit");
+                }
+                else if (alt && k == SDLK_P && d) { list_put("pinned", d->path, 0, 9); dash_load(); say(npinned && !strcmp(dash[0], d->path) ? "Pinned to the dashboard." : "Unpinned."); }
+                else if (alt && k == SDLK_PERIOD && d) spell_fixes(d);
+                else if (k == SDLK_F8 && d) { spell_on = !spell_on; spell_check(d); say(spell_on ? "Spell check on (F8)." : "Spell check off."); }
                 else if (prompt_kind) {
                     if (k == SDLK_RETURN) answer_prompt(); else if (k == SDLK_ESCAPE) prompt_kind = 0;
                     else if (k == SDLK_BACKSPACE && *prompt) prompt[strlen(prompt) - 1] = 0;
@@ -432,6 +585,7 @@ int main(int argc, char **argv) {
                         else { snprintf(p, sizeof p, "%s/%s", cwd, it); open_file(p); area = A_CODE; }
                     }
                 } else if (d) {
+                    if (k != SDLK_BACKSPACE) nsug = 0;
                     if (k == SDLK_RETURN) ins_text(d, "\n");
                     else if (k == SDLK_BACKSPACE) backspace(d);
                     else if (k == SDLK_TAB) ins_text(d, "    ");

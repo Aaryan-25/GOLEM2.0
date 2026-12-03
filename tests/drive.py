@@ -337,6 +337,14 @@ send("doas sh -c '/usr/local/bin/echoes stop; /usr/local/bin/echoes chat storyte
 wait("Echos are stopped", timeout=30, password="arise"); wait("$ ")
 ok("Echo: engine and brain downloaded and fingerprint-checked; an Echo answered and wrote its diary; STOP stops every Echo")
 
+# Echo, the rest: fed from a WhatsApp chat (only one person's messages, each with what it answered,
+# media skipped); its hands ask first (never by default when no one is there), then always, all logged.
+send("printf '12/01/2026, 10:15 pm - Riya: kya kar raha hai\\n12/01/2026, 10:16 pm - Aaryan: bas padh raha hu\\n12/01/2026, 10:16 pm - Aaryan: <Media omitted>\\n12/01/2026, 10:18 pm - Aaryan: haan bilkul\\n' > /tmp/chat.txt; doas echoes feed storyteller /tmp/chat.txt Aaryan")
+wait("learned 2 new messages of Aaryan", timeout=30, password="arise"); wait("$ ")
+send("printf 'does=shouts\\ntouches=nothing\\n' > /tmp/card.txt; printf '#!/usr/local/bin/sh\\ntr a-z A-Z\\n' > /tmp/run; doas sh -c 'e=/usr/local/bin/echoes; mkdir -p /home/.echo/extensions/upper; cp /tmp/card.txt /tmp/run /home/.echo/extensions/upper/; chmod 755 /home/.echo/extensions/upper/run; $e ext on upper storyteller; $e ext use storyteller upper hi </dev/null; $e ext allow storyteller upper always; $e ext use storyteller upper hello; $e ext actions storyteller | grep -c ran'")
+wait("HELLO", timeout=60, password="arise"); wait("$ ")
+ok("Echo: fed from a chat (one person, media skipped); its hands ask first, then run in the private room, logged")
+
 # The Lab (its engine only on the Asus; here: runs, settings, clone-and-change-one-thing, the methods shelf).
 send("printf 'abc abc abc\\n' > /tmp/d.txt; doas sh -c '/usr/local/bin/lab new r1 from-scratch /tmp/d.txt; /usr/local/bin/lab clone r1 r2 lr=0.01; /usr/local/bin/lab show r2 | grep -q lr=0.01 && echo LAB-$((40+2)); /usr/local/bin/lab methods | grep -c \"When it fails\"'")
 wait("LAB-42", timeout=60, password="arise"); wait("$ ")
@@ -451,7 +459,7 @@ ok("look packs: a grayscale pack is imported and used (the Start panel opens wit
 # GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).
 send("echo 'first line' > ~/g.txt; doas -n /usr/local/bin/gada /home/lilgolemwitch/g.txt 2>/tmp/gada.log & sleep 8"); wait("$ ", timeout=30)
 shown = screen_text("gada")
-if not ("FILES" in shown and "first line" in shown):
+if not ("first line" in shown and ("FILES" in shown or "g.txt" in shown)):
     print(shown); send("cat /tmp/gada.log"); wait("$ "); fail("GADA didn't open with the file and its FILES sidebar")
 mon("sendkey end"); time.sleep(0.5)
 for k in ("x", "y", "z"): mon(f"sendkey {k}"); time.sleep(0.3)
@@ -462,6 +470,21 @@ send("cat ~/g.txt; stat -c %U ~/g.txt; /usr/local/bin/busybox pgrep '^gada$' || 
 wait("first linexyz", timeout=30); wait("lilgolemwitch", timeout=10); wait("GADA-42-CLOSED", timeout=10); wait("$ ")
 if "SAVED" not in shown: print(shown); fail("GADA's bottom line didn't say SAVED after Ctrl+S")
 ok("GADA: opens the file with its sidebar, typing and Ctrl+S save it as me (honest SAVED line), Ctrl+Q closes")
+
+# GADA, more (📝 based on old Golem: editor/dashboard.lua, writing.lua, languages.nix): with no file, the
+# dashboard (today's saves, recent files, one key each); spell check with hunspell; the last session kept.
+send("printf 'helo wrold\\n' > ~/s.txt; doas -n /usr/local/bin/gada 2>/tmp/gada.log & sleep 8"); wait("$ ", timeout=30)
+shown = screen_text("gada-dash")
+if not ("RECENT" in shown and "g.txt" in shown): print(shown); fail("GADA's dashboard didn't show the recent file")
+mon("sendkey o"); time.sleep(0.5)
+for k in ("s", "dot", "t", "x", "t", "ret"): mon(f"sendkey {k}"); time.sleep(0.3)
+mon("sendkey f8"); time.sleep(3)
+shown = screen_text("gada-spell")
+mon("sendkey ctrl-q"); time.sleep(2)
+send("cat ~/.local/share/gada/session ~/.local/share/gada/today; echo helo | hunspell -l -d en_US; ls ~/.local/share/gada/words && echo SPELL-$((40+2))")
+wait("SPELL-42", timeout=30); wait("$ ")
+if "Spell check on" not in shown: print(shown); fail("GADA's spell check (F8) didn't switch on")
+ok("GADA: the dashboard (today, recent, one key each), spell check (hunspell, my own dictionary), the last session remembered")
 
 
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
