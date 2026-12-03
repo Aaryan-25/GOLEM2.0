@@ -8,6 +8,9 @@
 #   asus on | off            the tunnel (needs the Lantern lit); "on" also syncs by itself every 5 minutes
 #   asus folder add DIR | folder remove DIR      the folders that sync (inside your home folder)
 #   asus sync                sync now: each chosen folder both ways, newer file wins, nothing deleted
+#   asus relays on|off       far away, when no direct way exists, Tailscale's relays carry the (end-to-end
+#                            locked) traffic; the phone book stays on the Asus. On by default; every relay
+#                            use is shown here and in the truth log. (Set on the Asus; laptops follow.)
 # On the Asus itself:
 #   asus serve               be the Asus: run Headscale (downloaded once, fingerprint-checked) and the
 #                            sync helper (rsync), join the tunnel as "asus", and print a join key
@@ -53,7 +56,9 @@ sync_now() {
           || m="$($bb date '+%F %T') sync of $d FAILED (see $A/sync.err)"
         echo "$m" >> "$A/sync.txt"; echo "$m"
     done < "$L/asus-folders.txt"
-    /usr/local/bin/mask log lantern "Asus sync" >/dev/null 2>&1
+    r=$($TS status 2>/dev/null | $bb grep -i 'relay' | $bb tr -s ' ' | $bb cut -d' ' -f2,5-)
+    if [ -n "$r" ]; then echo "Through a relay (far away): $r"; /usr/local/bin/mask log lantern "Asus sync through a relay: $r" >/dev/null 2>&1
+    else /usr/local/bin/mask log lantern "Asus sync (direct)" >/dev/null 2>&1; fi
     /usr/local/bin/mask outside             # (the outside check: the Asus and this laptop check each other)
 }
 
@@ -83,6 +88,15 @@ folder)
     [ "$2" = add ] && { [ -d "$H/$d" ] || { echo "No folder $H/$d."; exit 1; }; echo "$d" >> "$L/asus-folders.txt"; echo "Syncs with the Asus: $d"; } \
                    || echo "No longer synced: $d" ;;
 sync) lit; up || { echo "The tunnel is off (asus on)."; exit 1; }; sync_now ;;
+relays)
+    case "$2" in on|off) { $bb grep -v '^asus_relays=' /etc/golem/settings.conf 2>/dev/null; echo "asus_relays=$2"; } > /etc/golem/settings.conf.new
+                         /usr/bin/mv /etc/golem/settings.conf.new /etc/golem/settings.conf
+                         /usr/local/bin/mask log lantern "Asus relays $2" >/dev/null 2>&1
+                         [ -e "$L/asus-is-me" ] && { $bb killall headscale 2>/dev/null; $bb sleep 1; "$0" serve >/dev/null; }
+                         echo "Relays $2 (far away, when no direct way works)." ;;
+    *) v=$($bb grep '^asus_relays=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2); echo "Relays: ${v:-on}"
+       up && $TS status 2>/dev/null | $bb grep -i relay ;;
+    esac ;;
 serve)
     lit
     if [ ! -x "$HS" ] || [ "$($bb sha256sum "$HS" | $bb cut -d' ' -f1)" != "$HSSUM" ]; then
@@ -94,10 +108,8 @@ serve)
     fi
     addr=${2:-$($bb ip -4 addr show 2>/dev/null | /usr/bin/sed -n 's/.*inet \([0-9.]*\).* scope global.*/\1/p' | /usr/bin/head -n 1)}
     $bb mkdir -p "$A/hs" "$A/files"
-    # 📝 decided by itself: no relays (Tailscale's would be a company's servers); laptops and the phone
-    # reach the Asus directly.
-    # (Headscale needs a relay list that isn't empty: one entry, this Asus itself, for finding the
-    # direct way only. No relay carries anything.)
+        # Direct first (an entry for this Asus itself, for finding the direct way); Tailscale's relays only
+    # far away, when no direct way works, unless switched off (the Council, 3 Dec).
     cat > "$A/hs/derp.yaml" <<EOF
 regions:
   900:
@@ -127,7 +139,7 @@ prefixes:
 derp:
   server:
     enabled: false
-  urls: []
+  urls: [$( [ "$($bb grep '^asus_relays=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)" = off ] || echo https://controlplane.tailscale.com/derpmap/default )]
   paths:
     - $A/hs/derp.yaml
   auto_update_enabled: false
@@ -178,6 +190,7 @@ key)
     echo "Tunnel: $(up && echo on || echo off)$( [ -s "$L/asus.conf" ] && { . "$L/asus.conf"; echo " ($server)"; })"
     up && echo "The Asus: $( [ -n "$(asus_ip)" ] && echo "reachable at $(asus_ip)" || echo "not in the tunnel")"
     echo "Folders that sync: $($bb tr '\n' ' ' < "$L/asus-folders.txt" 2>/dev/null)"
-    echo "Last sync: $($bb tail -n 1 "$A/sync.txt" 2>/dev/null || echo never)" ;;
+    echo "Last sync: $($bb tail -n 1 "$A/sync.txt" 2>/dev/null || echo never)"
+    up && { r=$($TS status 2>/dev/null | $bb grep -ci relay); echo "Through relays now: ${r:-0} (asus relays on|off)"; } ;;
 *) /usr/bin/sed -n '2,18p' "$0"; exit 1 ;;
 esac

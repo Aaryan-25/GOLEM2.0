@@ -228,6 +228,7 @@ lantern.show)
     for v in /etc/golem/lantern/vpn/*; do [ -f "$v" ] || continue
         row "VPN: ${v##*/}" "$([ "${v##*/}" = "$von" ] && echo on || echo off)" "vpn ${v##*/}" "Enter: on or off. While it's on, everything goes through it (nothing can go around it)."; done
     ask "Add a VPN" "" vpnadd "Type where its file is (WireGuard .conf or OpenVPN .ovpn), then Enter."
+    row "Relays for the Asus, far away" "$(get asus_relays on)" relays "Enter: on or off. Direct first; far away, Tailscale's relays carry the locked traffic (each use is in the truth log)."
     row "Blocklist" "$(get lantern_blocklist on)" blocklist "Tracker and advert sites (about 80,000) answer \"nowhere\"."
     ask "Block a site" "" block "Type a site name (like example.com), then Enter. It and everything under it are blocked."
     ask "Unblock a site" "" unblock "Type a site name from your own list, then Enter."
@@ -241,6 +242,7 @@ lantern.do)
         vpn\ *) if [ "$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)" = "${act#vpn }" ]; then /usr/local/bin/lantern vpn off
                 else /usr/local/bin/lantern vpn on "${act#vpn }"; fi ;;
         vpnadd) /usr/local/bin/lantern vpn add "$in" ;;
+        relays) /usr/local/bin/asus relays "$(cycle asus_relays "on off")" ;;
         block|unblock) /usr/local/bin/lantern $act "$in" ;;
     esac ;;
 
