@@ -31,6 +31,7 @@
 #include <unistd.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
+#define PACK "/home/.gada/pack"          /* GADA's helpers (gada-get): Git, clangd, gdb */
 
 #define FONT_MONO "/usr/local/share/golem/Cousine-Regular.ttf"
 static SDL_Window *win; static SDL_Renderer *ren; static int W, H;
@@ -144,9 +145,11 @@ static void term_start(void) {
 }
 static void term_send(const char *s, int n) { if (tfd >= 0) { ssize_t w = write(tfd, s, n); (void)w; } }
 
+
 /* ---------- Areas, sidebar, palette ---------- */
 enum { A_CODE, A_SIDE, A_DRAWER };
 static int area = A_CODE, side_on = 1, drawer_on, sidetab, side_sel;
+static void term_cmd(const char *c) { drawer_on = 1; area = A_DRAWER; term_send(c, strlen(c)); term_send("\n", 1); }
 static const char *SIDETABS[] = {"FILES", "SEARCH", "GIT", "RUN", "EXTEND"};
 static char cwd[1024], side_items[200][256]; static int nside;
 static char prompt[256], prompt_kind;             /* a question on the bottom line: g(oto) f(ind) p(alette) o(file) */
@@ -179,13 +182,21 @@ static void side_load(void) {
             if ((strstr(l, "(") && strstr(l, ") {") && l[0] != ' ' && l[0] != '\t') || !strncmp(l, "def ", 4) || strstr(l, "() {") || !strncmp(l, "function ", 9))
                 snprintf(side_items[nside++], 256, ":%d %s", i + 1, l);
         }
-    } else {
-        snprintf(side_items[nside++], 256,
-                 sidetab == 2 ? "Git comes on first use, after your yes." : "Extensions: the same system as Echo's.");
-    }
+    } else if (sidetab == 2) {                    /* GIT (📝 taken from Git: its helpers come on first use) */
+        if (access(PACK "/bin/git", X_OK)) { snprintf(side_items[nside++], 256, "Enter: get Git, clangd and gdb (doas gada-get, your yes)"); return; }
+        char cmd[1400]; snprintf(cmd, sizeof cmd, "cd '%s' && git status --short 2>&1 | head -n 190", cwd);
+        FILE *f = popen(cmd, "r"); char line[512]; int repo = 1;
+        while (f && fgets(line, sizeof line, f) && nside < 196) { line[strcspn(line, "\n")] = 0;
+            if (strstr(line, "not a git repository")) { repo = 0; break; } snprintf(side_items[3 + nside++], 256, "%s", line); }
+        if (f) pclose(f);
+        if (!repo) { nside = 0; snprintf(side_items[nside++], 256, "Enter: make this folder a Git folder (git init)"); return; }
+        snprintf(side_items[0], 256, "Commit every change..."); snprintf(side_items[1], 256, "Push"); snprintf(side_items[2], 256, "Pull");
+        nside += 3;
+    } else snprintf(side_items[nside++], 256, "Extensions: the same system as Echo's.");
 }
 static const char *CMDS[] = {"Save", "Toggle sidebar", "Toggle drawer (terminal)", "Go to line", "Find in file",
-                             "Run this file", "Close tab", "Next tab", "Keys (F1)", "Quit", 0};
+                             "Run this file", "Close tab", "Next tab", "Keys (F1)", "Problems (clangd)", "Debug (gdb)",
+                             "Git: commit", "Git: push", "Git: pull", "Get the helpers (Git, clangd, gdb)", "Quit", 0};
 static void run_cmd(const char *c);
 
 /* Black-and-white code colouring: words, strings, comments in shades. */
@@ -395,7 +406,7 @@ static void draw(void) {
     box(0, H - bh, W, bh, 30);                                              /* the bottom line */
     char left[400];
     if (prompt_kind) snprintf(left, sizeof left, "%s: %s_", prompt_kind == 'g' ? "Go to line" : prompt_kind == 'f' ? "Find" :
-                              prompt_kind == 'o' ? "Open file" : prompt_kind == 'n' ? "New file" : prompt_kind == 's' ? "Search the folder for" : "Command", prompt);
+                              prompt_kind == 'o' ? "Open file" : prompt_kind == 'n' ? "New file" : prompt_kind == 'c' ? "Commit message" : prompt_kind == 's' ? "Search the folder for" : "Command", prompt);
     else if (cur >= 0) snprintf(left, sizeof left, "%s  %s   line %d, col %d", docs[cur].dirty ? "UNSAVED" : "SAVED",
                                 docs[cur].path, docs[cur].cy + 1, docs[cur].cx + 1);
     else snprintf(left, sizeof left, "GADA");
@@ -410,7 +421,7 @@ static void draw(void) {
         const char *keys[] = {"Ctrl+S save (also by itself)", "Ctrl+Shift+P command palette", "Ctrl+P go to file", "Ctrl+G go to line",
             "Ctrl+F find", "Ctrl+Z undo", "Ctrl+B sidebar, Ctrl+1..5 its tabs", "Ctrl+J drawer (terminal)", "Alt+arrows between areas",
             "Esc back to the code", "F5 run this file", "Ctrl+Tab next tab, Ctrl+W close it", "Ctrl+\\ split view", "Ctrl+Shift+L the CRT look", "Ctrl+2 search the folder, Ctrl+4 run and outline",
-            "F8 spell check, Alt+. its suggestions", "Tab takes a suggested word", "Alt+P pin to the dashboard",
+            "F8 spell check, Alt+. its suggestions", "Tab takes a suggested word", "Alt+P pin to the dashboard", "Ctrl+3 GIT (commit, push, pull, changes)", "Palette: Problems (clangd), Debug (gdb)",
             "Ctrl+Q quit", "F1 this list", 0};
         for (int i = 0; keys[i]; i++) put(keys[i], 60, W * 0.23f, H * 0.18f + i * lh, 230);
     }
@@ -474,6 +485,19 @@ static void run_cmd(const char *c) {
     else if (!strcmp(c, "Find in file")) { prompt_kind = 'f'; prompt[0] = 0; }
     else if (!strcmp(c, "Run this file")) run_file();
     else if (!strcmp(c, "Keys (F1)")) help_on = !help_on;
+    else if (!strcmp(c, "Get the helpers (Git, clangd, gdb)")) term_cmd("doas gada-get");
+    else if (!strncmp(c, "Git: ", 5) || !strcmp(c, "Problems (clangd)") || !strcmp(c, "Debug (gdb)")) {
+        if (access(PACK "/bin/git", X_OK)) { say("First get the helpers: Git, clangd, gdb (Ctrl+3, Enter)."); return; }
+        char cmd[2400]; const char *p = cur >= 0 ? docs[cur].path : "";
+        if (!strcmp(c, "Git: commit")) { prompt_kind = 'c'; prompt[0] = 0; return; }
+        if (!strcmp(c, "Git: push")) snprintf(cmd, sizeof cmd, "cd '%s' && git push", cwd);
+        else if (!strcmp(c, "Git: pull")) snprintf(cmd, sizeof cmd, "cd '%s' && git pull", cwd);
+        else if (!strcmp(c, "Problems (clangd)")) { if (cur < 0) return; do_save();
+            snprintf(cmd, sizeof cmd, "clangd --check='%s' 2>&1 | grep -E '\\] Line [0-9]+:|^E\\[' | sed 's/^[EI]\\[[^]]*\\] //'; echo '(problems: done)'", p); }
+        else { if (cur < 0) return; const char *e = strrchr(p, '.');
+            if (e && !strcmp(e, ".c")) snprintf(cmd, sizeof cmd, "gdb -q /tmp/gada-run"); else snprintf(cmd, sizeof cmd, "gdb -q '%s'", p); }
+        term_cmd(cmd);
+    }
     else if (!strcmp(c, "Close tab") && cur >= 0) {
         if (docs[cur].dirty) do_save();
         t_free(&docs[cur].t); for (int i = 0; i < docs[cur].nundo; i++) t_free(&docs[cur].undo[i]);
@@ -492,6 +516,8 @@ static void answer_prompt(void) {
         say("Not found.");
     } else if (k == 'o' || k == 'n') { char p[2100]; if (prompt[0] == '/') snprintf(p, sizeof p, "%s", prompt); else snprintf(p, sizeof p, "%s/%s", cwd, prompt); open_file(p); area = A_CODE; }
     else if (k == 's') { snprintf(search_word, sizeof search_word, "%s", prompt); for (char *c = search_word; *c; c++) if (*c == '\'') *c = ' '; sidetab = 1; side_load(); area = A_SIDE; }
+    else if (k == 'c') { for (char *c = prompt; *c; c++) if (*c == '\'') *c = ' ';
+        char cmd[1400]; snprintf(cmd, sizeof cmd, "cd '%s' && git add -A && git commit -m '%s'", cwd, prompt); term_cmd(cmd); sidetab = 2; side_load(); }
     else if (k == 'p') { for (int i = 0; CMDS[i]; i++) if (strcasestr(CMDS[i], prompt)) { run_cmd(CMDS[i]); return; } say("No such command."); }
 }
 
@@ -499,10 +525,11 @@ static void become_me(void) {                         /* the screen is open: fro
     const char *u = getenv("DOAS_USER"); if (!u || getuid() != 0) return;
     struct passwd *pw = getpwnam(u); if (!pw) return;
     if (initgroups(u, pw->pw_gid) || setgid(pw->pw_gid) || setuid(pw->pw_uid)) { fprintf(stderr, "gada: couldn't become %s\n", u); exit(1); }
-    setenv("HOME", pw->pw_dir, 1); setenv("USER", u, 1); setenv("PATH", "/usr/local/bin:/usr/bin:/bin", 1);
+    setenv("HOME", pw->pw_dir, 1); setenv("USER", u, 1); setenv("PATH", "/usr/local/bin:/usr/bin:/bin:" PACK "/bin", 1);
 }
 
 int main(int argc, char **argv) {
+    setenv("GIT_EXEC_PATH", PACK "/libexec/git-core", 1); setenv("GIT_PAGER", "cat", 1);
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "gada: can't open the screen: %s\n", SDL_GetError()); return 1; }
     win = SDL_CreateWindow("GADA", 0, 0, SDL_WINDOW_FULLSCREEN); ren = win ? SDL_CreateRenderer(win, NULL) : NULL;
     if (!ren) { fprintf(stderr, "gada: can't draw: %s\n", SDL_GetError()); return 1; }
@@ -576,6 +603,12 @@ int main(int argc, char **argv) {
                         char p[2100], *it = side_items[side_sel], *c1 = strchr(it, ':');
                         if (c1) { snprintf(p, sizeof p, "%s/%.*s", cwd, (int)(c1 - it), it); int ln = atoi(c1 + 1);
                             if (open_file(p) >= 0 && ln > 0 && ln <= docs[cur].t.n) { docs[cur].cy = ln - 1; docs[cur].cx = 0; } area = A_CODE; }
+                    } else if (k == SDLK_RETURN && sidetab == 2 && nside) {
+                        char *it = side_items[side_sel], cmd[1400];
+                        if (!strncmp(it, "Enter: get", 10)) run_cmd("Get the helpers (Git, clangd, gdb)");
+                        else if (!strncmp(it, "Enter: make", 11)) { snprintf(cmd, sizeof cmd, "cd '%s' && git init", cwd); term_cmd(cmd); }
+                        else if (side_sel == 0) run_cmd("Git: commit"); else if (side_sel == 1) run_cmd("Git: push"); else if (side_sel == 2) run_cmd("Git: pull");
+                        else if (strlen(it) > 3) { snprintf(cmd, sizeof cmd, "cd '%s' && git --no-pager diff -- '%s'", cwd, it + 3); term_cmd(cmd); }
                     } else if (k == SDLK_RETURN && sidetab == 3 && nside) {
                         if (side_sel == 0) run_file(); else if (cur >= 0) { docs[cur].cy = atoi(side_items[side_sel] + 1) - 1; docs[cur].cx = 0; area = A_CODE; }
                     } else if (k == SDLK_RETURN && sidetab == 0 && nside) {

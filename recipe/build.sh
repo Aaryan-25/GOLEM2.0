@@ -238,6 +238,9 @@ mkdir -p "$ROOT/usr/local/lib/golem/lab"; cp lab/tiny.py lab/lora.py lab/teach.p
 [ ! -e "$ROOT/usr/bin/python3" ] || { echo "Python arrived in the base system"; exit 1; }
 sh echo/build-echo.sh "$OUT" > /tmp/echo.txt || { cat /tmp/echo.txt; echo "Echo's engine didn't build"; exit 1; }
 cat /tmp/echo.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/echo-pack.sha256" "$ROOT/usr/local/lib/golem/echo-pack.sha256"
+# GADA's helpers (Git, clangd, gdb): a separate download too, fetched on first use after my yes (gada-get).
+sh gada/build-gada-pack.sh "$OUT" "$SHOP" "$ROOT" > /tmp/gada.txt || { cat /tmp/gada.txt; echo "GADA's helpers didn't build"; exit 1; }
+cat /tmp/gada.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/gada-pack.sha256" "$ROOT/usr/local/lib/golem/gada-pack.sha256"
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"

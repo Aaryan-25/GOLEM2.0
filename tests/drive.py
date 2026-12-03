@@ -489,6 +489,18 @@ wait("SPELL-42", timeout=30); wait("$ ")
 if "Spell check on" not in shown: print(shown); fail("GADA's spell check (F8) didn't switch on")
 ok("GADA: the dashboard (today, recent, one key each), spell check (hunspell, my own dictionary), the last session remembered")
 
+# GADA's helpers, on first use after my yes (a separate fingerprint-checked download): Git, clangd, gdb.
+send("doas gada-get from http://10.0.2.2:8000")
+if wait("GADA's helpers are installed", "Couldn't", "wrong", "dark", timeout=600, password="arise") != "GADA's helpers are installed": fail("GADA's helpers didn't install")
+wait("$ ")
+send("export PATH=$PATH:/home/.gada/pack/bin GIT_EXEC_PATH=/home/.gada/pack/libexec/git-core; mkdir -p /tmp/gt && cd /tmp/gt && git init -q && echo hi > a && git add a && git -c user.name=me -c user.email=me@golem commit -qm first && git log --oneline | grep -c first; cd")
+wait("$ ", timeout=60)
+send("printf 'int main(void) { return nothere; }\\n' > /tmp/p.c; clangd --check=/tmp/p.c 2>&1 | grep -c undeclared; gdb -q -batch -ex 'print 6*7'")
+wait("= 42", timeout=120); wait("$ ")
+send("git -C /tmp/gt log --oneline | grep -q first && clangd --check=/tmp/p.c 2>&1 | grep -q undeclared && echo HELPERS-$((40+2))")
+wait("HELPERS-42", timeout=120); wait("$ ")
+ok("GADA's helpers on first use: Git (a commit), clangd (finds the mistake in a C file), gdb (answers), fingerprint-checked")
+
 
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
 # (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
