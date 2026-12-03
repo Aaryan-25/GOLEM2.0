@@ -231,6 +231,7 @@ cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
 # Echo (item 5): its engine is a separate download (echo-pack.tar.xz next to the pendrive file); the
 # system only carries the command and the pack's fingerprint.
 cp tools/echoes "$ROOT/usr/local/bin/echoes"; chmod +x "$ROOT/usr/local/bin/echoes"
+cp tools/gada-get "$ROOT/usr/local/bin/gada-get"; chmod +x "$ROOT/usr/local/bin/gada-get"
 # The Lab (Echo's Brains page): the command, its trainers (they run only inside the Lab's room on the Asus,
 # with the Lab's own Python, a separate download: the base has no Python to run them) and the pinned list.
 cp tools/lab "$ROOT/usr/local/bin/lab"; chmod +x "$ROOT/usr/local/bin/lab"

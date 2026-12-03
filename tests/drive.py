@@ -500,7 +500,7 @@ ok("GADA: the dashboard (today, recent, one key each), spell check (hunspell, my
 
 # GADA's helpers, on first use after my yes (a separate fingerprint-checked download): Git, clangd, gdb.
 send("doas gada-get from http://10.0.2.2:8000")
-if wait("GADA's helpers are installed", "Couldn't", "wrong", "dark", timeout=600, password="arise") != "GADA's helpers are installed": fail("GADA's helpers didn't install")
+if wait("GADA's helpers are installed", "Couldn't", "wrong", "dark", "not found", timeout=600, password="arise") != "GADA's helpers are installed": fail("GADA's helpers didn't install")
 wait("$ ")
 send("export PATH=$PATH:/home/.gada/pack/bin GIT_EXEC_PATH=/home/.gada/pack/libexec/git-core; mkdir -p /tmp/gt && cd /tmp/gt && git init -q && echo hi > a && git add a && git -c user.name=me -c user.email=me@golem commit -qm first && git log --oneline | grep -c first; cd")
 wait("$ ", timeout=60)
