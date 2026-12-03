@@ -80,9 +80,11 @@ static float L_walk(const char *s, float x, float base, float size, LEach each, 
         hb_buffer_guess_segment_properties(buf); hb_shape(L_font[font].hb, buf, NULL, 0);
         unsigned n; hb_glyph_info_t *gi = hb_buffer_get_glyph_infos(buf, &n); hb_glyph_position_t *gp = hb_buffer_get_glyph_positions(buf, &n);
         float k = L_scale(font, size) * (font ? 0.98f : 1.0f);                 /* (Jaini a touch smaller, to sit with Grenze) */
+        /* small Grenze letters are cramped: a little room between letters and more between words (Council, 3 Dec) */
+        float tight = size < 40 ? (40 - size) / 40 : 0, ls = font ? 0 : size * 0.035f * tight, ws = size * (0.12f + 0.18f * tight);
         for (unsigned j = 0; j < n; j++) {
             if (each) each(font, gi[j].codepoint, x + gp[j].x_offset * k, base - gp[j].y_offset * k, i++, u);
-            x += gp[j].x_advance * k;
+            x += gp[j].x_advance * k + (gp[j].x_advance ? ls : 0) + (a[gi[j].cluster] == ' ' ? ws : 0);
         }
         hb_buffer_destroy(buf); s = e;
     }

@@ -272,13 +272,18 @@ static void draw_all(void) {
         x += text_width(&f_tab, TABS[i]) + gap;
     }
     /* Pages on the left */
-    float y = H * 0.2f;
-    for (int i = 0; i < npage_ids; i++) {
+    float y = H * 0.2f; static int top_page;                       /* the list scrolls when it's longer than the room */
+    int fitp = (int)((H * 0.9f - f_small.size * 2.5f - y) / (f_big.size * 1.45f)); if (fitp < 1) fitp = 1;
+    if (sel_page < top_page) top_page = sel_page;
+    if (sel_page >= top_page + fitp) top_page = sel_page - fitp + 1;
+    if (top_page > 0) text(&f_small, "^", W * 0.05f - 24 + ox, y + oy, 0.5f);
+    for (int i = top_page; i < npage_ids && i < top_page + fitp; i++) {
         if (i == sel_page && !focus_right) { light_x = W * 0.05f + 40; light_y = y; }
         if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);
         text(&f_big, PAGES[page_ids[i]].name, W * 0.05f + ox, y + oy, i == sel_page ? 1 : 0.7f);
         y += f_big.size * 1.45f;
     }
+    if (top_page + fitp < npage_ids) text(&f_small, "v", W * 0.05f - 24 + ox, y - f_big.size * 1.2f + oy, 0.5f);
     fill(W * 0.33f, H * 0.2f, 1, H * 0.7f, 0.25f);
 
     if (scenery) {                                   /* the look pack's start screen, faint, behind the right side */
