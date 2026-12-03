@@ -33,6 +33,11 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 - **Size target (about 200 MB) is nice to have**, not a must.
 - Every Keeper test passes. Then the Keeper asks me, publishes it, and I flash.
 
+## Extensions and panels everywhere (settled 3 Dec evening)
+- **One extension system for all of GOLEM2.0**: Echo, GADA, FATE, the Start panel, the Lantern and the Mask all take the same kind of extension (a folder, a plain-words card saying what it does and touches, a working part in any language, running in its own room, on the Mask's map). One guide covers every place an extension can plug in, with examples.
+- **Panels without a window system**: GADA hosts extension panels: a new kind of area beside or below the code, resizable, moved between with keys; an extension draws into its panel (it hands GADA a picture, updated as often as needed) and gets my keys and mouse when its panel is selected; Echo can sit in a panel next to the code. Built so it can later grow into a shared panel system across GOLEM (FATE, Echo, the Start panel). No window manager.
+- **Moddable guards, three levels**: (1) look and feel (themes, look packs, new FATE pages, Start panel tabs): one yes when added; (2) adding to a guard (a new Lantern view, Mask check, blocklist): one yes and my password; (3) changing or switching off a guard's core (the map law, encryption, the start check): my password, a Red alert and a truth-log line every time, never silent, always undoable.
+
 ## From here to the first flash (settled 3 Dec)
 **The goal board** (every goal is a check the machine runs on every cook; first as warnings, then failures; then it is **the kitchen's gate**: no version is made unless it passes): every file in MAP.md · every download fingerprinted · code checkers clean (format, unused, repeated code) · never hang (stress test: keys and clicks answer within 0.1 s under full load) · snap timings · layout at Dell 1366×768 and Asus 1920×1080 (no overlaps, nothing cut off or cramped) · Lantern and Mask attack tests · every decision in DECISIONS.md linked to the test that proves it.
 - **Phase 0:** the Builder finishes (fonts and screen fixes, cages' tests, the Mask's last items: verified start, kernel hardening, the map is the law, the aggressive Mask).
