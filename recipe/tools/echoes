@@ -85,6 +85,9 @@ prompt_for() {   # prompt_for ECHO MESSAGE -> writes system.txt and the prompt f
 # An Echo's hands: it may ask to use an extension that's on for it; I'm asked once / always / never the
 # first time, it runs in the private room, and every action is written down (actions.txt).
 # 📝 based on old Golem: echo/hands.py
+# The private room can't see my home, so an extension's script is handed to the shell as text
+# (📝 based on old Golem: echo/hands.py's command()).
+ext_sh() { x=$1; shift; /usr/local/bin/room private /usr/local/bin/sh -c "$($bb cat "$x/run")" "$($bb basename "$x")" "$@"; }
 hands() {   # hands ECHO EXT GIVE -> the result
     x=$E/extensions/$2; a=$E/echos/$1/actions.txt
     $bb grep -qx "ext=$2" "$E/echos/$1/card.txt" 2>/dev/null && [ -x "$x/run" ] || { echo "It did not happen: $2 is not on for $1."; return; }
@@ -96,7 +99,7 @@ hands() {   # hands ECHO EXT GIVE -> the result
     fi
     if [ "$p" != always ] && [ "$p" != once ]; then echo "$(date '+%F %T') $2 refused: $(printf '%s' "$3" | $bb cut -c1-40)" >> "$a"; echo "It did not happen: I did not allow it."; return; fi
     [ "$(card "$1" "perm_$2")" = once ] && setcard "$1" "perm_$2" ""
-    r=$(printf '%s' "$3" | ECHO_NAME=$1 timeout 120 /usr/local/bin/room private "$x/run" 2>&1 | /usr/bin/head -c 2000)
+    r=$(printf '%s' "$3" | ECHO_NAME=$1 timeout 120 /usr/local/bin/room private /usr/local/bin/sh -c "$($bb cat "$x/run")" "$2" 2>&1 | /usr/bin/head -c 2000)
     echo "$(date '+%F %T') $2 ran (gave ${#3} letters, got ${#r})" >> "$a"; truth "$1 used $2"; echo "$r"
 }
 answer() {   # answer ECHO MESSAGE
@@ -209,7 +212,7 @@ ext)
     actions) need_echo "$3"; $bb tail -n 30 "$E/echos/$3/actions.txt" 2>/dev/null || echo "Nothing done yet." ;;
     run)    need_echo "$3"; $bb grep -qx "ext=$4" "$E/echos/$3/card.txt" || { echo "Extension $4 is off for $3."; exit 1; }
             x=$E/extensions/$4; shift 4; truth "extension $(basename "$x") run"
-            /usr/local/bin/room private "$x/run" "$@" ;;
+            ext_sh "$x" "$@" ;;
     *)      n=0; for x in "$E/extensions"/*/; do [ -f "$x/card.txt" ] || continue; n=$((n+1))
                 echo "$($bb basename "$x"): $($bb grep '^does=' "$x/card.txt" | $bb cut -d= -f2-)  (touches: $($bb grep '^touches=' "$x/card.txt" | $bb cut -d= -f2-))"; done
             [ $n = 0 ] && echo "No extensions yet. An extension is a folder in $E/extensions: card.txt (name=, does=, touches=) and run." ;;
