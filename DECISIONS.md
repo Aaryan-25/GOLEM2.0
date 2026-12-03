@@ -189,3 +189,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **GOLEM's letters: Grenze Gotisch Black everywhere** (replaces Caladea): the look of a living grimoire, ancient, dark and elegant; letters stay darker until the cursor light reaches them.
 - **Letters, details**: code in GADA stays in Cutive Mono (equal width); the letters get a breathing aura and a slow writhe, following the animation levels; Hindi/Sanskrit gets a matching dark Devanagari font (to choose).
 - **Sand drifts stay** with Grenze Gotisch: letters crumble to sand on a page change and the new page forms from sand; the gentle drift stays.
+- **Our own "Golem Grimoire" Devanagari, now, in the proper build**: no free gothic Devanagari exists, so a free one (OFL) is reshaped by a script in the kitchen to match Grenze Gotisch Black (blackletter angle, broken straight cuts, sharp points), renamed; previews reviewed by me and the Council before it's used.
