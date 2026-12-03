@@ -29,3 +29,11 @@ dnsmasq               # the Lantern's lookup helper: every site-name lookup, the
 conntrack-tools       # the Lantern sees every connection (live, and records when each one ends)
 wireguard-tools       # the Lantern's VPN, WireGuard kind (wg)
 openvpn               # the Lantern's VPN, OpenVPN kind
+tailscale             # the Lantern's private tunnel to the Asus (with my own Headscale on the Asus, not their servers)
+rsync                 # the Asus cloud: syncs the folders I choose
+glib                  # the cages' engine (our own small QEMU) needs these three helpers
+pixman
+libslirp
+hunspell               # GADA spell check (F8); 📝 taken from hunspell
+hunspell-en_US         # its English dictionary
+harfbuzz               # joins Hindi/Sanskrit letters for the panel and GADA; 📝 taken from HarfBuzz

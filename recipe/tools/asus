@@ -1,0 +1,196 @@
+#!/usr/local/bin/sh
+# asus: the Asus as my cloud, reached anywhere through a private tunnel (the Lantern's door for it).
+# The tunnel is Tailscale's open program (tailscale), with my OWN "phone book" on the Asus
+# (Headscale), not Tailscale's company servers, nor their relays.
+# Use (as admin):
+#   asus                     how it is: tunnel on/off, the Asus reachable?, the folders, last sync
+#   asus join ADDRESS KEY    join my tunnel (ADDRESS = the Asus's Headscale, KEY = a join key it gave)
+#   asus on | off            the tunnel (needs the Lantern lit); "on" also syncs by itself every 5 minutes
+#   asus folder add DIR | folder remove DIR      the folders that sync (inside your home folder)
+#   asus sync                sync now: each chosen folder both ways, newer file wins, nothing deleted
+#   asus relays on|off       far away, when no direct way exists, Tailscale's relays carry the (end-to-end
+#                            locked) traffic; the phone book stays on the Asus. On by default; every relay
+#                            use is shown here and in the truth log. (Set on the Asus; laptops follow.)
+# On the Asus itself:
+#   asus serve               be the Asus: run Headscale (downloaded once, fingerprint-checked) and the
+#                            sync helper (rsync), join the tunnel as "asus", and print a join key
+#   asus key                 a new join key for another laptop or the phone (valid 24 hours)
+# Files: /etc/golem/lantern/asus.conf (address), asus-folders.txt; /home/.lantern/asus/ (tunnel's
+# state, Headscale's files on the Asus, sync records in sync.txt).
+bb=/usr/local/bin/busybox
+L=/etc/golem/lantern; A=/home/.lantern/asus; R=/run/golem/lantern
+me=${DOAS_USER:-lilgolemwitch}; H=/home/$me
+$bb mkdir -p "$L" "$A" "$R"; $bb chmod 700 "$A"
+TS="/usr/bin/tailscale --socket=$R/tailscaled.sock"
+# Headscale (only ever run on the Asus): pinned version, fingerprint-checked.
+HSV=0.29.8
+HSSUM=4f55dc066924bdc234a4b300c7330df4fbd89d42ba180176b6335d4a3c19759b
+HS=$A/headscale
+
+lit() { [ "$($bb cat "$R/state" 2>/dev/null)" = lit ] || { echo "The Lantern is dark. Light it first."; exit 1; }; }
+up() { [ -S "$R/tailscaled.sock" ] && $TS status >/dev/null 2>&1; }
+daemon() {   # the tunnel's helper, its state kept in the data room
+    up && return 0
+    $bb pgrep '^tailscaled$' >/dev/null || {
+        /usr/bin/modprobe -q tun; [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }
+        /usr/bin/setpriv --bounding-set=-all,+net_admin,+net_raw --no-new-privs /usr/bin/tailscaled --state="$A/tailscaled.state" --socket="$R/tailscaled.sock" --tun=golemasus \
+            --port=41641 </dev/null >>"$A/tailscaled.log" 2>&1 &
+    }
+    i=0; while [ ! -S "$R/tailscaled.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
+}
+asus_ip() {   # (on the Asus itself, it's its own tunnel address)
+    if [ -e "$L/asus-is-me" ]; then $TS ip -4 2>/dev/null | /usr/bin/head -n 1
+    else $TS ip -4 asus 2>/dev/null | /usr/bin/head -n 1; fi
+}
+sync_now() {
+    ip=$(asus_ip); [ -n "$ip" ] || { echo "The Asus isn't in the tunnel."; return 1; }
+    host=$($bb hostname)
+    [ -s "$L/asus-folders.txt" ] || { echo "No folders chosen yet (asus folder add DIR)."; return 0; }
+    while read -r d; do
+        [ -n "$d" ] && [ -d "$H/$d" ] || continue
+        # Both ways, newer wins, nothing deleted (📝 decided by itself: the safe kind of sync).
+        /usr/bin/rsync -rtu --mkpath "$H/$d/" "rsync://$ip/golem/$host/$d/" 2>>"$A/sync.err" \
+          && /usr/bin/rsync -rtu "rsync://$ip/golem/$host/$d/" "$H/$d/" 2>>"$A/sync.err" \
+          && $bb chown -R "$me" "$H/$d" \
+          && m="$($bb date '+%F %T') synced $d with the Asus ($ip)" \
+          || m="$($bb date '+%F %T') sync of $d FAILED (see $A/sync.err)"
+        echo "$m" >> "$A/sync.txt"; echo "$m"
+    done < "$L/asus-folders.txt"
+    r=$($TS status 2>/dev/null | $bb grep -i 'relay' | $bb tr -s ' ' | $bb cut -d' ' -f2,5-)
+    if [ -n "$r" ]; then echo "Through a relay (far away): $r"; /usr/local/bin/mask log lantern "Asus sync through a relay: $r" >/dev/null 2>&1
+    else /usr/local/bin/mask log lantern "Asus sync (direct)" >/dev/null 2>&1; fi
+    /usr/local/bin/mask outside             # (the outside check: the Asus and this laptop check each other)
+}
+
+case "$1" in
+join)
+    [ -n "$2" ] && [ -n "$3" ] || { echo "Use: asus join ADDRESS KEY"; exit 1; }
+    lit; echo "server=$2" > "$L/asus.conf"; $bb chmod 600 "$L/asus.conf"
+    daemon
+    $TS up --login-server="$2" --authkey="$3" --hostname="$($bb hostname)" --accept-dns=false --timeout=60s \
+        && echo "Joined my tunnel ($2)." ;;
+on)
+    lit; [ -s "$L/asus.conf" ] || { echo "Join first: asus join ADDRESS KEY"; exit 1; }
+    daemon; . "$L/asus.conf"; $TS up --login-server="$server" --accept-dns=false --timeout=60s || exit 1
+    [ -s "$R/asus-sync.pid" ] && $bb kill -0 "$($bb cat "$R/asus-sync.pid")" 2>/dev/null || {
+        ( while :; do $bb sleep 300; up && [ -n "$(asus_ip)" ] && sync_now >/dev/null; done ) </dev/null >/dev/null 2>&1 &
+        echo $! > "$R/asus-sync.pid"; }
+    echo "The tunnel to the Asus is on (syncs by itself every 5 minutes while the Lantern is lit)." ;;
+off)
+    [ -s "$R/asus-sync.pid" ] && $bb kill "$($bb cat "$R/asus-sync.pid")" 2>/dev/null; $bb rm -f "$R/asus-sync.pid"
+    up && $TS down; $bb killall tailscaled 2>/dev/null
+    echo "The tunnel to the Asus is off." ;;
+folder)
+    : >> "$L/asus-folders.txt"
+    d=${3#$H/}; d=${d%/}
+    case "$d" in ""|*..*|/*) echo "A folder inside your home folder, please."; exit 1 ;; esac
+    $bb grep -vxF "$d" "$L/asus-folders.txt" > "$L/asus-folders.new"; /usr/bin/mv "$L/asus-folders.new" "$L/asus-folders.txt"
+    [ "$2" = add ] && { [ -d "$H/$d" ] || { echo "No folder $H/$d."; exit 1; }; echo "$d" >> "$L/asus-folders.txt"; echo "Syncs with the Asus: $d"; } \
+                   || echo "No longer synced: $d" ;;
+sync) lit; up || { echo "The tunnel is off (asus on)."; exit 1; }; sync_now ;;
+relays)
+    case "$2" in on|off) { $bb grep -v '^asus_relays=' /etc/golem/settings.conf 2>/dev/null; echo "asus_relays=$2"; } > /etc/golem/settings.conf.new
+                         /usr/bin/mv /etc/golem/settings.conf.new /etc/golem/settings.conf
+                         /usr/local/bin/mask log lantern "Asus relays $2" >/dev/null 2>&1
+                         [ -e "$L/asus-is-me" ] && { $bb killall headscale 2>/dev/null; $bb sleep 1; "$0" serve >/dev/null; }
+                         echo "Relays $2 (far away, when no direct way works)." ;;
+    *) v=$($bb grep '^asus_relays=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2); echo "Relays: ${v:-on}"
+       up && $TS status 2>/dev/null | $bb grep -i relay ;;
+    esac ;;
+serve)
+    lit
+    if [ ! -x "$HS" ] || [ "$($bb sha256sum "$HS" | $bb cut -d' ' -f1)" != "$HSSUM" ]; then
+        echo "Getting Headscale $HSV (once; its fingerprint is checked)..."
+        curl -sSfL -o "$HS.new" "https://github.com/juanfont/headscale/releases/download/v$HSV/headscale_${HSV}_linux_amd64" \
+            || { echo "Couldn't download Headscale."; exit 1; }
+        [ "$($bb sha256sum "$HS.new" | $bb cut -d' ' -f1)" = "$HSSUM" ] || { $bb rm -f "$HS.new"; echo "Headscale's fingerprint is wrong: not used."; exit 1; }
+        /usr/bin/mv "$HS.new" "$HS"; $bb chmod 700 "$HS"
+    fi
+    addr=${2:-$($bb ip -4 addr show 2>/dev/null | /usr/bin/sed -n 's/.*inet \([0-9.]*\).* scope global.*/\1/p' | /usr/bin/head -n 1)}
+    $bb mkdir -p "$A/hs" "$A/files"
+        # Direct first (an entry for this Asus itself, for finding the direct way); Tailscale's relays only
+    # far away, when no direct way works, unless switched off (the Council, 3 Dec).
+    cat > "$A/hs/derp.yaml" <<EOF
+regions:
+  900:
+    regionid: 900
+    regioncode: golem
+    regionname: GOLEM2.0 direct only
+    nodes:
+      - name: 900a
+        regionid: 900
+        hostname: $addr
+        ipv4: $addr
+        stunport: 3478
+        stunonly: true
+        derpport: 0
+EOF
+    cat > "$A/hs/config.yaml" <<EOF
+server_url: http://$addr:8080
+listen_addr: 0.0.0.0:8080
+metrics_listen_addr: 127.0.0.1:9090
+grpc_listen_addr: 127.0.0.1:50443
+noise:
+  private_key_path: $A/hs/noise_private.key
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+derp:
+  server:
+    enabled: false
+  urls: [$( [ "$($bb grep '^asus_relays=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)" = off ] || echo https://controlplane.tailscale.com/derpmap/default )]
+  paths:
+    - $A/hs/derp.yaml
+  auto_update_enabled: false
+disable_check_updates: true
+database:
+  type: sqlite
+  sqlite:
+    path: $A/hs/db.sqlite
+log:
+  level: warn
+policy:
+  mode: file
+  path: ""
+dns:
+  magic_dns: false
+  override_local_dns: false
+  nameservers:
+    global: []
+unix_socket: $R/headscale.sock
+unix_socket_permission: "0700"
+logtail:
+  enabled: false
+EOF
+    $bb grep -qxF "$HS" /etc/golem/mask-allowed.txt 2>/dev/null || echo "$HS" >> /etc/golem/mask-allowed.txt   # (the Mask knows it)
+    $bb pgrep '^headscale$' >/dev/null || { /usr/bin/setpriv --bounding-set=-all --no-new-privs "$HS" serve -c "$A/hs/config.yaml" </dev/null >>"$A/hs/log.txt" 2>&1 & }
+    i=0; while [ ! -S "$R/headscale.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
+    "$HS" -c "$A/hs/config.yaml" users create golem >/dev/null 2>&1
+    # The sync helper: one shared place, "golem", one folder per laptop inside it, only on the tunnel.
+    printf 'uid = root\ngid = root\nuse chroot = yes\n[golem]\n  path = %s\n  read only = false\n  hosts allow = 100.64.0.0/10 127.0.0.1\n' "$A/files" > "$A/rsyncd.conf"
+    $bb pgrep '^rsync$' >/dev/null || /usr/bin/rsync --daemon --config="$A/rsyncd.conf"
+    # The Lantern lets laptops reach the Asus's two doors (Headscale 8080, the tunnel 41641).
+    printf 'tcp dport 8080 accept\nudp dport 41641 accept\niifname "golemasus" tcp dport 873 accept\niifname "lo" tcp dport 873 accept\n' > "$L/asus-doors.nft"
+    /usr/local/bin/lantern lit >/dev/null
+    k=$("$HS" -c "$A/hs/config.yaml" preauthkeys create --user 1 --reusable --expiration 24h 2>/dev/null | /usr/bin/tail -n 1)
+    [ -n "$k" ] || { echo "Headscale didn't start:"; /usr/bin/tail -n 15 "$A/hs/log.txt"; exit 1; }
+    [ -s "$L/asus.conf" ] || { daemon; echo "server=http://127.0.0.1:8080" > "$L/asus.conf"
+        $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; }
+: > "$L/asus-is-me"
+    # (the outside check: every 5 minutes the Asus tells the laptops its own start room's fingerprints)
+    [ -s "$R/asus-outside.pid" ] && $bb kill -0 "$($bb cat "$R/asus-outside.pid")" 2>/dev/null || {
+        ( while :; do /usr/local/bin/mask outside >/dev/null 2>&1; $bb sleep 300; done ) </dev/null >/dev/null 2>&1 &
+        echo $! > "$R/asus-outside.pid"; }
+    echo "This laptop is the Asus now: Headscale at http://$addr:8080"
+    echo "Join key (24 hours): $k" ;;
+key)
+    "$HS" -c "$A/hs/config.yaml" preauthkeys create --user 1 --reusable --expiration 24h 2>/dev/null | /usr/bin/tail -n 1 ;;
+""|status)
+    echo "Tunnel: $(up && echo on || echo off)$( [ -s "$L/asus.conf" ] && { . "$L/asus.conf"; echo " ($server)"; })"
+    up && echo "The Asus: $( [ -n "$(asus_ip)" ] && echo "reachable at $(asus_ip)" || echo "not in the tunnel")"
+    echo "Folders that sync: $($bb tr '\n' ' ' < "$L/asus-folders.txt" 2>/dev/null)"
+    echo "Last sync: $($bb tail -n 1 "$A/sync.txt" 2>/dev/null || echo never)"
+    up && { r=$($TS status 2>/dev/null | $bb grep -ci relay); echo "Through relays now: ${r:-0} (asus relays on|off)"; } ;;
+*) /usr/bin/sed -n '2,18p' "$0"; exit 1 ;;
+esac

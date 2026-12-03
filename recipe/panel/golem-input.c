@@ -6,7 +6,7 @@
  *                                  password again (a real lock screen comes later). Any key undims.
  *                                  Re-reads /etc/golem/settings.conf on HUP (the Power page sends it).
  *                                  Ctrl+Alt+Esc anywhere: the Lantern's panic key (goes dark at once,
- *                                  every USB device cut; "lantern panic").
+ *                                  every USB device cut; "lantern panic"). Ctrl+Alt+End: Echo's STOP key.
  *   golem-input repeat slow|normal|fast    how soon and how fast a held key repeats (every keyboard)
  *   golem-input look               the black-and-white filter and night light on the text screens
  *                                  (their 16 colours), from settings.conf
@@ -148,6 +148,9 @@ static void panic_key(const struct input_event *ev) {
     else if (ev->code == KEY_ESC && ev->value == 1 && ctrl && alt) {
         pid_t p = fork();
         if (p == 0) { execl("/usr/local/bin/lantern", "lantern", "panic", (char *)0); _exit(1); }
+    } else if (ev->code == KEY_END && ev->value == 1 && ctrl && alt) {      /* Echo's STOP key */
+        pid_t p = fork();
+        if (p == 0) { execl("/usr/local/bin/echoes", "echoes", "stop", (char *)0); _exit(1); }
     }
 }
 static void idle(void) {

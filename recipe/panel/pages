@@ -52,11 +52,10 @@ WEAVE|Keys|keys|shortcuts
 WEAVE|Drivers|drivers|missing parts hardware
 WEAVE|Devices|devices|projector webcam camera printer screen usb
 WEAVE|Printing|printing|printer print paper
-WEAVE|Touchpad|touchpad|mouse pointer tap
 WEAVE|Clock|clock|time date
 WEAVE|Brightness|brightness|screen light dim
 WEAVE|Battery|battery|charge limit 80 health
-WEAVE|Keyboard and touchpad|keyboard|repeat touchpad mouse
+WEAVE|Keyboard and touchpad|keyboard|repeat touchpad mouse pointer tap
 MIMIC|Face|face|white black colours invert
 MIMIC|Black-and-white filter|bw|grey gray colour filter
 MIMIC|Animations|animations|sand movement speed
@@ -185,6 +184,8 @@ claude.show)
     row "Send a report" "" report "Sends what GOLEM2.0 sees now to golem-reports, for Claude."
     row "Show Claude's task" "" show "Shows the task Claude left in golem-reports (nothing runs yet)."
     [ -s /run/golem/task-shown ] && sure "Run it" "" run "Enter twice: runs the task you just read."
+    row "Part list at start" "$(get parts_send auto)" partsmode "auto: sent by itself when GOLEM2.0 goes online (only if parts changed). ask: on a new laptop, ask first."
+    row "Send the part list now" "" partsnow "Sends this laptop's part list (serials and MAC included) to golem-reports."
     ask "Ask Claude online" "" ask "Type your question, then Enter. Only your words go (through golem-reports); the answer comes back here."
     /usr/local/bin/ask 2>/dev/null | while read -r n st q; do
         [ "$n" = No ] && continue; q=$(echo "$q" | $bb tr '|' '/')
@@ -196,9 +197,20 @@ claude.do)
                  show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;
                  run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;
                  ask) /usr/local/bin/ask "$in" ;;
+                 partsmode) set_ parts_send "$(cycle parts_send "auto ask")"; echo "Part list at start: $(get parts_send auto)" ;;
+                 partsnow) /usr/local/bin/report parts 2>&1 | $bb tail -n 2 ;;
                  read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;
 
-truth.show) later "The truth log comes with the Mask (item 4)." ;;
+truth.show)
+    row "Check the chain" "" verify "Checks that no line was changed or removed (each line carries the one before's fingerprint)."
+    row "Check the system files" "$(/usr/local/bin/mask | /usr/bin/sed -n 's/^System files: //p')" check "Are all system files exactly as cooked? (also done at every start)"
+    /usr/local/bin/mask truth 12 | while IFS='|' read -r when who what rest; do
+        txt "$what" "$who" "$when"
+    done ;;
+truth.do)
+    case $act in verify) /usr/local/bin/mask verify | $bb tail -n 3 ;;
+                 check) $bb mkdir -p /run/golem/start-room; $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
+                        /usr/local/bin/mask check | $bb tail -n 4; $bb umount /run/golem/start-room 2>/dev/null ;; esac ;;
 
 # ---------------------------------------------------------------- WEAVE
 lantern.show)
@@ -215,6 +227,7 @@ lantern.show)
     for v in /etc/golem/lantern/vpn/*; do [ -f "$v" ] || continue
         row "VPN: ${v##*/}" "$([ "${v##*/}" = "$von" ] && echo on || echo off)" "vpn ${v##*/}" "Enter: on or off. While it's on, everything goes through it (nothing can go around it)."; done
     ask "Add a VPN" "" vpnadd "Type where its file is (WireGuard .conf or OpenVPN .ovpn), then Enter."
+    row "Relays for the Asus, far away" "$(get asus_relays on)" relays "Enter: on or off. Direct first; far away, Tailscale's relays carry the locked traffic (each use is in the truth log)."
     row "Blocklist" "$(get lantern_blocklist on)" blocklist "Tracker and advert sites (about 80,000) answer \"nowhere\"."
     ask "Block a site" "" block "Type a site name (like example.com), then Enter. It and everything under it are blocked."
     ask "Unblock a site" "" unblock "Type a site name from your own list, then Enter."
@@ -228,6 +241,7 @@ lantern.do)
         vpn\ *) if [ "$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)" = "${act#vpn }" ]; then /usr/local/bin/lantern vpn off
                 else /usr/local/bin/lantern vpn on "${act#vpn }"; fi ;;
         vpnadd) /usr/local/bin/lantern vpn add "$in" ;;
+        relays) /usr/local/bin/asus relays "$(cycle asus_relays "on off")" ;;
         block|unblock) /usr/local/bin/lantern $act "$in" ;;
     esac ;;
 
@@ -310,19 +324,6 @@ printing.do)
                  net) set_ printer "$in"; echo "Network printer: ${in:-none}" ;;
                  file) /usr/local/bin/golem-print "$in" ;; esac ;;
 
-touchpad.show)
-    found=no
-    for i in /sys/class/input/input*; do
-        n=$($bb cat "$i/name" 2>/dev/null); case "$n" in *[Tt]ouch[Pp]ad*|*Synaptics*|*ELAN*) ;; *) continue ;; esac
-        found=yes; st=on; [ "$($bb cat "$i/inhibited" 2>/dev/null)" = 1 ] && st=off
-        row "$n" "$st" "toggle ${i##*/}" "Enter: on or off (off: it ignores your fingers; handy while typing)."
-    done
-    [ $found = yes ] || txt "Touchpad" "" "No touchpad found."
-    txt "Tap, speed, scrolling" "" "Come with the first things that use the pointer (GADA, Echo); nothing uses it yet." ;;
-touchpad.do)
-    i=/sys/class/input/${act#toggle }; v=$( [ "$($bb cat "$i/inhibited")" = 1 ] && echo 0 || echo 1 )
-    echo $v > "$i/inhibited" && echo "Touchpad $( [ $v = 1 ] && echo off || echo on )." ;;
-
 clock.show)
     txt "Now" "$($bb date '+%d %b %Y  %H:%M')" "The clock never sets itself."
     row "Set from the internet, once" "" net "Asks GitHub's server for the time (you must be online)."
@@ -357,10 +358,22 @@ battery.do)
     b=$(bat); v=$( [ "$($bb cat "$b/charge_control_end_threshold")" = 80 ] && echo 100 || echo 80 )
     echo $v > "$b/charge_control_end_threshold" && set_ charge_limit $v && echo "Stops charging at $v%." ;;
 
-keyboard.show)
+keyboard.show)   # (the keyboard and the touchpad on one page: the Council, 3 Dec)
     row "Key repeat" "$(get key_repeat normal)" repeat "Enter: slow, normal or fast. How soon and how quickly a held key repeats."
-    txt "Touchpad" "" "On the Touchpad page." ;;
-keyboard.do) v=$(cycle key_repeat "normal fast slow"); set_ key_repeat "$v"; /usr/local/bin/golem-input repeat "$v"; echo "Key repeat: $v" ;;
+    found=no
+    for i in /sys/class/input/input*; do
+        n=$($bb cat "$i/name" 2>/dev/null); case "$n" in *[Tt]ouch[Pp]ad*|*Synaptics*|*ELAN*) ;; *) continue ;; esac
+        found=yes; st=on; [ "$($bb cat "$i/inhibited" 2>/dev/null)" = 1 ] && st=off
+        row "$n" "$st" "toggle ${i##*/}" "Enter: on or off (off: it ignores your fingers; handy while typing)."
+    done
+    [ $found = yes ] || txt "Touchpad" "" "No touchpad found."
+    txt "Tap, speed, scrolling" "" "Come with the first things that use the pointer (GADA, Echo); nothing uses it yet." ;;
+keyboard.do)
+    case "$act" in
+    toggle*) i=/sys/class/input/${act#toggle }; v=$( [ "$($bb cat "$i/inhibited")" = 1 ] && echo 0 || echo 1 )
+             echo $v > "$i/inhibited" && echo "Touchpad $( [ $v = 1 ] && echo off || echo on )." ;;
+    *) v=$(cycle key_repeat "normal fast slow"); set_ key_repeat "$v"; /usr/local/bin/golem-input repeat "$v"; echo "Key repeat: $v" ;;
+    esac ;;
 
 # ---------------------------------------------------------------- MIMIC
 face.show) row "Face" "$(get face white-on-black)" face "Enter: white-on-black or black-on-white. At once." ;;

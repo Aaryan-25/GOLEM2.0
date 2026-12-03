@@ -17,16 +17,31 @@ jobs:
         with:
           path: downloads
           key: busybox-1.37.0-3311dff32e74
+      - name: Keep the cages' engine (our own small QEMU) between cooks (building it takes a while)
+        uses: actions/cache@v4
+        with:
+          path: downloads-qemu
+          key: qemu-${{ hashFiles('recipe/cage/build-qemu.sh') }}
+      - name: Keep Echo's engine (llama.cpp, whisper.cpp) between cooks
+        uses: actions/cache@v4
+        with:
+          path: downloads-echo
+          key: echo-${{ hashFiles('recipe/echo/build-echo.sh') }}
+      - name: Keep GADA's helpers (Git, clangd, gdb) between cooks
+        uses: actions/cache@v4
+        with:
+          path: downloads-gada
+          key: gada-${{ hashFiles('recipe/gada/build-gada-pack.sh') }}
       - name: Get the toolbox's source if it isn't kept yet
         run: |
-          mkdir -p downloads
+          mkdir -p downloads downloads-qemu downloads-echo downloads-gada
           [ -s downloads/busybox-1.37.0.tar.bz2 ] || curl --retry 6 --retry-all-errors --retry-delay 30 -sSfL \
             -o downloads/busybox-1.37.0.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 || true
 
       - name: Follow the recipe inside a Void Linux kitchen
         run: |
           docker run --rm --privileged -e GOLEM_VERSION=${{ github.run_number }} \
-            -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" -v "$PWD/downloads:/downloads" \
+            -v "$PWD/recipe:/recipe" -v "$PWD/out:/tmp/out" -v "$PWD/downloads:/downloads" -v "$PWD/downloads-qemu:/downloads-qemu" -v "$PWD/downloads-echo:/downloads-echo" -v "$PWD/downloads-gada:/downloads-gada" \
             ghcr.io/void-linux/void-glibc-full:latest \
             sh /recipe/build.sh
 
@@ -41,4 +56,8 @@ jobs:
             out/version.txt
             out/parts-received.txt
             out/engine-received.txt
+            out/echo-pack.tar.xz
+            out/echo-pack.sha256
+            out/gada-pack.tar.xz
+            out/gada-pack.sha256
           compression-level: 0

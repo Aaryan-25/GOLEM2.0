@@ -8,7 +8,18 @@ page=$1; verb=$2; act=$3
 if [ "$page" = index ]; then cat <<'X'
 CONTINUE|Continue|continue|back text screen shell
 GADA|GADA|gada|editor terminal code
-ECHO|ECHO|echo|ai chat brains
+ECHO|Chat|echochat|ai talk ask echo
+ECHO|Echos|echos|cards persons who
+ECHO|Brains|brains|models shelf download gguf
+ECHO|Permissions|echoperm|allow folders internet commands
+ECHO|Rules|echorules|always rules language
+ECHO|Diaries|diaries|memory wipe
+ECHO|Compare|compare|side by side
+ECHO|Extensions|echoext|skills add-ons
+ECHO|Activity|echoact|truth log
+ECHO|Usage|echousage|memory processor
+ECHO|Saves and carry|echosaves|snapshot carry asus letterbox
+ECHO|The Lab|lab|training learning experiments
 FATE|FATE|fate|control panel settings
 MEMORIES|MEMORIES|memories|apps drawer
 SLUMBER|SLUMBER|slumber|sleep restart switch off power
@@ -21,8 +32,61 @@ fi
 case "$page.$verb" in
 continue.show) echo "row|Back to where I was||back|Closes the Start panel (type start to open it again)." ;;
 continue.do)   echo "EXIT 0" ;;
-gada.show)     echo "text|Later||The editor and terminal, GADA, come in item 6." ;;
-echo.show)     echo "text|Later||Echo, your own offline AIs, comes in item 5." ;;
+gada.show)     echo "row|Open GADA||gada|The editor and terminal (F1 shows every key; Ctrl+Q closes it)." ;;
+gada.do)       echo "EXIT 20" ;;
+echochat.show)
+    [ -x /home/.echo/engine/bin/llama-completion ] || echo "row|Install Echo's engine||install|A separate download (fingerprint-checked); the Lantern must be lit."
+    [ -e /run/golem/echo-stop ] && echo "row|Echos are stopped (STOP)|go|go|Enter: they may answer again."
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "ask|Talk to $n||say $n|Type, then Enter: $n answers (offline, in its own room)."; done
+    [ -s /run/golem/echo-last ] && $bb tail -n 6 /run/golem/echo-last | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done
+    echo "row|STOP every Echo||stop|Ctrl+Alt+End does it from anywhere." ;;
+echochat.do)
+    case $act in install) /usr/local/bin/echoes install 2>&1 | $bb tail -n 2 ;;
+                 go) /usr/local/bin/echoes go ;; stop) /usr/local/bin/echoes stop ;;
+                 say\ *) /usr/local/bin/echoes chat "${act#say }" "$PANEL_INPUT" 2>&1 | $bb tail -n 6 | /usr/bin/tee /run/golem/echo-last ;; esac ;;
+echos.show)
+    echo "ask|New Echo (name brain)||new|Type a name and a brain from the shelf, like: riya tiny"
+    /usr/local/bin/echoes list | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Its card: who it is, language, rules, brain."; done ;;
+echos.do) case $act in new) set -- $PANEL_INPUT; /usr/local/bin/echoes new "$1" "$2" ;; esac ;;
+brains.show)
+    echo "ask|Add a brain (name address fingerprint)||add|Type: NAME ADDRESS FINGERPRINT (any open model llama.cpp runs, .gguf)."
+    /usr/local/bin/echoes brains | while read -r n m f u; do echo "text|$n|$m||${u:-}"; done ;;
+brains.do) case $act in add) set -- $PANEL_INPUT; /usr/local/bin/echoes brain add "$1" "$2" "$3" 2>&1 | $bb tail -n 2 ;; esac ;;
+echoperm.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        f=$($bb grep -c '^folder=' "$d/card.txt"); s=$($bb grep -c '^site=' "$d/card.txt"); c=$($bb grep '^commands=' "$d/card.txt" | $bb cut -d= -f2)
+        echo "text|$n|folders $f, sites $s, commands $c|Change: echoes allow $n folder DIR | internet SITE | commands none|suggest"; done
+    echo "text|Nothing is allowed by default||Every Echo starts with no folders, no internet and no commands." ;;
+echorules.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "ask|Add a rule for $n||rule $n|Type a rule it always follows (like: answer in Hinglish)."; done ;;
+echorules.do) case $act in rule\ *) /usr/local/bin/echoes set "${act#rule }" rule "$PANEL_INPUT" ;; esac ;;
+diaries.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "sure|Wipe $n's diary|$($bb grep -c . "$d/diary.txt") lines|wipe $n|Enter twice: its memory starts empty again."; done ;;
+diaries.do) case $act in wipe\ *) /usr/local/bin/echoes diary "${act#wipe }" wipe ;; esac ;;
+compare.show) echo "ask|Compare two Echos (A B message)||cmp|Type: A B and what to ask; both answer side by side." ;;
+compare.do) case $act in cmp) set -- $PANEL_INPUT; a=$1 b=$2; shift 2; /usr/local/bin/echoes compare "$a" "$b" "$*" 2>&1 | $bb tail -n 8 ;; esac ;;
+echoext.show) /usr/local/bin/echoes ext | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Switch one on for an Echo: echoes ext on NAME ECHO"; done ;;
+echoact.show) /usr/local/bin/mask truth 400 | $bb grep ' | echo | ' | $bb tail -n 10 | while IFS='|' read -r w who what rest; do echo "text|$what|$w|"; done ;;
+echousage.show)
+    echo "text|Memory free|$($bb grep MemAvailable /proc/meminfo | $bb tr -s ' ' | $bb cut -d' ' -f2) kB|"
+    echo "text|Echos thinking now|$($bb pgrep llama-completion | $bb grep -c .)|" ;;
+echosaves.show)
+    for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+        echo "row|Save $n||save $n|A snapshot you can go back to."
+        echo "row|Carry $n to the Asus||asus $n|Goes with the next sync."; done ;;
+echosaves.do) case $act in save\ *) /usr/local/bin/echoes save "${act#save }" ;; asus\ *) /usr/local/bin/echoes carry "${act#asus }" asus ;; esac ;;
+lab.show)
+    [ -x /home/.lab/engine/bin/python3 ] || echo "row|Install the Lab's engine||install|On the Asus: Python and the training tools, only in the Lab's room (several GB, fingerprint-checked)."
+    echo "ask|New run (name method)||new|Type a name and a method: from-scratch, lora or qlora."
+    /usr/local/bin/lab runs | while read -r n m rest; do echo "row|$n|$m|start $n|Enter: start it (the curve and samples fill in as it learns). $rest"; done
+    /usr/local/bin/lab methods | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done ;;
+lab.do)
+    case $act in install) /usr/local/bin/lab install 2>&1 | $bb tail -n 2 ;;
+                 new) set -- $PANEL_INPUT; /usr/local/bin/lab new "$1" "$2" ;;
+                 start\ *) /usr/local/bin/lab queue "${act#start }"; ( /usr/local/bin/lab queue go >/dev/null 2>&1 & ); echo "Started (it keeps learning in the background)." ;; esac ;;
 fate.show)     echo "row|Open the Control Panel||fate|It asks your password (it changes the system)." ;;
 fate.do)       echo "EXIT 10" ;;
 memories.show) echo "text|Later||The apps drawer comes later." ;;

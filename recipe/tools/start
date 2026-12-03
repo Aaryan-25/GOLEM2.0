@@ -5,6 +5,7 @@ while :; do
     doas -n /usr/local/bin/panel start 2>/dev/null; code=$?
     case $code in
         10) doas /usr/local/bin/panel ;;           # FATE: the Control Panel, then back to the Start panel
+        20) doas -n /usr/local/bin/gada ;;         # GADA: the editor and terminal (it becomes you at once)
         *)  break ;;                               # CONTINUE (or the panel couldn't open)
     esac
 done

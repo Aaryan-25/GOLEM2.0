@@ -42,6 +42,10 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | files/start | The start script: opens the kernel's windows, wakes the hardware, makes/opens the data room, the letterbox (token pickup, boot diary) |
 | files/serial-login | Login on the text port, only if the computer has one (the virtual test laptop); sleeps otherwise |
 | files/issue | The words above the login screen |
+| tools/gada-get | GADA's helpers on first use, after my yes: Git, clangd, gdb (one fingerprint-checked download) |
+| gada/build-gada-pack.sh | While cooking: GADA's helpers as a separate download (Git and clangd from Void's signed shop, gdb built from GNU's pinned release without Python) |
+| files/gada-run.txt | GADA's F5: how each kind of file runs (ending, then the command) |
+| echo/feed.c | `echo-feed`: an Echo's feeding from chats (WhatsApp exports): who's in a chat; one person's messages with what they answered; voice notes to text |
 | files/doas.conf | Who may use doas: only me, after my password |
 | files/udhcpc.script | Writes down the address a network gives (Wi-Fi or phone) and its lookup servers (only the Lantern's lookup helper asks them); the first time online after each start, it sends the part list (`report parts`) in the background |
 | files/github.conf | Which private repo reports and tasks use (golem-reports) |
@@ -50,6 +54,19 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | lantern/where.c | `lantern-where`: which company and country an address belongs to (from a small file made while cooking from open, public-domain lists; nothing is asked online), which program owns a connection, and a site name's addresses (for the VPN's server) |
 | tools/ask | Online AI through golem-reports (SPELL > Send to Claude): only the words I type go; the answer comes back; both kept in /home/.lantern/ask |
 | tools/friend | Inside the Golem Key app: the friend's files (list, copy, change) and the SWAP folder, over the private line (`doas friend ...`) |
+| tools/asus | The Asus as my cloud: the private tunnel (tailscale, with my own Headscale on the Asus, no company servers or relays), the folders I choose syncing both ways (rsync), and `asus serve` to be the Asus |
+| tools/mask | The Mask: the chained truth log (/home/.mask/truth.log, kept forever), the start check of every system file (list: /usr/local/lib/golem/system.sha256; its fingerprint: golem/a.sum, b.sum in the start room), system files locked (/usr read-only), kernel hardening, verified start with the security chip (TPM) |
+| mask/watch.c | `mask-watch` (started at boot, kept running): sees every file written and by which program (guarded files: Red alert), pauses a program changing many of my files fast, Red alert for unknown programs, checks its partner (golem-watch) |
+| tools/room | The Mask's rooms (zones, part 1): Trusted, Private (no internet), Online (only its sites, if it has a list); my files hidden in Private and Online; each room a kernel group the Lantern can tell apart |
+| tools/cage | The Mask's cages (zones, part 2): whole pretend computers with a tiny Linux for dangerous software; files handed in, nothing comes out; internet off by default; reset to clean |
+| cage/build-qemu.sh | While cooking: the cages' engine, our own small QEMU (x86_64 only, no screens), from one pinned commit; kept between cooks |
+| cage/build-cage.sh, cage/cage-init | While cooking: the cage's tiny Linux (our kernel, the toolbox, a few drivers) and its first program |
+| tools/echoes | Echo (item 5): my own AIs, offline: the engine and brains as fingerprint-checked downloads, Echo cards, chat in its own room, diary memory, rules, notes, permissions, compare, describe, voice notes, extensions, saves and carry, STOP (Ctrl+Alt+End) |
+| echo/build-echo.sh | While cooking: Echo's engine (llama.cpp + whisper.cpp, pinned commits, every x86 processor), packed as the separate download echo-pack.tar.xz; its fingerprint goes into the system |
+| panel/letters.h | GOLEM's letters for the panel and GADA's menus: Grenze Gotisch Black and Golem Jaini Heavy, joined by HarfBuzz; silver, lit near the cursor, breathing aura and slow writhe by animation level |
+| fonts/heavy.pe | Kitchen only (FontForge script): makes Jaini heavier and renames it Golem Jaini Heavy |
+| gada/gada.c | GADA (item 6), the editor and terminal: one screen with the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code (file tabs, black-and-white colouring, auto-indent, matching brackets), the drawer (a terminal), the bottom line (honest SAVED, the gada's lane); opens the screen as admin then becomes you; the dashboard (today, pinned, recent, last session), word suggestions, spell check (hunspell), F5 by gada-run.txt; GIT tab (changes, commit, push, pull), problems (clangd), debugger (gdb) |
+| tools/lab, lab/tiny.py, lab/lora.py, lab/teach.py, lab/mix.py, lab/fit.py, lab/lock.txt | The Lab: runs as folders (every setting, seed, data version, curve, samples, results, notebook), clone-and-change-one-thing, will-it-fit, the overnight queue, compare, inside the brain, say, blind tests, the data lab, thumbs (feedback), teacher → student, mixing; its trainers run only in the Lab's room on the Asus with the Lab's own Python (a separate download: python-build-standalone + every package pinned by fingerprint) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -67,7 +84,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | 1 | golem-start (FAT, 64 MB) | The boot menu (EFI/BOOT/BOOTX64.EFI), and golem/room.cfg (which room starts) |
 | 2 | golem-a (1 GB) | System room A |
 | 3 | golem-b (1 GB) | System room B (empty until the first update) |
-| 1 | golem-start (FAT, 256 MB) | The boot menu, and each room's kernel and starter pack (golem/a, golem/b): outside the lock, so it can start them |
+| 1 | golem-start (FAT, 256 MB) | The boot menu, and each room's kernel and starter pack (golem/a, golem/b): outside the lock, so it can start them; the Mask's fingerprints of each room's system-file list (golem/a.sum, b.sum) |
 | 2, 3 | golem-a, golem-b (1 GB each) | The system rooms, **locked with your password** (LUKS2) |
 | 4 | golem-box (exFAT, 32 GB) | The letterbox, GOLEMBOX: README.TXT, GOLEM-DIARY.TXT, your token file until it's picked up, and the Golem Key app (GOLEM-KEY.cmd; golem-key/: engine, key.ps1, seed.img until the app's first run, then golem-key.qcow2 with all saves (disk saves), vars.qcow2). In the pendrive file it's a small FAT32 room just big enough for the app; the first start grows it to 32 GB exFAT (half the free space on a smaller pendrive) and makes the app's seed (a copy of the start room and the running system room) |
 | 5 | golem-data (the rest) | The data room: /home (made on the first start) |
@@ -76,7 +93,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -87,13 +104,25 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /etc/profile.d/golem-start.sh | Opens the Start panel after login on the first text screen |
 | /usr/local/lib/golem/laptops/ | The laptop cards | Our tools and the Control Panel |
 | /usr/local/lib/ | Our Mesa and SDL |
-| /usr/local/share/golem/ | The Caladea font |
+| /usr/local/share/golem/ | GOLEM's letters: Grenze Gotisch Black (Omnibus-Type, OFL, pinned at commit 7b5eac16, fingerprint 7b6a7c26…), Golem Jaini Heavy (Ek Type's Jaini, OFL, from google/fonts 659809ed, fingerprint 67224e60…, made heavier in the kitchen and renamed), Cutive Mono for GADA's code (google/fonts 659809ed, fingerprint 96a36a00…); their licences in licences/ |
 | /etc/inittab, /etc/issue, /etc/doas.conf | From recipe/files/ |
 | /etc/golem/start, serial-login, udhcpc.script, github.conf | From recipe/files/ |
 | /etc/golem/version | Which version this is |
 | /etc/golem/parts-received.txt | Every part that arrived from Void, with sizes |
 | /etc/golem/github-token, wifi.conf, settings.conf | Your token, Wi-Fi network and every Control Panel setting (admin-only; kept by updates) |
 | /etc/golem/rooms.key | The room key (random, made on the first start, admin-only, inside the locked system room): opens the data room by itself; lets updates and Install copy the lock |
+| /usr/local/lib/golem/system.sha256, system-etc.txt | The Mask's lists: every system file's fingerprint, and every file the cook put in /etc (mask audit) |
+| /home/.rooms/trusted, private, online | Each room's own folder (its home inside the room) |
+| /etc/golem/lantern/sites-online.txt | The Online room's site list |
+| /usr/local/lib/golem/cage-initramfs.img, /usr/local/share/qemu/ | The cage's tiny Linux; the cage engine's three firmware files |
+| /usr/local/lib/golem/echo-pack.sha256 | The fingerprint of Echo's engine download |
+| /home/.echo/ | Echo: engine/, brains/ (shelf.txt), echos/NAME/ (card, diary, notes), extensions/, saves/ |
+| /usr/local/lib/golem/lab/ | The Lab's trainers and its pinned package list (text; they run only with the Lab's own Python) |
+| /home/.lab/ | The Lab: engine/ (its Python, only in the Lab's room), runs/, queue.txt |
+| /home/.cages/NAME/ | A cage: its disk, files handed in (inbox.tar), its internet switch |
+| /etc/golem/mask-allowed.txt | Programs outside the system files allowed to run (mask allow) |
+| /home/.mask/ | The Mask: truth.log (chained, kept forever), start-chain.a/b (the good start, as the security chip recorded it) |
+| /home/.lantern/asus/ | The tunnel's state, sync records; on the Asus also Headscale and the synced folders |
 | /home/.saves/, /home/.looks/ | Your pendrive saves and imported look packs (inside the locked data room) |
 | /run/golem/rooms/ | Shortcuts to the rooms of the disk GOLEM2.0 started from (start, a, b, box, data); every tool uses these |
 | /run/golem/alert, alerts.log | The red alert showing now, and this start's alerts (gone at power-off) |

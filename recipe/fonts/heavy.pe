@@ -1,0 +1,9 @@
+# Kitchen only (FontForge's own script language): Ek Type's Jaini made heavier to match Grenze Gotisch
+# Black, and renamed as its licence (OFL) requires for a changed font. Use: fontforge -script heavy.pe IN OUT
+Open($1)
+SelectWorthOutputting()
+ChangeWeight(70)
+RoundToInt()
+SetFontNames("GolemJaini-Heavy", "Golem Jaini", "Golem Jaini Heavy", "Heavy")
+SetOS2Value("Weight", 900)
+Generate($2)

@@ -12,7 +12,7 @@ mkdir -p "$ROOT" "$OUT"
 echo "== Step 1: get the cooking tools (used only here, never put in GOLEM2.0)"
 # GRUB's tool makes the boot menu file; the others make and fill the rooms.
 xbps-install -Syu xbps
-xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk
+xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk cpio
 
 echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
 BB=busybox-1.37.0
@@ -34,7 +34,10 @@ sed 's/#.*//' "$HERE/toolbox-settings.txt" | while read -r line; do   # and the 
 done
 yes "" | make -s oldconfig >/dev/null                  # fill in anything left with defaults
 make -s -j"$(nproc)"
-cp busybox /tmp/busybox; cd "$HERE"
+cp busybox /tmp/busybox
+# The same toolbox, but needing nothing else (static): for the cages' tiny Linux.
+sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config; make -s -j"$(nproc)" >/dev/null 2>&1 && cp busybox /tmp/busybox-static
+cd "$HERE"
 echo "The toolbox has: $(/tmp/busybox --list | tr '\n' ' ')"
 
 echo "== Step 1c: the Golem Key app's engine (QEMU for Windows, from MSYS2; fingerprints checked)"
@@ -205,6 +208,7 @@ cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
 cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/serial-login"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
+mkdir -p "$ROOT/etc/golem"; cp files/gada-run.txt "$ROOT/etc/golem/gada-run.txt"   # GADA's F5, per kind of file
 cp files/udhcpc.script "$ROOT/etc/golem/udhcpc.script"; chmod +x "$ROOT/etc/golem/udhcpc.script"
 cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/phone" "$ROOT/usr/local/bin/wifi"
 cp files/github.conf "$ROOT/etc/golem/github.conf"
@@ -215,7 +219,31 @@ cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look 
 for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
-cp tools/lantern tools/ask tools/friend "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/lantern" "$ROOT/usr/local/bin/ask" "$ROOT/usr/local/bin/friend"
+cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
+for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/echo-feed" echo/feed.c        # Echo's feeding from chats        # the Mask's eyes while running
+# The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
+cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
+sh cage/build-qemu.sh "$ROOT" > /tmp/qemu.txt || { cat /tmp/qemu.txt; echo "The cages' engine didn't build"; exit 1; }
+sh cage/build-cage.sh "$ROOT" /tmp/busybox-static > /tmp/cage.txt || { cat /tmp/cage.txt; echo "The cage's tiny Linux didn't build"; exit 1; }
+cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
+# Echo (item 5): its engine is a separate download (echo-pack.tar.xz next to the pendrive file); the
+# system only carries the command and the pack's fingerprint.
+cp tools/echoes "$ROOT/usr/local/bin/echoes"; chmod +x "$ROOT/usr/local/bin/echoes"
+cp tools/gada-get "$ROOT/usr/local/bin/gada-get"; chmod +x "$ROOT/usr/local/bin/gada-get"
+# The Lab (Echo's Brains page): the command, its trainers (they run only inside the Lab's room on the Asus,
+# with the Lab's own Python, a separate download: the base has no Python to run them) and the pinned list.
+cp tools/lab "$ROOT/usr/local/bin/lab"; chmod +x "$ROOT/usr/local/bin/lab"
+mkdir -p "$ROOT/usr/local/lib/golem/lab"; cp lab/tiny.py lab/lora.py lab/teach.py lab/mix.py lab/fit.py lab/lock.txt "$ROOT/usr/local/lib/golem/lab/"
+[ ! -e "$ROOT/usr/bin/python3" ] || { echo "Python arrived in the base system"; exit 1; }
+sh echo/build-echo.sh "$OUT" > /tmp/echo.txt || { cat /tmp/echo.txt; echo "Echo's engine didn't build"; exit 1; }
+cat /tmp/echo.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/echo-pack.sha256" "$ROOT/usr/local/lib/golem/echo-pack.sha256"
+# GADA's helpers (Git, clangd, gdb): a separate download too, fetched on first use after my yes (gada-get).
+sh gada/build-gada-pack.sh "$OUT" "$SHOP" "$ROOT" > /tmp/gada.txt || { cat /tmp/gada.txt; echo "GADA's helpers didn't build"; exit 1; }
+cat /tmp/gada.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/gada-pack.sha256" "$ROOT/usr/local/lib/golem/gada-pack.sha256"
+for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
+    [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern
@@ -278,6 +306,14 @@ echo "-- Check the password 'arise' against the stored one:"
 SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 [ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
 
+# The Mask's start check: the fingerprint of every system file (/usr), and the fingerprint of that list,
+# kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
+mkdir -p "$ROOT/usr/local/lib/golem"
+(cd "$ROOT" && find etc -type f | sort) > "$ROOT/usr/local/lib/golem/system-etc.txt"     # (mask audit)
+(cd "$ROOT" && find ./usr -type f ! -path ./usr/local/lib/golem/system.sha256 -print0 | sort -z | xargs -0 sha256sum) \
+    > "$ROOT/usr/local/lib/golem/system.sha256"
+sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum
+echo "System files fingerprinted: $(wc -l < "$ROOT/usr/local/lib/golem/system.sha256")"
 echo "== Step 6: make the start room (256 MB): the boot menu, and each room's kernel and starter pack"
 # (The rooms are locked with your password, so what starts them must sit outside the lock, here.)
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
@@ -286,6 +322,7 @@ mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT ::/golem ::/golem/a ::/golem/b
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/vmlinuz")" ::/golem/a/vmlinuz
 mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/initramfs.img")" ::/golem/a/initramfs.img
+mcopy -i /tmp/start.img /tmp/a.sum ::/golem/a.sum
 echo "Start room: kernel $(du -m "$(readlink -f "$ROOT/boot/vmlinuz")" | cut -f1) MB, starter pack $(du -m "$(readlink -f "$ROOT/boot/initramfs.img")" | cut -f1) MB (per room)" | tee -a "$OUT/parts-received.txt"
 # The letterbox (small here): a normal room Windows can open. Holds the boot diary, takes your token file,
 # and carries the Golem Key app (GOLEM-KEY.cmd + golem-key/). Just big enough for them here: the first

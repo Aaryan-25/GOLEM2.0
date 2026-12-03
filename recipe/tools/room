@@ -1,0 +1,53 @@
+#!/usr/local/bin/sh
+# room: the Mask's zones, part 1: rooms (light and fast, for normal apps).
+#   Trusted   my files and the internet (like the Control Panel)
+#   Private   no internet at all, its own folder only (never my files)
+#   Online    the internet, its own folder only (never my files); only the sites on its list, if it
+#             has one (WEAVE > Lantern: per-room site lists)
+# Use:   room trusted|private|online PROGRAM [ARGS...]    run a program in a room (as you, not admin)
+#        room                                             which programs run in which room now
+#        room sites online add SITE | remove SITE | (list)  the Online room's site list
+# Each room is a group the kernel keeps (cgroup), so the Lantern always knows which room is talking.
+# A room's own folder: /home/.rooms/ROOM (shown inside the room as your home folder).
+# 📝 based on old Golem: zones/zone.py (the three rooms).
+bb=/usr/local/bin/busybox
+L=/etc/golem/lantern
+CG=/sys/fs/cgroup/golem
+me=${DOAS_USER:-lilgolemwitch}
+
+case "$1" in
+trusted|private|online)
+    r=$1; shift; [ -n "$1" ] || { echo "Which program?"; exit 1; }
+    [ "$(/usr/bin/id -u)" = 0 ] || exec /usr/bin/doas /usr/local/bin/room "$r" "$@"
+    $bb mkdir -p "$CG/$r" "/home/.rooms/$r"; $bb chown "$me" "/home/.rooms/$r"; $bb chmod 700 "/home/.rooms/$r"
+    echo $$ > "$CG/$r/cgroup.procs"                       # this program and all it starts: in the room
+    /usr/local/bin/mask log room "$r: $* (by $me)" >/dev/null 2>&1
+    uid=$(/usr/bin/id -u "$me"); gid=$(/usr/bin/id -g "$me")
+    run="/usr/bin/setpriv --reuid=$uid --regid=$gid --init-groups --no-new-privs --inh-caps=-all --bounding-set=-all"
+    case $r in
+    trusted) exec $run /usr/bin/env HOME="/home/$me" "$@" ;;
+    private|online)
+        # A world of its own: my files are hidden (an empty /home), the room's folder is its home.
+        net=""; [ $r = private ] && net=--net                # (private: not even a network card)
+        exec /usr/bin/unshare --mount --propagation private $net /usr/local/bin/busybox sh -c '
+            me=$1; r=$2; shift 2; t=/run/golem/room-$r-$$
+            /usr/bin/mkdir -p "$t" && /usr/bin/mount --bind "/home/.rooms/$r" "$t" && /usr/bin/mount -t tmpfs -o mode=755 none /home \
+              && /usr/bin/mkdir -p "/home/$me" && /usr/bin/mount --bind "$t" "/home/$me" && /usr/bin/umount "$t" || exit 1
+            exec "$@"' room "$me" "$r" $run /usr/bin/env HOME="/home/$me" "$@" ;;
+    esac ;;
+sites)
+    f=$L/sites-$2.txt; [ "$2" = online ] || { echo "Only the Online room has a site list."; exit 1; }
+    $bb mkdir -p "$L"; : >> "$f"
+    case "$3" in
+    add)    echo "$4" >> "$f"; echo "Online room may reach: $4" ;;
+    remove) $bb grep -vxF "$4" "$f" > "$f.new"; /usr/bin/mv "$f.new" "$f"; echo "Removed: $4" ;;
+    *)      [ -s "$f" ] && $bb cat "$f" || echo "No list: the Online room may reach any site." ;;
+    esac
+    /usr/local/bin/lantern rooms >/dev/null 2>&1 ;;
+""|status)
+    for r in trusted private online; do
+        n=0; for p in $($bb cat "$CG/$r/cgroup.procs" 2>/dev/null); do n=$((n+1)); done
+        echo "$r: $n programs$( [ $n -gt 0 ] && for p in $($bb cat "$CG/$r/cgroup.procs"); do printf ' %s' "$($bb cat /proc/$p/comm 2>/dev/null)"; done)"
+    done ;;
+*) /usr/bin/sed -n '2,13p' "$0"; exit 1 ;;
+esac

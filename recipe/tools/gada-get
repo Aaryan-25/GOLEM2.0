@@ -1,0 +1,21 @@
+#!/usr/local/bin/sh
+# gada-get: GADA's helpers, downloaded only on first use, after my yes (my password: doas gada-get):
+# Git (GIT tab), clangd (problems in C files) and gdb (the debugger). One separate download, its
+# fingerprint checked against the one baked into this system when it was cooked.
+# Use: doas gada-get [from URL]     |    gada-get status
+bb=/usr/local/bin/busybox
+G=/home/.gada; P=$G/pack
+if [ "$1" = status ]; then [ -f "$P/VERSION" ] && $bb tr '\n' ' ' < "$P/VERSION" && echo || echo "GADA's helpers aren't here yet: doas gada-get"; exit 0; fi
+[ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas gada-get (it asks your password: that's the yes)"; exit 1; }
+url=https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download; [ "$1" = from ] && [ -n "$2" ] && url=$2
+[ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "The Lantern is dark. Light it first."; exit 1; }
+want=$($bb cut -d' ' -f1 /usr/local/lib/golem/gada-pack.sha256)
+$bb mkdir -p "$G"; $bb chmod 755 "$G"
+echo "Getting GADA's helpers: Git, clangd, gdb (their fingerprint is checked)..."
+curl -sSfL -o "$G/gada-pack.tar.xz" "$url/gada-pack.tar.xz" || { echo "Couldn't download them."; exit 1; }
+[ "$($bb sha256sum "$G/gada-pack.tar.xz" | $bb cut -d' ' -f1)" = "$want" ] || { $bb rm -f "$G/gada-pack.tar.xz"; echo "Their fingerprint is wrong: not used."; exit 1; }
+$bb rm -rf "$P"; $bb mkdir -p "$P"; $bb unxz -c "$G/gada-pack.tar.xz" | $bb tar -x -C "$P"; $bb rm -f "$G/gada-pack.tar.xz"
+$bb chmod -R go+rX "$P"
+for x in "$P/bin/"* "$P/libexec/git-core/"*; do $bb grep -qx "$x" /etc/golem/mask-allowed.txt 2>/dev/null || /usr/local/bin/mask allow "$x" >/dev/null; done
+/usr/local/bin/mask log gada "helpers installed ($($bb tr '\n' ' ' < "$P/VERSION"))" >/dev/null 2>&1
+echo "GADA's helpers are installed: $($bb tr '\n' ' ' < "$P/VERSION")"

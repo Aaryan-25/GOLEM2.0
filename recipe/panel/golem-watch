@@ -28,7 +28,16 @@ alert() {
 usb() { for d in /sys/bus/usb/devices/*-*; do case "${d##*/}" in *:*) ;; *) [ -f "$d/idVendor" ] && echo "${d##*/} $($bb cat "$d/product" 2>/dev/null)";; esac; done; }
 known=$(usb); said_bat=0; said_disk=0
 while :; do
+    [ -e /run/golem/check-failed ] && { $bb rm -f /run/golem/check-failed
+        alert "System files changed without an update, in both rooms. Look at the truth log (SPELL > Truth log)."; }
     $bb sleep 30
+    # The Mask and the Lantern guard each other: if one of their parts stops, Red alert.
+    if $bb pgrep '^mask-watch$' >/dev/null; then said_mask=0
+    elif [ "$said_mask" != 1 ]; then alert "The Mask's watch stopped (it's being restarted). Look at the truth log."; said_mask=1; fi
+    if [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ]; then
+        /usr/sbin/nft list table inet lantern >/dev/null 2>&1 || { alert "The Lantern's firewall was removed: going dark."; /usr/local/bin/lantern dark >/dev/null 2>&1; /usr/local/bin/mask log mask "LANTERN FIREWALL GONE: went dark"; }
+        $bb pgrep '^dnsmasq$' >/dev/null || { alert "The Lantern's lookup helper stopped: going dark."; /usr/local/bin/lantern dark >/dev/null 2>&1; /usr/local/bin/mask log mask "LANTERN LOOKUPS GONE: went dark"; }
+    fi
     for b in /sys/class/power_supply/BAT*; do
         [ -f "$b/capacity" ] || continue
         cap=$($bb cat "$b/capacity"); st=$($bb cat "$b/status")

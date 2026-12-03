@@ -52,7 +52,7 @@ jobs:
       - name: Get the virtual laptop (QEMU) and its UEFI firmware
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr wireguard-tools openvpn
+          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr wireguard-tools openvpn swtpm swtpm-tools
           xz -dk out/golem2.img.xz
           truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
           truncate -s 8G pc.img             # the virtual laptop's own empty disk (to try "Install onto this PC")
@@ -92,10 +92,47 @@ jobs:
           sudo iptables -P FORWARD ACCEPT
           rm -f h.key g.key ca.key server.key
 
+      - name: The Lab's trainer, tried on this computer (its engine only runs in the Lab's room on the Asus)
+        run: |
+          python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          python3 - <<'PY'
+          text = "".join("the golem wakes and walks to the river. " * 3 + "\n" for _ in range(200))
+          open("lab-data.txt", "w").write(text)
+          PY
+          for r in r1 r2; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt
+            printf 'method=from-scratch\nsteps=120\nsample_every=60\nseed=7\n' > lab-$r/settings.txt
+            python3 recipe/lab/tiny.py lab-$r > lab-$r.out; done
+          cmp lab-r1/results.txt lab-r2/results.txt 2>/dev/null || diff <(grep loss lab-r1/results.txt) <(grep loss lab-r2/results.txt)
+          grep -q "final_learning_loss" lab-r1/results.txt && [ "$(wc -l < lab-r1/curve.csv)" -gt 5 ] && grep -q "== step 120 ==" lab-r1/samples.txt
+          python3 recipe/lab/tiny.py lab-r1 inspect "the golem wa" | tee lab-inspect.txt; grep -q "sure" lab-inspect.txt
+          python3 recipe/lab/fit.py lab-r1 | tee lab-fit.txt; grep -q "FITS" lab-fit.txt
+          head -n 3 lab-r1/curve.csv; tail -n 1 lab-r1/curve.csv
+          echo "OK: the Lab: a tiny brain learned from scratch (curve, samples, results), the same seed gave the same result, inside the brain, will it fit"
+          python3 recipe/lab/tiny.py lab-r1 say "the golem" | tee lab-say.txt; [ -s lab-say.txt ]
+          # The Lab's other layers on a tiny Hugging Face brain (tiny-gpt2, a few MB; the versions are the Lab's lock.txt's)
+          python3 -m pip install --quiet transformers==5.25.1 peft==0.22.0 accelerate==1.16.0 safetensors==0.8.0 tokenizers==0.23.3 huggingface_hub==2.5.0
+          python3 -c "from huggingface_hub import snapshot_download as d; d('sshleifer/tiny-gpt2', local_dir='hf-tiny')"
+          for r in fb te; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt; done
+          printf 'method=feedback\nsteps=4\nbatch=2\nblock=32\nbrain=%s\n' "$PWD/hf-tiny" > lab-fb/settings.txt
+          for i in 1 2 3 4 5; do printf 'up\tthe golem wakes %s\n' $i >> lab-fb/votes.tsv; done; printf 'down\tno\n' >> lab-fb/votes.tsv
+          python3 recipe/lab/lora.py lab-fb && python3 recipe/lab/lora.py lab-fb say "the golem" && grep -q method=feedback lab-fb/results.txt
+          printf 'steps=4\nbatch=2\nblock=32\nbrain=%s\nteacher=%s\n' "$PWD/hf-tiny" "$PWD/hf-tiny" > lab-te/settings.txt
+          python3 recipe/lab/teach.py lab-te && [ -d lab-te/student ]
+          HOME=$PWD python3 recipe/lab/mix.py hf-tiny lab-te/student 0.5 && ls mixes
+          echo "OK: the Lab's layers: say, learning from thumbs (feedback), teacher -> student, mixing two brains"
+
+      - name: A tiny brain for Echo's test (stories260K, about 1 MB), served to the virtual laptop
+        run: |
+          mkdir -p out/brains
+          curl -sSfL --retry 3 -o out/brains/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+          sha256sum out/brains/tiny.gguf | cut -d' ' -f1 > out/brains/tiny.sha256; cat out/brains/tiny.sha256
+
       - name: Start GOLEM2.0 and use it like a person
         env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
         run: |
           sudo chmod 666 /dev/kvm || true
+          # A pretend security chip (TPM 2.0), so the Mask's verified start can be tested.
+          mkdir -p tpm && swtpm socket --tpmstate dir=$PWD/tpm --ctrl type=unixio,path=$PWD/tpm/sock --tpm2 -d
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
           qemu-system-x86_64 -machine q35,accel=kvm -m 2048 -smp 2 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
@@ -103,6 +140,7 @@ jobs:
             -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen,id=penusb,bootindex=1 \
             -drive if=none,id=pc,format=raw,file=pc.img -device virtio-blk-pci,drive=pc,bootindex=2 \
             -nic user,model=virtio-net-pci \
+            -chardev socket,id=chrtpm,path=tpm/sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
             -audiodev none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
             -vga std -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &
@@ -150,6 +188,20 @@ jobs:
             tests-typed.txt
             screen-end.png
             panel-*.png
+
+      - name: Put this run's screen pictures on the "screens" branch, for the Council (older runs' are deleted)
+        if: always()
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          [ -n "$(ls screens/*.png 2>/dev/null)" ] || { echo "No screen pictures this time."; exit 0; }
+          R="https://x-access-token:$TOKEN@github.com/${{ github.repository }}"
+          rm -rf /tmp/sc; mkdir /tmp/sc; cd /tmp/sc; git init -q; git checkout -q --orphan screens
+          d=run-${{ github.run_id }}; mkdir "$d"; cp "$GITHUB_WORKSPACE"/screens/*.png "$d/"
+          printf '# Screens of the virtual-laptop test\n\nRun %s, branch %s, commit %s (cook %s). One folder per run; only the newest is kept.\n\n' \
+            "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" "${{ inputs.cook_run }}" > README.md
+          for f in "$d"/*.png; do printf -- '- %s\n\n  ![%s](%s)\n' "$(basename "$f" .png)" "$(basename "$f" .png)" "$f" >> README.md; done
+          git add -A; git -c user.name="GOLEM2.0 tests" -c user.email="tests@golem2.invalid" commit -qm "Screens of test run ${{ github.run_id }}"
+          git push -q --force "$R" HEAD:screens && echo "Pictures on the screens branch: $d"
 
       - name: Hand the Golem Key app to the Windows test
         uses: actions/upload-artifact@v4
