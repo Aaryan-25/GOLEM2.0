@@ -589,7 +589,8 @@ int main(int argc, char **argv) {
         while (got) {
             if (e.type == SDL_EVENT_QUIT) run_cmd("Quit");
             else if (e.type == SDL_EVENT_TEXT_INPUT) {
-                if (swallow) swallow = 0;
+                if (SDL_GetModState() & SDL_KMOD_CTRL) ;          /* (a Ctrl key with Shift can also send its letter: never typed) */
+                else if (swallow) swallow = 0;
                 else if (prompt_kind) { if (strlen(prompt) + strlen(e.text.text) < sizeof prompt - 1) strcat(prompt, e.text.text); }
                 else if (area == A_DRAWER || fullterm) { if (!note_on) type_text(e.text.text); }
                 else if (area == A_PANEL && curp >= 0) { Panel *p = &panels[curp]; if (strlen(p->input) + strlen(e.text.text) < sizeof p->input - 1) strcat(p->input, e.text.text); }
