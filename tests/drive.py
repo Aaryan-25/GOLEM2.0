@@ -304,7 +304,8 @@ ok("the Online room: its own folder, the internet, and only its sites when it ha
 
 # Zones, part 2: cages. A whole pretend computer with a tiny Linux; files go in, nothing of mine is
 # there; internet off by default; reset to clean with one command.
-send("doas cage new test1"); wait("made (internet off)", timeout=60, password="arise"); wait("$ ")
+# (The virtual laptop is itself a pretend computer: the processor's help for cages is unreliable there.)
+send("doas sh -c 'echo cage_engine=slow >> /etc/golem/settings.conf'; doas cage new test1"); wait("made (internet off)", timeout=60, password="arise"); wait("$ ")
 send("echo virus-sample > /tmp/sample.txt; doas cage put test1 /tmp/sample.txt"); wait("Handed in", timeout=30, password="arise"); wait("$ ")
 send("doas cage run test1 'cat /home/inbox/tmp/sample.txt; echo kept > /home/mark; [ -e /home/lilgolemwitch ] && echo MINE || echo NOT-$((40+2))-MINE; ip link show eth0 >/dev/null 2>&1 && echo NETCARD || echo NO-$((40+2))-NET'")
 r = wait("virus-sample", "== CAGE DONE ==", timeout=900, password="arise")

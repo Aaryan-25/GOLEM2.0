@@ -33,6 +33,9 @@ start() {   # start NAME MODE [COMMAND]
         for p in /proc/[0-9]*; do [ "$($bb cat $p/comm 2>/dev/null)" = qemu-system-x86 ] && { echo "On the Dell only one cage runs at a time."; exit 1; }; done ;; esac
     mem=1024; case "$lap" in *ASUS*|*Asus*|*TUF*) mem=2048 ;; esac
     accel=tcg; [ -w /dev/kvm ] && accel=kvm
+    # (settings: cage_engine=slow uses no processor help; for computers inside other pretend computers,
+    #  where the help is unreliable, like the virtual test laptop)
+    $bb grep -q '^cage_engine=slow' /etc/golem/settings.conf 2>/dev/null && accel=tcg
     net="-nic none"; extra=""
     [ -e "$C/$n/net-on" ] && { net="-nic user,model=virtio-net-pci,romfile="; extra="golem.net=on"; }
     inbox=""; [ -s "$C/$n/inbox.tar" ] && { inbox="-drive file=$C/$n/inbox.tar,format=raw,if=virtio,readonly=on"; extra="$extra golem.inbox=1"; }
