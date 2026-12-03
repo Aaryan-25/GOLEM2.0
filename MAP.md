@@ -60,6 +60,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/echoes | Echo (item 5): my own AIs, offline: the engine and brains as fingerprint-checked downloads, Echo cards, chat in its own room, diary memory, rules, notes, permissions, compare, describe, voice notes, extensions, saves and carry, STOP (Ctrl+Alt+End) |
 | echo/build-echo.sh | While cooking: Echo's engine (llama.cpp + whisper.cpp, pinned commits, every x86 processor), packed as the separate download echo-pack.tar.xz; its fingerprint goes into the system |
 | gada/gada.c | GADA (item 6), the editor and terminal: one screen with the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code (file tabs, black-and-white colouring, auto-indent, matching brackets), the drawer (a terminal), the bottom line (honest SAVED, the gada's lane); opens the screen as admin then becomes you |
+| tools/lab, lab/tiny.py, lab/lora.py, lab/fit.py, lab/lock.txt | The Lab: runs as folders (every setting, seed, data version, curve, samples, results, notebook), clone-and-change-one-thing, will-it-fit, the overnight queue, compare, inside the brain; its trainers run only in the Lab's room on the Asus with the Lab's own Python (a separate download: python-build-standalone + every package pinned by fingerprint) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
 | files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
@@ -86,7 +87,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, gada, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -110,6 +111,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | /usr/local/lib/golem/cage-initramfs.img, /usr/local/share/qemu/ | The cage's tiny Linux; the cage engine's three firmware files |
 | /usr/local/lib/golem/echo-pack.sha256 | The fingerprint of Echo's engine download |
 | /home/.echo/ | Echo: engine/, brains/ (shelf.txt), echos/NAME/ (card, diary, notes), extensions/, saves/ |
+| /usr/local/lib/golem/lab/ | The Lab's trainers and its pinned package list (text; they run only with the Lab's own Python) |
+| /home/.lab/ | The Lab: engine/ (its Python, only in the Lab's room), runs/, queue.txt |
 | /home/.cages/NAME/ | A cage: its disk, files handed in (inbox.tar), its internet switch |
 | /etc/golem/mask-allowed.txt | Programs outside the system files allowed to run (mask allow) |
 | /home/.mask/ | The Mask: truth.log (chained, kept forever), start-chain.a/b (the good start, as the security chip recorded it) |

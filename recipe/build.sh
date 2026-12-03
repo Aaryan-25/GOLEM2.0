@@ -229,6 +229,11 @@ cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
 # Echo (item 5): its engine is a separate download (echo-pack.tar.xz next to the pendrive file); the
 # system only carries the command and the pack's fingerprint.
 cp tools/echoes "$ROOT/usr/local/bin/echoes"; chmod +x "$ROOT/usr/local/bin/echoes"
+# The Lab (Echo's Brains page): the command, its trainers (they run only inside the Lab's room on the Asus,
+# with the Lab's own Python, a separate download: the base has no Python to run them) and the pinned list.
+cp tools/lab "$ROOT/usr/local/bin/lab"; chmod +x "$ROOT/usr/local/bin/lab"
+mkdir -p "$ROOT/usr/local/lib/golem/lab"; cp lab/tiny.py lab/lora.py lab/fit.py lab/lock.txt "$ROOT/usr/local/lib/golem/lab/"
+[ ! -e "$ROOT/usr/bin/python3" ] || { echo "Python arrived in the base system"; exit 1; }
 sh echo/build-echo.sh "$OUT" > /tmp/echo.txt || { cat /tmp/echo.txt; echo "Echo's engine didn't build"; exit 1; }
 cat /tmp/echo.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/echo-pack.sha256" "$ROOT/usr/local/lib/golem/echo-pack.sha256"
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)

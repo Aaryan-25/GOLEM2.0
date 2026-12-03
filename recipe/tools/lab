@@ -1,0 +1,97 @@
+#!/usr/local/bin/sh
+# lab: the Lab, for learning and experimenting with how AI brains learn (opened from Echo's Brains page).
+# Its engine is a separate download that lives only in the Lab's room on the Asus: Python, PyTorch and
+# Hugging Face's training tools (the Council, 3 Dec: Python only in there; the base stays Python-free).
+# Use (as admin):
+#   lab install                    the engine (Python, then every package pinned by fingerprint)
+#   lab methods                    the shelf of methods, each with how it works and when it fails
+#   lab new RUN METHOD [DATA]      a run (a folder: settings, data version, seed, logs, curve, samples,
+#                                  checkpoints, results); METHOD: from-scratch, lora, qlora
+#   lab set RUN KEY VALUE          change a setting (every setting has a starting value)
+#   lab clone RUN NEW KEY=VALUE    the same run with one thing changed
+#   lab fit RUN                    "will it fit?" memory and time, and the memory-saving tricks it picks
+#   lab start RUN | queue          start now, or add to the overnight queue (runs one after another)
+#   lab runs | show RUN | curve RUN | samples RUN | inspect RUN 'TEXT'   watch it learn, look inside
+#   lab compare RUN RUN...         a score table side by side
+#   lab note RUN 'TEXT'            the lab notebook
+# Runs live in /home/.lab/runs; the engine in /home/.lab/engine. A run learns with no internet, as you,
+# in the Lab's room (its own kernel group: the Lantern and the Mask see it).
+bb=/usr/local/bin/busybox
+LAB=/home/.lab; R=$LAB/runs; ENG=$LAB/engine; CODE=/usr/local/lib/golem/lab
+PY=3.12.16; PYTAG=20261124; PYSUM=7e1adaea26c959d13aa1120be1ae62a1ea1bb52adcb382679fffe9217e22adff
+me=${DOAS_USER:-lilgolemwitch}
+$bb mkdir -p "$R"; $bb chmod 755 "$LAB" "$R"
+truth() { /usr/local/bin/mask log lab "$1" >/dev/null 2>&1; }
+name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac; }
+need_run() { name_ok "$1"; [ -f "$R/$1/settings.txt" ] || { echo "No run called \"$1\"."; exit 1; }; }
+setting() { f=$R/$1/settings.txt; { $bb grep -v "^$2=" "$f"; echo "$2=$3"; } > "$f.new"; /usr/bin/mv "$f.new" "$f"; $bb chown "$me" "$f"; }
+py() {   # py SCRIPT ARGS: in the Lab's room (no internet, as you, nothing else of yours but the runs)
+    [ -x "$ENG/bin/python3" ] || { echo "The Lab's engine isn't installed: lab install"; exit 1; }
+    $bb mkdir -p /sys/fs/cgroup/golem/lab 2>/dev/null; echo $$ > /sys/fs/cgroup/golem/lab/cgroup.procs 2>/dev/null
+    uid=$(/usr/bin/id -u "$me"); gid=$(/usr/bin/id -g "$me")
+    /usr/bin/unshare --net /usr/bin/setpriv --reuid=$uid --regid=$gid --init-groups --no-new-privs --inh-caps=-all --bounding-set=-all \
+        /usr/bin/env HOME="$LAB" PYTHONNOUSERSITE=1 "$ENG/bin/python3" "$CODE/$1" "$2" "$3" "$4"
+}
+METHODS='from-scratch|A tiny brain learned from nothing, one letter at a time (like shloka-gpt).|Fails when the data is too small (it memorises) or the brain too big for the data.
+lora|A small add-on learned on top of a brain, which stays as it is (LoRA).|Fails when the task is far from what the brain knows, or the rank is too small.
+qlora|LoRA with the brain squeezed to 4 bits, so medium brains fit the 4 GB card (QLoRA).|Slightly worse than LoRA; needs the NVIDIA card.
+feedback|Learning from your thumbs up and down (preferences). Later layer.|Fails with too few votes.
+teacher|A big brain teaches a small one (distillation). Later layer.|The student can only be as good as what it sees.
+mix|Mixing two brains of the same shape. Later layer.|Different shapes cannot mix.
+notes|Notes without training (reading its folder before answering) for comparison.|Fails when the notes do not hold the answer.
+squeeze|Squeezing a brain smaller (llama-quantize).|Too much squeezing makes it forget.'
+
+case "$1" in
+install)
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "The Lantern is dark. Light it first."; exit 1; }
+    echo "Getting Python $PY (only for the Lab's room; its fingerprint is checked)..."
+    curl -sSfL -o "$LAB/python.tgz" "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTAG/cpython-$PY+$PYTAG-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz" \
+        || { echo "Couldn't download it."; exit 1; }
+    [ "$($bb sha256sum "$LAB/python.tgz" | $bb cut -d' ' -f1)" = "$PYSUM" ] || { $bb rm -f "$LAB/python.tgz"; echo "Its fingerprint is wrong: not used."; exit 1; }
+    $bb rm -rf "$ENG" "$LAB/python"; $bb mkdir -p "$LAB/python"; $bb tar -xzf "$LAB/python.tgz" -C "$LAB/python"; $bb rm -f "$LAB/python.tgz"
+    "$LAB/python/python/bin/python3" -m venv "$ENG" || exit 1
+    echo "Getting the Lab's packages (several GB; each one's fingerprint is checked)..."
+    "$ENG/bin/python3" -m pip install --quiet --require-hashes --no-deps --only-binary=:all: -r /usr/local/lib/golem/lab/lock.txt \
+        || { echo "A package didn't arrive or its fingerprint was wrong."; exit 1; }
+    $bb chmod -R go+rX "$LAB/python" "$ENG"; truth "engine installed (Python $PY, packages pinned)"; echo "The Lab's engine is installed." ;;
+methods) echo "$METHODS" | while IFS='|' read -r m how fails; do echo "$m: $how"; echo "   When it fails: $fails"; done ;;
+new)
+    name_ok "$2"; [ -d "$R/$2" ] && { echo "There's already a run called \"$2\"."; exit 1; }
+    case "$3" in from-scratch|lora|qlora) ;; *) echo "Method: from-scratch, lora or qlora (lab methods)"; exit 1 ;; esac
+    $bb mkdir -p "$R/$2"
+    { echo "# $3. Every setting, with its starting value (and what happens if pushed too far, in lab show)."
+      echo "method=$3"; echo "seed=1"; echo "steps=500"; echo "lr=$([ "$3" = from-scratch ] && echo 0.003 || echo 0.0002)"
+      echo "batch=$([ "$3" = from-scratch ] && echo 16 || echo 4)"; echo "block=$([ "$3" = from-scratch ] && echo 64 || echo 256)"
+      [ "$3" = from-scratch ] && { echo "layers=2"; echo "heads=2"; echo "width=64"; echo "dropout=0.0"; }
+      [ "$3" != from-scratch ] && { echo "rank=8"; echo "brain="; echo "brain_billions=1.0"; }
+      echo "card_gb=4"; echo "data=data.txt"; } > "$R/$2/settings.txt"
+    [ -f "$4" ] && $bb cp "$4" "$R/$2/data.txt"
+    [ -f "$R/$2/data.txt" ] && echo "data_version=$($bb sha256sum "$R/$2/data.txt" | $bb cut -c1-12)" >> "$R/$2/settings.txt"
+    $bb chown -R "$me" "$R/$2"; truth "run $2 made ($3)"; echo "Run \"$2\" made ($3)." ;;
+set)   need_run "$2"; setting "$2" "$3" "$4"; echo "$2: $3=$4" ;;
+clone) need_run "$2"; name_ok "$3"; [ -d "$R/$3" ] && { echo "There's already a run called \"$3\"."; exit 1; }
+       $bb mkdir -p "$R/$3"; $bb cp "$R/$2/settings.txt" "$R/$3/"; [ -f "$R/$2/data.txt" ] && $bb cp "$R/$2/data.txt" "$R/$3/"
+       $bb chown -R "$me" "$R/$3"; [ -n "$4" ] && setting "$3" "${4%%=*}" "${4#*=}"
+       echo "cloned from $2, changed: ${4:-nothing}" > "$R/$3/notebook.txt"; truth "run $3 cloned from $2 ($4)"; echo "Run \"$3\" = \"$2\" with ${4:-nothing} changed." ;;
+fit)   need_run "$2"; py fit.py "$R/$2" ;;
+start) need_run "$2"; m=$($bb grep '^method=' "$R/$2/settings.txt" | $bb cut -d= -f2)
+       truth "run $2 started"; echo "$(date '+%F %T') started" >> "$R/$2/log.txt"
+       if [ "$m" = from-scratch ]; then py tiny.py "$R/$2" 2>&1 | /usr/bin/tee -a "$R/$2/log.txt"; else py lora.py "$R/$2" 2>&1 | /usr/bin/tee -a "$R/$2/log.txt"; fi
+       truth "run $2 ended" ;;
+queue) case "$2" in
+       go) while [ -s "$LAB/queue.txt" ]; do r=$(/usr/bin/head -n 1 "$LAB/queue.txt"); /usr/bin/sed -i 1d "$LAB/queue.txt"; "$0" start "$r"; done ;;
+       "") [ -s "$LAB/queue.txt" ] && $bb cat "$LAB/queue.txt" || echo "The queue is empty." ;;
+       *)  need_run "$2"; echo "$2" >> "$LAB/queue.txt"; echo "Queued: $2 (lab queue go runs them one after another, e.g. overnight)." ;;
+       esac ;;
+runs)  for d in "$R"/*/; do [ -f "$d/settings.txt" ] || continue; n=$($bb basename "$d")
+           echo "$n  $($bb grep '^method=' "$d/settings.txt" | $bb cut -d= -f2)  $($bb grep -h 'final_' "$d/results.txt" 2>/dev/null | $bb tr '\n' ' ')"; done ;;
+show)  need_run "$2"; $bb cat "$R/$2/settings.txt"; $bb cat "$R/$2/results.txt" 2>/dev/null; $bb cat "$R/$2/notebook.txt" 2>/dev/null ;;
+curve) need_run "$2"; $bb cat "$R/$2/curve.csv" 2>/dev/null ;;
+samples) need_run "$2"; $bb tail -n 20 "$R/$2/samples.txt" 2>/dev/null ;;
+inspect) need_run "$2"; py tiny.py "$R/$2" inspect "$3" ;;
+compare) shift; printf '%-16s %-14s %-16s %-16s %s\n' run method learning testing seconds
+       for r in "$@"; do need_run "$r"; v() { $bb grep "^$1=" "$R/$r/results.txt" 2>/dev/null | $bb cut -d= -f2; }
+           printf '%-16s %-14s %-16s %-16s %s\n' "$r" "$($bb grep '^method=' "$R/$r/settings.txt" | $bb cut -d= -f2)" "$(v final_learning_loss)" "$(v final_testing_loss)" "$(v seconds)"; done ;;
+note)  need_run "$2"; echo "$(date '+%F %T') $3" >> "$R/$2/notebook.txt"; echo "Noted." ;;
+*) /usr/bin/sed -n '2,19p' "$0"; exit 1 ;;
+esac

@@ -337,6 +337,12 @@ send("doas sh -c '/usr/local/bin/echoes stop; /usr/local/bin/echoes chat storyte
 wait("Echos are stopped", timeout=30, password="arise"); wait("$ ")
 ok("Echo: engine and brain downloaded and fingerprint-checked; an Echo answered and wrote its diary; STOP stops every Echo")
 
+# The Lab (its engine only on the Asus; here: runs, settings, clone-and-change-one-thing, the methods shelf).
+send("printf 'abc abc abc\\n' > /tmp/d.txt; doas sh -c '/usr/local/bin/lab new r1 from-scratch /tmp/d.txt; /usr/local/bin/lab clone r1 r2 lr=0.01; /usr/local/bin/lab show r2 | grep -q lr=0.01 && echo LAB-$((40+2)); /usr/local/bin/lab methods | grep -c \"When it fails\"'")
+wait("LAB-42", timeout=60, password="arise"); wait("$ ")
+send("doas lab fit r1"); wait("isn't installed: lab install", timeout=30, password="arise"); wait("$ ")
+ok("the Lab: runs as folders with every setting, clone with one thing changed, the methods shelf (its engine waits for the Asus)")
+
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 

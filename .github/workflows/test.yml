@@ -92,6 +92,23 @@ jobs:
           sudo iptables -P FORWARD ACCEPT
           rm -f h.key g.key ca.key server.key
 
+      - name: The Lab's trainer, tried on this computer (its engine only runs in the Lab's room on the Asus)
+        run: |
+          python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          python3 - <<'PY'
+          text = "".join("the golem wakes and walks to the river. " * 3 + "\n" for _ in range(200))
+          open("lab-data.txt", "w").write(text)
+          PY
+          for r in r1 r2; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt
+            printf 'method=from-scratch\nsteps=120\nsample_every=60\nseed=7\n' > lab-$r/settings.txt
+            python3 recipe/lab/tiny.py lab-$r > lab-$r.out; done
+          cmp lab-r1/results.txt lab-r2/results.txt 2>/dev/null || diff <(grep loss lab-r1/results.txt) <(grep loss lab-r2/results.txt)
+          grep -q "final_learning_loss" lab-r1/results.txt && [ "$(wc -l < lab-r1/curve.csv)" -gt 5 ] && grep -q "== step 120 ==" lab-r1/samples.txt
+          python3 recipe/lab/tiny.py lab-r1 inspect "the golem wa" | tee lab-inspect.txt; grep -q "sure" lab-inspect.txt
+          python3 recipe/lab/fit.py lab-r1 | tee lab-fit.txt; grep -q "FITS" lab-fit.txt
+          head -n 3 lab-r1/curve.csv; tail -n 1 lab-r1/curve.csv
+          echo "OK: the Lab: a tiny brain learned from scratch (curve, samples, results), the same seed gave the same result, inside the brain, will it fit"
+
       - name: A tiny brain for Echo's test (stories260K, about 1 MB), served to the virtual laptop
         run: |
           mkdir -p out/brains
