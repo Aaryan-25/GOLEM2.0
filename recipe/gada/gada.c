@@ -47,7 +47,9 @@ static void font_load(float size) {
     SDL_UpdateTexture(ftex, NULL, rgba, 512 * 4); SDL_SetTextureBlendMode(ftex, SDL_BLENDMODE_BLEND);
     free(a); free(rgba); fs = size; cw = ch['M' - 32].xadvance; lh = size * 1.25f;
 }
+static FILE *dump;                     /* touch /tmp/gada-dump-now: the texts of one frame, with where, go to /tmp/gada-drawn.txt (for tests) */
 static void put(const char *s, int n, float x, float y, int shade) {      /* shade: 0..255 grey */
+    if (dump) fprintf(dump, "%4.0f,%4.0f %3d %.*s\n", x, y, shade, n, s);
     SDL_SetTextureColorMod(ftex, shade, shade, shade);
     float px = x, py = y + fs * 0.8f;
     for (int i = 0; i < n && s[i]; i++) {
@@ -636,6 +638,8 @@ int main(int argc, char **argv) {
         if (tfd >= 0) { char buf[4096]; ssize_t n; while ((n = read(tfd, buf, sizeof buf)) > 0) for (ssize_t i = 0; i < n; i++) tputc(buf[i]); gada_x += n ? 3 : 0; }
         if (tpid > 0 && waitpid(tpid, NULL, WNOHANG) == tpid) { tpid = 0; close(tfd); tfd = -1; term_start(); }
         for (int i = 0; i < ndocs; i++) if (docs[i].dirty && SDL_GetTicks() - docs[i].edited > 2000) { if (save(&docs[i])) strike_at = SDL_GetTicks(); }
+        if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
         draw(); SDL_RenderPresent(ren);
+        if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }
     }
 }
