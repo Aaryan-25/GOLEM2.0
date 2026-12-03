@@ -606,7 +606,7 @@ int main(int argc, char **argv) {
                     if (k == SDLK_UP) sug_sel = sug_sel ? sug_sel - 1 : nsug - 1; else if (k == SDLK_DOWN) sug_sel = (sug_sel + 1) % nsug;
                     else if (k == SDLK_ESCAPE || (k == SDLK_RETURN && !sug_fix)) { nsug = 0; if (k == SDLK_RETURN) ins_text(d, "\n"); }
                     else sug_take(d);
-                } else if (!d && area == A_CODE && !prompt_kind && !ctrl && !alt && ((k >= SDLK_1 && k <= SDLK_9) || k == SDLK_R || k == SDLK_N || k == SDLK_O || k == SDLK_B || k == SDLK_T || k == SDLK_Q)) {
+                } else if (!d && !fullterm && area == A_CODE && !prompt_kind && !ctrl && !alt && ((k >= SDLK_1 && k <= SDLK_9) || k == SDLK_R || k == SDLK_N || k == SDLK_O || k == SDLK_B || k == SDLK_T || k == SDLK_Q)) {
                     swallow = 1;                                       /* the dashboard: one letter each */
                     if (k >= SDLK_1 && k <= SDLK_9) { if (k - SDLK_1 < ndash) open_file(dash[k - SDLK_1]); }
                     else if (k == SDLK_R) { char l[12][512]; int c = list_read("session", l, 12); for (int i = 0; i < c; i++) open_file(l[i]); if (!c) say("No last session yet."); }

@@ -354,7 +354,7 @@ static void term_key(SDL_Keycode k, int ctrl, int alt, int shift) {
     Term *t = T(); if (!t) return;
     if (note_on) {
         if (*suggest_cmd) { if (k == SDLK_Y) { term_cmd(suggest_cmd); swallow = 1; } suggest_cmd[0] = 0; note_on = 0; return; }
-        if (careful_wait) { careful_wait = 0; note_on = 0; if (k == SDLK_Y) { term_send("\r", 1); swallow = 1; } else say("Not run."); return; }
+        if (careful_wait) { careful_wait = 0; note_on = 0; swallow = 1; if (k == SDLK_Y) term_send("\r", 1); else say("Not run."); return; }
         if (ask_echo && k == SDLK_Y) { ask_echo = 0; note_on = 0; swallow = 1; explain_echo(t); return; }
         if (k == SDLK_DOWN) { note_top++; return; } if (k == SDLK_UP) { if (note_top) note_top--; return; }
         if (k == SDLK_PAGEDOWN) { note_top += 15; return; } if (k == SDLK_PAGEUP) { note_top = note_top > 15 ? note_top - 15 : 0; return; }
