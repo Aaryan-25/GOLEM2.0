@@ -19,7 +19,19 @@ tok = AutoTokenizer.from_pretrained(S["brain"]); tok.pad_token = tok.pad_token o
 model = AutoModelForCausalLM.from_pretrained(S["brain"], **kw)
 model = get_peft_model(model, LoraConfig(r=int(S["rank"]), lora_alpha=2 * int(S["rank"]), task_type="CAUSAL_LM"))
 dev = next(model.parameters()).device
-lines = [l.strip() for l in open(S["data"] if os.path.isabs(S["data"]) else os.path.join(run, S["data"]), encoding="utf-8") if l.strip()]
+if len(sys.argv) > 2 and sys.argv[2] == "say":              # an answer from the brain with this run's add-on
+    from peft import PeftModel
+    model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(S["brain"], **kw), os.path.join(run, "adapter")); model.eval()
+    enc = tok([sys.argv[3]], return_tensors="pt").to(next(model.parameters()).device)
+    out = model.generate(**enc, max_new_tokens=80, do_sample=False)
+    print(tok.decode(out[0][enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()); sys.exit(0)
+data = S["data"] if os.path.isabs(S["data"]) else os.path.join(run, S["data"])
+if S["method"] == "feedback":     # learning from my thumbs: the 👍 answers (votes.tsv: up/down TAB text); 👎 only counted for now
+    data = os.path.join(run, "votes.tsv")
+    lines = [l.split("\t", 1)[1].strip() for l in open(data, encoding="utf-8") if l.startswith("up\t")]
+    if len(lines) < 5: sys.exit("Too few 👍 votes yet (%d): at least 5." % len(lines))
+else:
+    lines = [l.strip() for l in open(data, encoding="utf-8") if l.strip()]
 opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=float(S["lr"]))
 g = torch.Generator().manual_seed(int(S["seed"])); steps = int(S["steps"]); B = int(S["batch"]); start = time.time()
 with open(os.path.join(run, "curve.csv"), "w") as curve, open(os.path.join(run, "samples.txt"), "w") as samples:

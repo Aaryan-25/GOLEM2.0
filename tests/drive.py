@@ -350,6 +350,9 @@ send("printf 'abc abc abc\\n' > /tmp/d.txt; doas sh -c '/usr/local/bin/lab new r
 wait("LAB-42", timeout=60, password="arise"); wait("$ ")
 send("doas lab fit r1"); wait("isn't installed: lab install", timeout=30, password="arise"); wait("$ ")
 ok("the Lab: runs as folders with every setting, clone with one thing changed, the methods shelf (its engine waits for the Asus)")
+send("printf 'mail me at a.b@x.com\\nmail me at a.b@x.com\\n\\ncall +91 98765 43210 or see https://x.org/a\\n' > /tmp/raw.txt; doas sh -c '/usr/local/bin/lab data /tmp/raw.txt chats; /usr/local/bin/lab vote r1 up fine'")
+wait("4 lines in, 2 out; private bits taken out: 3", timeout=30, password="arise"); wait("$ ")
+ok("the Lab's data lab: e-mails, numbers and links taken out, repeats and empty lines out, kept as a version; thumbs kept")
 
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")

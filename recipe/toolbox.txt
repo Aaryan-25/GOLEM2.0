@@ -58,3 +58,7 @@ tar           # packs your files into one (saves on the pendrive)
 gzip          # makes saves smaller
 gunzip        # opens saves again
 nc            # sends a page to a network printer (printing, without a big print system)
+wc            # counts lines (Echo feeding, the Lab)
+awk          # picks and cleans lines (Echo, the Lab's data lab)
+shuf          # picks an Echo's sample messages at random
+od            # a random coin for the Lab's blind tests

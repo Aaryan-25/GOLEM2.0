@@ -108,6 +108,18 @@ jobs:
           python3 recipe/lab/fit.py lab-r1 | tee lab-fit.txt; grep -q "FITS" lab-fit.txt
           head -n 3 lab-r1/curve.csv; tail -n 1 lab-r1/curve.csv
           echo "OK: the Lab: a tiny brain learned from scratch (curve, samples, results), the same seed gave the same result, inside the brain, will it fit"
+          python3 recipe/lab/tiny.py lab-r1 say "the golem" | tee lab-say.txt; [ -s lab-say.txt ]
+          # The Lab's other layers on a tiny Hugging Face brain (tiny-gpt2, a few MB; the versions are the Lab's lock.txt's)
+          python3 -m pip install --quiet transformers==5.25.1 peft==0.22.0 accelerate==1.16.0 safetensors==0.8.0 tokenizers==0.23.3 huggingface_hub==2.5.0
+          python3 -c "from huggingface_hub import snapshot_download as d; d('sshleifer/tiny-gpt2', local_dir='hf-tiny')"
+          for r in fb te; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt; done
+          printf 'method=feedback\nsteps=4\nbatch=2\nblock=32\nbrain=%s\n' "$PWD/hf-tiny" > lab-fb/settings.txt
+          for i in 1 2 3 4 5; do printf 'up\tthe golem wakes %s\n' $i >> lab-fb/votes.tsv; done; printf 'down\tno\n' >> lab-fb/votes.tsv
+          python3 recipe/lab/lora.py lab-fb && python3 recipe/lab/lora.py lab-fb say "the golem" && grep -q method=feedback lab-fb/results.txt
+          printf 'steps=4\nbatch=2\nblock=32\nbrain=%s\nteacher=%s\n' "$PWD/hf-tiny" "$PWD/hf-tiny" > lab-te/settings.txt
+          python3 recipe/lab/teach.py lab-te && [ -d lab-te/student ]
+          HOME=$PWD python3 recipe/lab/mix.py hf-tiny lab-te/student 0.5 && ls mixes
+          echo "OK: the Lab's layers: say, learning from thumbs (feedback), teacher -> student, mixing two brains"
 
       - name: A tiny brain for Echo's test (stories260K, about 1 MB), served to the virtual laptop
         run: |

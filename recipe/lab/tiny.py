@@ -54,6 +54,15 @@ def write(prompt="\n", n=200, temp=1.0, g=None):
             idx = torch.cat([idx, torch.multinomial(p, 1, generator=g).view(1, 1)], 1)
     model.train(); return "".join(letters[i] for i in idx[0].tolist())
 
+if len(sys.argv) > 2 and sys.argv[2] == "say":           # it carries on from my text
+    model.load_state_dict(torch.load(ck, map_location=dev)); model.eval()
+    s = sys.argv[3] if len(sys.argv) > 3 else "\n"
+    idx = torch.tensor([[stoi.get(c, 0) for c in s[-T:]]], device=dev); g = torch.Generator(device="cpu").manual_seed(1)
+    with torch.no_grad():
+        for _ in range(120):
+            p = F.softmax(model(idx[:, -T:])[0, -1] / 0.8, -1).cpu(); idx = torch.cat([idx, torch.multinomial(p, 1, generator=g).view(1, 1).to(dev)], 1)
+    print("".join(letters[i] for i in idx[0, len(s[-T:]):].tolist())); sys.exit(0)
+
 if len(sys.argv) > 2 and sys.argv[2] == "inspect":       # inside the brain
     model.load_state_dict(torch.load(ck, map_location=dev)); model.eval()
     s = sys.argv[3] if len(sys.argv) > 3 else "\n"

@@ -14,6 +14,10 @@
 #   lab runs | show RUN | curve RUN | samples RUN | inspect RUN 'TEXT'   watch it learn, look inside
 #   lab compare RUN RUN...         a score table side by side
 #   lab note RUN 'TEXT'            the lab notebook
+#   lab say RUN 'TEXT'             what it answers;  lab blind RUN RUN 'TEXT' then lab pick N 1|2|same
+#   lab vote RUN up|down 'ANSWER'  thumbs (a feedback run learns from them)
+#   lab data FILE NAME             the data lab: private bits and repeats out, a new version each time
+#   lab mix BRAIN BRAIN [SHARE]    two brains of the same shape mixed;  METHOD teacher: settings teacher=, brain=
 # Runs live in /home/.lab/runs; the engine in /home/.lab/engine. A run learns with no internet, as you,
 # in the Lab's room (its own kernel group: the Lantern and the Mask see it).
 bb=/usr/local/bin/busybox
@@ -35,9 +39,9 @@ py() {   # py SCRIPT ARGS: in the Lab's room (no internet, as you, nothing else 
 METHODS='from-scratch|A tiny brain learned from nothing, one letter at a time (like shloka-gpt).|Fails when the data is too small (it memorises) or the brain too big for the data.
 lora|A small add-on learned on top of a brain, which stays as it is (LoRA).|Fails when the task is far from what the brain knows, or the rank is too small.
 qlora|LoRA with the brain squeezed to 4 bits, so medium brains fit the 4 GB card (QLoRA).|Slightly worse than LoRA; needs the NVIDIA card.
-feedback|Learning from your thumbs up and down (preferences). Later layer.|Fails with too few votes.
-teacher|A big brain teaches a small one (distillation). Later layer.|The student can only be as good as what it sees.
-mix|Mixing two brains of the same shape. Later layer.|Different shapes cannot mix.
+feedback|Learning from your thumbs up and down (lab vote): an add-on learned from the answers you liked.|Fails with too few votes (at least 5).
+teacher|A big brain teaches a small one of the same family to guess like it (distillation).|The student can only be as good as what it sees.
+mix|Mixing two brains of the same shape, weight by weight (lab mix).|Different shapes cannot mix.
 notes|Notes without training (reading its folder before answering) for comparison.|Fails when the notes do not hold the answer.
 squeeze|Squeezing a brain smaller (llama-quantize).|Too much squeezing makes it forget.'
 
@@ -57,13 +61,14 @@ install)
 methods) echo "$METHODS" | while IFS='|' read -r m how fails; do echo "$m: $how"; echo "   When it fails: $fails"; done ;;
 new)
     name_ok "$2"; [ -d "$R/$2" ] && { echo "There's already a run called \"$2\"."; exit 1; }
-    case "$3" in from-scratch|lora|qlora) ;; *) echo "Method: from-scratch, lora or qlora (lab methods)"; exit 1 ;; esac
+    case "$3" in from-scratch|lora|qlora|feedback|teacher) ;; *) echo "Method: from-scratch, lora, qlora, feedback or teacher (lab methods)"; exit 1 ;; esac
     $bb mkdir -p "$R/$2"
     { echo "# $3. Every setting, with its starting value (and what happens if pushed too far, in lab show)."
       echo "method=$3"; echo "seed=1"; echo "steps=500"; echo "lr=$([ "$3" = from-scratch ] && echo 0.003 || echo 0.0002)"
       echo "batch=$([ "$3" = from-scratch ] && echo 16 || echo 4)"; echo "block=$([ "$3" = from-scratch ] && echo 64 || echo 256)"
       [ "$3" = from-scratch ] && { echo "layers=2"; echo "heads=2"; echo "width=64"; echo "dropout=0.0"; }
       [ "$3" != from-scratch ] && { echo "rank=8"; echo "brain="; echo "brain_billions=1.0"; }
+      [ "$3" = teacher ] && echo "teacher="
       echo "card_gb=4"; echo "data=data.txt"; } > "$R/$2/settings.txt"
     [ -f "$4" ] && $bb cp "$4" "$R/$2/data.txt"
     [ -f "$R/$2/data.txt" ] && echo "data_version=$($bb sha256sum "$R/$2/data.txt" | $bb cut -c1-12)" >> "$R/$2/settings.txt"
@@ -76,7 +81,8 @@ clone) need_run "$2"; name_ok "$3"; [ -d "$R/$3" ] && { echo "There's already a 
 fit)   need_run "$2"; py fit.py "$R/$2" ;;
 start) need_run "$2"; m=$($bb grep '^method=' "$R/$2/settings.txt" | $bb cut -d= -f2)
        truth "run $2 started"; echo "$(date '+%F %T') started" >> "$R/$2/log.txt"
-       if [ "$m" = from-scratch ]; then py tiny.py "$R/$2" 2>&1 | /usr/bin/tee -a "$R/$2/log.txt"; else py lora.py "$R/$2" 2>&1 | /usr/bin/tee -a "$R/$2/log.txt"; fi
+       case "$m" in from-scratch) s=tiny.py ;; teacher) s=teach.py ;; *) s=lora.py ;; esac
+       py "$s" "$R/$2" 2>&1 | /usr/bin/tee -a "$R/$2/log.txt"
        truth "run $2 ended" ;;
 queue) case "$2" in
        go) while [ -s "$LAB/queue.txt" ]; do r=$(/usr/bin/head -n 1 "$LAB/queue.txt"); /usr/bin/sed -i 1d "$LAB/queue.txt"; "$0" start "$r"; done ;;
@@ -89,9 +95,35 @@ show)  need_run "$2"; $bb cat "$R/$2/settings.txt"; $bb cat "$R/$2/results.txt" 
 curve) need_run "$2"; $bb cat "$R/$2/curve.csv" 2>/dev/null ;;
 samples) need_run "$2"; $bb tail -n 20 "$R/$2/samples.txt" 2>/dev/null ;;
 inspect) need_run "$2"; py tiny.py "$R/$2" inspect "$3" ;;
-compare) shift; printf '%-16s %-14s %-16s %-16s %s\n' run method learning testing seconds
+say)   need_run "$2"; m=$($bb grep '^method=' "$R/$2/settings.txt" | $bb cut -d= -f2)
+       [ "$m" = from-scratch ] && py tiny.py "$R/$2" say "$3" || py lora.py "$R/$2" say "$3" ;;
+blind) # two runs answer the same thing as 1 and 2, in a random order; I pick without knowing which is which
+       need_run "$2"; need_run "$3"; [ -n "$4" ] || { echo "Use: lab blind RUN RUN 'TEXT'"; exit 1; }
+       $bb mkdir -p "$LAB/blind"; n=$(($($bb ls "$LAB/blind" | $bb wc -l) + 1))
+       if [ $(($($bb od -An -N1 -tu1 /dev/urandom) % 2)) = 0 ]; then a=$2 b=$3; else a=$3 b=$2; fi
+       echo "1=$a" > "$LAB/blind/$n.txt"; echo "2=$b" >> "$LAB/blind/$n.txt"
+       echo "== 1 =="; "$0" say "$a" "$4"; echo "== 2 =="; "$0" say "$b" "$4"
+       echo "Blind test $n: lab pick $n 1|2|same" ;;
+pick)  [ -f "$LAB/blind/$2.txt" ] || { echo "No blind test $2."; exit 1; }; $bb grep -q '^picked=' "$LAB/blind/$2.txt" && { echo "Already picked."; exit 1; }
+       case "$3" in 1|2) w=$($bb grep "^$3=" "$LAB/blind/$2.txt" | $bb cut -d= -f2); echo "picked=$w" >> "$LAB/blind/$2.txt"
+                         echo "$(date '+%F %T') blind test $2: won" >> "$R/$w/blind.txt"; echo "You picked $w." ;;
+                    same) echo "picked=same" >> "$LAB/blind/$2.txt"; echo "A draw: $($bb grep '^[12]=' "$LAB/blind/$2.txt" | $bb cut -d= -f2 | $bb tr '\n' ' ')" ;;
+                    *) echo "1, 2 or same"; exit 1 ;; esac ;;
+vote)  need_run "$2"; case "$3" in up|down) ;; *) echo "Use: lab vote RUN up|down 'ANSWER'"; exit 1 ;; esac
+       printf '%s\t%s\n' "$3" "$(printf '%s' "$4" | $bb tr '\t\n' '  ')" >> "$R/$2/votes.tsv"; $bb chown "$me" "$R/$2/votes.tsv"
+       echo "Kept: $($bb grep -c '^up' "$R/$2/votes.tsv") up, $($bb grep -c '^down' "$R/$2/votes.tsv") down (a feedback run learns from them)." ;;
+data)  # the data lab: private bits out (e-mails, phone numbers, links), empty and repeated lines out; a new version
+       [ -f "$2" ] || { echo "Use: lab data FILE NAME"; exit 1; }; name_ok "$3"; $bb mkdir -p "$LAB/data"
+       v=1; while [ -f "$LAB/data/$3.v$v.txt" ]; do v=$((v+1)); done; o=$LAB/data/$3.v$v.txt
+       /usr/bin/sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[e-mail]/g; s#https?://[^ ]+#[link]#g; s/\+?[0-9][0-9 -]{8,}[0-9]/[number]/g' "$2" \
+         | $bb awk 'NF && !seen[$0]++' > "$o"; $bb chown "$me" "$o"
+       echo "$($bb wc -l < "$2") lines in, $($bb wc -l < "$o") out; private bits taken out: $($bb grep -o '\[e-mail\]\|\[link\]\|\[number\]' "$o" | $bb wc -l)."
+       echo "Kept as $o (version $v; a run notes which version it learned from)." ;;
+mix)   [ -d "$2" ] && [ -d "$3" ] || { echo "Use: lab mix BRAIN-FOLDER BRAIN-FOLDER [SHARE 0.5]"; exit 1; }
+       $bb mkdir -p "$LAB/mixes"; $bb chown "$me" "$LAB/mixes"; py mix.py "$2" "$3" "${4:-0.5}" && truth "two brains mixed" ;;
+compare) shift; printf '%-16s %-14s %-16s %-16s %-8s %s\n' run method learning testing seconds blind-wins
        for r in "$@"; do need_run "$r"; v() { $bb grep "^$1=" "$R/$r/results.txt" 2>/dev/null | $bb cut -d= -f2; }
-           printf '%-16s %-14s %-16s %-16s %s\n' "$r" "$($bb grep '^method=' "$R/$r/settings.txt" | $bb cut -d= -f2)" "$(v final_learning_loss)" "$(v final_testing_loss)" "$(v seconds)"; done ;;
+           printf '%-16s %-14s %-16s %-16s %-8s %s\n' "$r" "$($bb grep '^method=' "$R/$r/settings.txt" | $bb cut -d= -f2)" "$(v final_learning_loss)" "$(v final_testing_loss)" "$(v seconds)" "$($bb cat "$R/$r/blind.txt" 2>/dev/null | $bb wc -l)"; done ;;
 note)  need_run "$2"; echo "$(date '+%F %T') $3" >> "$R/$2/notebook.txt"; echo "Noted." ;;
-*) /usr/bin/sed -n '2,19p' "$0"; exit 1 ;;
+*) /usr/bin/sed -n '2,24p' "$0"; exit 1 ;;
 esac
