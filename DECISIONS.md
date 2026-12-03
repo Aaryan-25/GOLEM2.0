@@ -179,3 +179,6 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself: the VPN takes WireGuard (.conf) and OpenVPN (.ovpn) files; while one is on, everything goes through it and nothing can go around it (only its server is reachable directly); lookups go through it too.
 - 📝 decided by itself (fixes found by the Lantern's tests): the toolbox's `pgrep -x` never matched programs started by their full path (tests now use `pgrep '^name$'`, and some earlier "closed" checks were passing by accident); the laptop's inside line (lo) is switched on at the start; golem-input notices new keyboards within a second; pendrive saves use `tar -X`.
 - 📝 decided by itself: online AI = `doas ask` through golem-reports (only the typed words go; answers kept in /home/.lantern/ask); the friend's files in the Golem Key app = `doas friend` over the app's private line; Windows sees only GOLEMBOX\SWAP; per-app site lists are built with the Mask's rooms.
+
+## 3 Dec 2026
+- **Reaching the Asus: direct only, no relays** (Builder's ❓). I don't have a router, so no port forwarding: the phone and laptops reach the Asus when they're on the same network (same hotspot or Wi-Fi), and across networks only if a direct path happens to work.
