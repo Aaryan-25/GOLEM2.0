@@ -566,8 +566,9 @@ ok("the loaded save brought your files back as they were (a file changed after s
 send("doas sh -c '/usr/local/bin/mask unlock >/dev/null; echo x >> /usr/local/bin/laptop; /usr/local/bin/busybox reboot'")
 wait("ssword:", timeout=30); send("golemtest")
 wait("your password:", timeout=400); send("golemtest")
-if wait("Going back to room a", "login:", timeout=400) != "Going back to room a":
-    fail("a changed system file in room B wasn't caught at the start")
+r = wait("Going back to room a", "login:", "your password:", timeout=400)
+if r == "login:": fail("a changed system file in room B wasn't caught at the start")
+if r == "your password:": send("golemtest")   # it went back and asks again (the "going back" line may only reach the screen); room A is checked below
 login("golemtest")
 send("grep -o 'golem.room=[ab]' /proc/cmdline")
 if wait("golem.room=a", "golem.room=b", timeout=30) != "golem.room=a": fail("it didn't go back to room A")
