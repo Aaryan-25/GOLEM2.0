@@ -208,6 +208,14 @@ send("curl -s -m 3 http://1.2.3.4:53/; curl -s -m 3 https://8.8.8.8/; curl -s -m
 r = wait("\n3", "\n2", "\n1", "\n0", timeout=40, password="arise"); wait("$ ")
 if r != "\n3": fail("not every way around the Lantern's lookups was blocked (" + r.strip() + " of 3)")
 ok("lookups around the Lantern, secret lookups (DNS over HTTPS and TLS) are all stopped")
+# No lookup, no connection (the Auditor's later item: secret-lookup servers nobody listed): an address nobody looked
+# up through the Lantern can't be reached; the same site by its name can.
+send("/usr/sbin/dnsmasq --version | grep -c ' nftset' | sed s/^/NFTSET=/; curl -s -m 5 -o /dev/null https://140.82.112.4/ || echo BARE-STOPPED-$((40+2)); curl -s -m 10 -o /dev/null -w 'NAMED=%{http_code}\\n' https://github.com/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep 'no lookup, no connection' | grep -c 'packets [1-9]' | sed s/^/LOOKFIRST=/")
+if wait("NFTSET=1", "NFTSET=0", timeout=30) != "NFTSET=1": fail("the Lantern's lookup helper can't fill the firewall's looked-up list (dnsmasq without nftset)")
+wait("BARE-STOPPED-42", timeout=30); wait("NAMED=200", "NAMED=301", timeout=40)
+if wait("LOOKFIRST=1", "LOOKFIRST=0", "LOOKFIRST=2", timeout=30, password="arise") == "LOOKFIRST=0": fail("an address nobody looked up wasn't stopped by the 'no lookup, no connection' rule")
+wait("$ ")
+ok("no lookup, no connection: an address nobody looked up (a hidden lookup server) can't be reached; sites by name can")
 
 # Every new USB device waits for my yes.
 mon("device_add usb-kbd,id=newkbd"); time.sleep(4)

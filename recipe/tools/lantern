@@ -51,6 +51,9 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
     echo "table inet lantern {"
     echo "  set doh4 { type ipv4_addr; elements = { $DOH4 } }"
     echo "  set doh6 { type ipv6_addr; elements = { $DOH6 } }"
+    h=$(get lantern_lookup_hours 24)
+    echo "  set looked4 { type ipv4_addr; flags timeout; timeout ${h}h; }"
+    echo "  set looked6 { type ipv6_addr; flags timeout; timeout ${h}h; }"
     echo "  chain input { type filter hook input priority 0; policy drop;"
     echo "    iif lo accept"
     if [ "$1" = lit ]; then
@@ -85,6 +88,16 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
         echo "    icmp type echo-request accept"
         echo "    icmpv6 type { echo-request, nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept"
         [ -s "$L/my-rules.nft" ] && /usr/bin/sed 's/^/    /' "$L/my-rules.nft"
+        if [ -e "$R/nftset-ok" ]; then
+            echo "    oifname \"golemasus\" accept comment \"the tunnel to the Asus\""
+            echo "    udp sport 41641 accept comment \"the tunnel to the Asus, direct\""   # fixed: Tailscale's own port (tools/asus)
+            echo "    ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } accept comment \"my own network (printers, the Asus at home)\""   # fixed: the private address ranges (the internet's own rule)
+            echo "    ip6 daddr { fe80::/10, fc00::/7 } accept comment \"my own network\""   # fixed: the private address ranges (the internet's own rule)
+            [ -s "$R/vpn" ] && for e in $(echo "$veps" | $bb tr ',' ' '); do
+                case "$e" in *:*) echo "    ip6 daddr $e accept comment \"the VPN's server\"" ;; *) echo "    ip daddr $e accept comment \"the VPN's server\"" ;; esac; done
+            echo "    oifname != \"golemvpn\" ip daddr != @looked4 counter drop comment \"no lookup, no connection\""
+            echo "    oifname != \"golemvpn\" ip6 daddr != @looked6 counter drop comment \"no lookup, no connection\""
+        fi
         if [ -s "$R/vpn" ]; then
             echo "    oifname \"$vdev\" accept comment \"through the VPN\""
             echo "    oifname \"golemasus\" accept comment \"the tunnel to the Asus\""
@@ -110,6 +123,14 @@ lookups() {   # the lookup helper's settings, then (re)start it
     if [ "$(get lantern_blocklist on)" = on ]; then
         [ -s "$R/blocklist" ] || $bb gunzip -c /usr/local/lib/golem/blocklist.gz > "$R/blocklist"
     else : > "$R/blocklist"; fi
+    # No lookup, no connection (the Auditor's later item: secret-lookup servers nobody listed): every address the
+    # lookup helper hands out goes into the firewall's "looked up" list; an address nobody looked up can't be
+    # reached (except my own network and the tunnel to the Asus). So a program can't use a hidden lookup server
+    # by its bare address: it has to ask by name, and then the name is in the records (and the blocklist applies).
+    $bb rm -f "$R/nftset-ok"
+    if [ "$(get lantern_lookup_first on)" = on ] && /usr/sbin/dnsmasq --version 2>/dev/null | $bb grep -q ' nftset'; then
+        echo "nftset=/#/4#inet#lantern#looked4,6#inet#lantern#looked6" >> "$R/mine.conf"; : > "$R/nftset-ok"
+    fi
     [ -e "$R/upstream" ] || : > "$R/upstream"; $bb chmod 644 "$R/upstream"
     $bb chmod 644 "$R/blocklist" "$R/mine.conf"     # (the lookup helper reads these as its own user)
     # The records are admin's; the lookup helper (its own user) may only reach its one file in there.
