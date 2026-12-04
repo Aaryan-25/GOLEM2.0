@@ -997,8 +997,16 @@ if wait("Ready.", "failed", "Couldn't", timeout=900, password="arise") != "Ready
 wait("$ ")
 ok("saves on the pendrive: made, listed, and loaded (it comes back on the next start)")
 
+# First as the First-day guide says: FATE > SPELL > Password (the page's own steps: current, new, new again).
+send("doas sh -c 'P=/usr/local/lib/golem/pages; PANEL_INPUT=arise $P password do current; PANEL_INPUT=golemtest2 $P password do new; PANEL_INPUT=golemtest2 $P password do again'")
+if wait("Password changed", "Nothing changed", "didn't", "don't match", timeout=300, password="arise") != "Password changed":
+    fail("changing the password on SPELL > Password failed")
+wait("$ ")
+PW = "golemtest2"
+ok("the password changed on SPELL > Password (current, then the new one twice), as the First-day guide says")
+# Then as the Flashing guide says: doas golem-passwd in a terminal.
 send("doas golem-passwd")
-wait("Current password:", password="arise"); send("arise")
+wait("Current password:", password="golemtest2"); send("golemtest2")
 wait("New password:"); send("golemtest")
 wait("again:"); send("golemtest")
 if wait("Password changed", "Nothing changed", "didn't", timeout=120) != "Password changed":
