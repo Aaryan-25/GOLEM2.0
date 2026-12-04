@@ -10,7 +10,8 @@
 #                           every system file's fingerprint, itself checked against the start room)
 #   mask lock | unlock      the system files (/usr) read-only, or briefly writable (the Drivers page)
 #   mask harden             (the start script) lock the kernel down: no peeking, no new code sneaking in
-#   mask start-chain        (the start script) what started, as the security chip (TPM) recorded it,
+#   mask start-chain [learn]  (the start script) what started, as the security chip (TPM) recorded it (learn: accept
+#                           this start as the good one, after a BIOS change you made),
 #                           compared with the last good start
 #   mask paused             programs paused for changing many of your files fast
 #   mask resume PID | end PID      let a paused (or unknown) program go on, or end it
@@ -90,6 +91,7 @@ start-chain)
     # The security chip (TPM) records each step of the start (the boot menu measures the kernel, the
     # starter pack and the start line into its records 8 and 9). The Mask compares them with the last
     # good start; after an update the new start is learned (update writes /home/.mask/learn).
+    [ "$2" = learn ] && { : > "$M/learn"; log mask "start chain: asked to learn this start (by ${DOAS_USER:-root})"; }   # (after a BIOS change you made)
     t=/sys/class/tpm/tpm0/pcr-sha256
     [ -r "$t/8" ] || { echo "No security chip (TPM) switched on: the normal start check only."; exit 0; }
     now="$($bb cat "$t/8") $($bb cat "$t/9")"  # fixed: the security chip's records 8 and 9 hold the boot menu's measurements

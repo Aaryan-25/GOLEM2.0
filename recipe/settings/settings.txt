@@ -44,6 +44,8 @@ echo|echo_remember_tokens|2048|256-32768|How much a new Echo can hold in mind at
 lab|lab_steps|500|1-1000000|How many steps a new Lab run learns for.
 lab|lab_seed|1|0-999999|A new Lab run's seed (the same seed gives the same result).
 lab|lab_card_gb|4|1-48|The memory of the graphics card the Lab plans for (GB; the Asus has 4).
+lab|practice_memory_mb|2048|1024-8192|The practice room's memory (a whole GOLEM2.0 inside a pretend computer, for the learning corner); it starts only on a laptop with 3 times this.
+lab|practice_disk_mb|4096|2048-32768|The practice room's disk size (its own copy of GOLEM2.0 and an empty data room).
 gada|gada_autosave_ms|2000|500-60000|How long after my last key GADA saves by itself (milliseconds).
 gada|gada_undo|40|5-500|How many steps Ctrl+Z can go back.
 gada|gada_suggest_after|3|1-10|How many letters before GADA offers words from my files.

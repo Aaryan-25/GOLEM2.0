@@ -1,0 +1,61 @@
+#!/usr/local/bin/sh
+# guide: every guide of GOLEM2.0, one search over everything, and the offline helper. No internet, ever.
+# Use:
+#   guide                    the guides, one line each (start here: guide start)
+#   guide NAME               read one (rescue, handbook, first-day, flashing, security, privacy, errors, backup,
+#                            laptops, keys, settings, truth-log, golem-key, echo-and-lab, extensions-and-mods, faq,
+#                            porting, developer, learning, glossary, start)
+#   guide find WORDS         search every guide, every Info page (FATE's I), MAP.md and the glossary at once
+#   guide ask QUESTION       "how do I...?": the best passages for it; on a laptop with an Echo called "helper"
+#                            (the Asus), that Echo answers from them (offline, in its own room)
+#   guide simpler PAGE       an Info page said in easier words by the "helper" Echo (PAGE: a FATE page's id)
+#   guide confused           the pages you marked "this confused me" (C in FATE's Info), to be made clearer
+# The guides are also in GOLEMBOX/guides (readable from Windows or a phone when GOLEM2.0 won't start), and in
+# the repo (docs/).
+bb=/usr/local/bin/busybox
+D=/usr/local/share/golem/guides
+I=/usr/local/share/golem/info
+M=/usr/local/share/golem/MAP.md
+names() { for f in "$D"/*.md; do [ -f "$f" ] && echo "${f##*/}"; done | /usr/bin/sed 's/\.md$//'; }
+show() { if [ -t 1 ] && [ -x /usr/bin/less ]; then /usr/bin/less -R "$1"; else $bb cat "$1"; fi; }
+passages() {   # passages WORDS: the best paragraphs for these words, from every guide and Info page (at most 5)
+    $bb awk -v q="$*" 'BEGIN { n = split(tolower(q), w, " ") }
+        FNR == 1 { if (para != "") score(); para = ""; src = FILENAME }
+        /^[[:space:]]*$/ { score(); para = ""; next }
+        { para = para $0 "\037" }
+        END { score() }
+        function score(  s, i, t) { if (para == "") return; t = tolower(para); s = 0
+            for (i = 1; i <= n; i++) if (length(w[i]) > 2 && index(t, w[i])) s++
+            if (s > 0) { sub("^/usr/local/share/golem/", "", src); printf "%d\t--- from %s:\037%s\n", s, src, para } }' "$D"/*.md "$I"/*.txt 2>/dev/null |
+        $bb sort -t "$(printf '\t')" -k1,1 -rn | /usr/bin/head -n 5 | $bb cut -f2- | $bb tr '\037' '\n'   # fixed: the five best passages (enough to answer, short enough for a small brain)
+}
+case "$1" in
+"")  echo "GOLEM2.0's guides (guide NAME reads one; guide find WORDS searches them all):"
+     for n in $(names); do printf '  %-20s %s\n' "$n" "$($bb sed -n 's/^# //p' "$D/$n.md" | /usr/bin/head -n 1)"; done ;;
+find)
+     shift; [ -n "$1" ] || { echo "What should I look for? guide find WORDS"; exit 1; }
+     $bb grep -rin -- "$*" "$D" "$I" "$M" 2>/dev/null | /usr/bin/sed "s#^/usr/local/share/golem/##" | /usr/bin/head -n 60   # fixed: the first 60 places (more: a narrower word)
+     $bb grep -rilq -- "$*" "$D" "$I" "$M" 2>/dev/null || echo "Nothing found for \"$*\". Try a shorter or different word (the glossary: guide glossary)." ;;
+ask)
+     shift; [ -n "$1" ] || { echo "What do you want to know? guide ask 'how do I ...'"; exit 1; }
+     p=$(passages "$*")
+     [ -n "$p" ] || { echo "Nothing in the guides matches that. Try guide find with one word."; exit 0; }
+     if [ -d /home/.echo/echos/helper ] && [ -x /home/.echo/engine/bin/llama-completion ]; then
+         /usr/local/bin/echoes chat helper "Answer my question using ONLY these passages from GOLEM2.0's guides. Say which guide. If they don't answer it, say so.
+$p
+My question: $*"
+     else
+         echo "The best passages for that (an Echo called \"helper\" would answer from them: the Echo and Lab guide says how):"; echo "$p"
+     fi ;;
+simpler)
+     [ -f "$I/$2.txt" ] || { echo "No Info page called \"$2\" (the page ids: guide find, or $I)."; exit 1; }
+     [ -d /home/.echo/echos/helper ] || { echo "\"Say it simpler\" needs an Echo called \"helper\" (the Echo and Lab guide says how; best on the Asus)."; exit 1; }
+     /usr/local/bin/echoes chat helper "Say this in much easier words, short sentences, an example for each idea. Keep every fact:
+$($bb sed -n '/^simple:/,/^deep:/p' "$I/$2.txt")" ;;
+confused)
+     f=/home/.golem/confused.txt
+     [ -s "$f" ] || { echo "Nothing marked yet (press C in FATE's Info on anything that confused you)."; exit 0; }
+     echo "Marked \"this confused me\" (when | page | layer):"; $bb cat "$f" ;;
+*)   [ -f "$D/$1.md" ] || { echo "No guide called \"$1\". The guides:"; names | /usr/bin/sed 's/^/  /'; exit 1; }
+     show "$D/$1.md" ;;
+esac

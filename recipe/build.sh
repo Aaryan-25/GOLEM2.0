@@ -241,9 +241,9 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd tools/golem-roomheader tools/bt "$ROOT/usr/local/bin/"
+cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd tools/golem-roomheader tools/bt tools/guide tools/practice "$ROOT/usr/local/bin/"
 cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look "$ROOT/usr/local/bin/"
-for t in update save laptop golem-install start golem-passwd golem-roomheader bt golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
+for t in update save laptop golem-install start golem-passwd golem-roomheader bt guide practice golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
@@ -360,6 +360,9 @@ mkdir -p "$ROOT/usr/local/lib/golem"
 # programs; MAP.md itself goes along, for reading.
 (cd "$ROOT" && find ./etc -type f -perm -u+x -print0 | sort -z | xargs -0 -r sha256sum) > "$ROOT/usr/local/lib/golem/system-etc-programs.sha256"
 cp MAP.md "$ROOT/usr/local/share/golem/MAP.md"
+# Every guide (docs/), for "guide" and FATE's search; the same files go into GOLEMBOX/guides below, readable from
+# Windows or a phone when GOLEM2.0 won't start.
+mkdir -p "$ROOT/usr/local/share/golem/guides" && cp docs/*.md "$ROOT/usr/local/share/golem/guides/"
 (cd "$ROOT" && find ./usr -type f ! -path ./usr/local/lib/golem/system.sha256 -print0 | sort -z | xargs -0 sha256sum) \
     > "$ROOT/usr/local/lib/golem/system.sha256"
 sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum
@@ -384,6 +387,7 @@ mkfs.vfat -F 32 -C -n GOLEMBOX /tmp/box.img $(( BOX * 1024 ))   # fixed: KB in a
 mcopy -s -i /tmp/box.img /tmp/key/GOLEM-KEY.cmd /tmp/key/golem-key /tmp/packs ::/
 printf 'This is GOLEM2.0s letterbox.\r\n- GOLEM-DIARY.TXT: what GOLEM2.0 found on its last start.\r\n- To give GOLEM2.0 your GitHub token: save it here as github-token.txt.\r\n  On the next start it is moved somewhere safe and deleted from here.\r\n- GOLEM-KEY.cmd: double-click it in Windows to run GOLEM2.0 inside Windows (the Golem Key app).\r\n  Start GOLEM2.0 once from the boot menu first: that prepares it.\r\n' > /tmp/readme.txt
 mcopy -i /tmp/box.img /tmp/readme.txt ::/README.TXT
+mmd -i /tmp/box.img ::/guides && mcopy -i /tmp/box.img docs/*.md ::/guides/    # (the guides, readable from Windows)
 
 echo "== Step 7: make the system room (1 GB, room to grow)"
 USED=$(du -xsm "$ROOT" | cut -f1); echo "Inside: ${USED} MB of 1024 MB"

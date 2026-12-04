@@ -1,0 +1,59 @@
+#!/usr/local/bin/sh
+# practice: the practice room (the Council, 4 Dec; the Asus's): a whole copy of GOLEM2.0 running inside a pretend
+# computer, to learn on (the learning corner's exercises: Linux, the start, the shell, C, networking, Git). Break
+# anything in it: your real GOLEM2.0 and your files are never touched, and "practice reset" makes it new.
+# Use (as admin):
+#   doas practice              how it is
+#   doas practice start        open it on this screen (the first time it makes its own disk from the copy of
+#                              GOLEM2.0 in GOLEMBOX: a few minutes). It asks your password like the real one.
+#                              Leave: type poweroff inside it (or Ctrl+A, then X).
+#   doas practice reset        back to a fresh copy
+#   doas practice remove       its disk gone
+# It has no internet and none of your files (its own data room, empty). It needs practice_memory_mb of memory for
+# itself, so it's the Asus's: on a laptop with less than 3 times that, it says so and doesn't start.
+bb=/usr/local/bin/busybox
+P=/home/.practice
+Q=/usr/local/bin/qemu-system-x86_64
+get() { v=$($bb grep "^$1=" /etc/golem/settings.conf 2>/dev/null | $bb tail -n1 | $bb cut -d= -f2-); echo "${v:-$2}"; }
+mem=$(get practice_memory_mb 2048)
+$bb mkdir -p "$P"; $bb chmod 700 "$P"
+running() { for p in /proc/[0-9]*; do $bb tr '\0' ' ' < "$p/cmdline" 2>/dev/null | $bb grep -q "golem.practice=1" && return 0; done; return 1; }
+make_disk() {
+    $bb mkdir -p /run/golem/practice-box
+    $bb mount -t exfat -o ro /run/golem/rooms/box /run/golem/practice-box 2>/dev/null || { echo "GOLEMBOX couldn't be opened."; return 1; }
+    s=/run/golem/practice-box/golem-key/seed.img
+    if [ ! -s "$s" ]; then $bb umount /run/golem/practice-box; echo "There's no copy of GOLEM2.0 in GOLEMBOX yet (the first start makes it)."; return 1; fi
+    echo "Making the practice room's disk from the copy of GOLEM2.0 in GOLEMBOX (a few minutes)..."
+    $bb cp "$s" "$P/disk.img.new"; ok=$?; $bb umount /run/golem/practice-box
+    [ $ok = 0 ] || { $bb rm -f "$P/disk.img.new"; echo "Copying failed (is there enough space? SPELL > Storage)."; return 1; }
+    $bb dd if=/dev/zero of="$P/disk.img.new" bs=1M count=0 seek="$(get practice_disk_mb 4096)" 2>/dev/null   # (room for its own data room)
+    /usr/bin/mv "$P/disk.img.new" "$P/disk.img"
+    /usr/local/bin/mask log practice "practice room made (a fresh copy of GOLEM2.0)" >/dev/null 2>&1
+}
+case "$1" in
+start)
+    total=$($bb awk '/MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
+    [ "$total" -ge $((mem * 3)) ] || { echo "The practice room needs ${mem} MB for itself; this laptop has ${total} MB in all. It's the Asus's (the learning corner's exercises also work in a cage here)."; exit 1; }
+    running && { echo "It's already running."; exit 1; }
+    [ -s "$P/disk.img" ] || make_disk || exit 1
+    accel=tcg; [ -w /dev/kvm ] && accel=kvm
+    $bb mkdir -p /sys/fs/cgroup/golem/cages 2>/dev/null; echo $$ > /sys/fs/cgroup/golem/cages/cgroup.procs 2>/dev/null   # (a heavy job: the guard keeps it in its share)
+    /usr/local/bin/mask log practice "practice room started" >/dev/null 2>&1
+    echo "The practice room is starting (no internet, none of your files). Leave: type poweroff in it, or Ctrl+A then X."
+    exec /usr/bin/setpriv --bounding-set=-all --no-new-privs $Q -machine q35,accel=$accel -m "$mem" -smp 2 \
+        -nographic -no-reboot -vga none -L /usr/local/share/qemu \
+        -kernel /boot/vmlinuz -initrd /boot/initramfs.img \
+        -append "root=/dev/mapper/golem-root golem.root=PARTLABEL=golem-a golem.room=a golem.practice=1 rw init=/usr/local/bin/init console=ttyS0,115200" \
+        -drive "file=$P/disk.img,format=raw,if=virtio" ;;
+reset)
+    running && { echo "Switch it off first (poweroff inside it)."; exit 1; }
+    $bb rm -f "$P/disk.img"; make_disk && echo "The practice room is new again." ;;
+remove)
+    running && { echo "Switch it off first (poweroff inside it)."; exit 1; }
+    $bb rm -f "$P/disk.img"; /usr/local/bin/mask log practice "practice room removed" >/dev/null 2>&1; echo "Removed." ;;
+""|status)
+    if [ -s "$P/disk.img" ]; then echo "The practice room: made ($($bb du -m "$P/disk.img" | $bb cut -f1) MB used)$(running && echo ', running now')."
+    else echo "The practice room: not made yet (doas practice start makes it)."; fi
+    echo "Its exercises: the learning corner (guide learning)." ;;
+*) echo "use: doas practice [start|reset|remove]"; exit 1 ;;
+esac

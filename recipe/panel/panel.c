@@ -17,6 +17,7 @@
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdio.h>
+#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -162,7 +163,7 @@ static void load_look(void);
 static void draw_all(void);
 /* Info (key I, everywhere): two layers, Simple and Deep, from /usr/local/share/golem/info/ID.txt
  * ("simple:" lines, then "deep:" lines). Tab switches the layer; Up/Down scroll; I or Esc closes. */
-static int info_on, info_deep, info_top; static char *info_text;
+static int info_on, info_deep, info_top, info_marked; static char *info_text;
 static char *info_load(const char *id) {
     char p[256]; snprintf(p, sizeof p, "/usr/local/share/golem/info/%s.txt", id);
     FILE *f = fopen(p, "r"); if (!f) return NULL; fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
@@ -172,7 +173,7 @@ static void info_open(void) {
     free(info_text); info_text = npage_ids ? info_load(PAGES[page_ids[sel_page]].id) : NULL;
     if (!info_text) { char t[64]; snprintf(t, sizeof t, "tab-%s", TABS[tab]); for (char *c = t; *c; c++) *c = tolower((unsigned char)*c) == ' ' ? '-' : tolower((unsigned char)*c); info_text = info_load(t); }
     if (!info_text) info_text = strdup("simple:\nNo Info for this yet.\ndeep:\nNo Info for this yet.\n");
-    info_on = 1; info_deep = 0; info_top = 0;
+    info_on = 1; info_deep = 0; info_top = 0; info_marked = 0;
 }
 static void draw_info(void) {
     if (!info_on || !info_text) return;
@@ -189,7 +190,7 @@ static void draw_info(void) {
              s += k; left -= k; while (left > 0 && *s == ' ') { s++; left--; } } while (left > 0);
         c += n; if (*c == '\n') c++;
     }
-    text(&f_small, "Up / Down  scroll      Tab  simple or deep      I or Esc  close      F  find (Info too)", W * 0.08f, H * 0.94f, 0.4f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    text(&f_small, info_marked ? "Marked \"this confused me\": it's on the list to fix (guide confused)." : "Up / Down  scroll      Tab  simple or deep      C  this confused me      I or Esc  close", W * 0.08f, H * 0.94f, 0.4f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 }
 
 /* Runs the choice on the selected row, shows what it said, and refreshes the page. */
@@ -490,6 +491,10 @@ int main(int argc, char **argv) {
                     if (k == SDLK_SPACE && --alert_left == 0) remove("/run/golem/alert");
                 } else if (info_on) {
                     if (k == SDLK_ESCAPE || k == SDLK_I) info_on = 0; else if (k == SDLK_TAB) { info_deep = !info_deep; info_top = 0; }
+                    else if (k == SDLK_C) {   /* "this confused me": a mark on this page's Info, collected for fixing (guide confused) */
+                        FILE *cf = fopen("/home/.golem/confused.txt", "a"); time_t now = time(NULL); char when[32]; strftime(when, sizeof when, "%F %T", localtime(&now));
+                        if (cf) { fprintf(cf, "%s|%s|%s\n", when, npage_ids ? PAGES[page_ids[sel_page]].id : TABS[tab], info_deep ? "deep" : "simple"); fclose(cf); }
+                        info_marked = 1; }
                     else if (k == SDLK_DOWN) info_top++; else if (k == SDLK_UP && info_top) info_top--;
                     else if (k == SDLK_PAGEDOWN) info_top += 15; else if (k == SDLK_PAGEUP) info_top = info_top > 15 ? info_top - 15 : 0;  /* fixed: Page Up and Down in Info move 15 lines (about a screenful) */
                 } else if (!typing && !finding && k == SDLK_I) { info_open();
