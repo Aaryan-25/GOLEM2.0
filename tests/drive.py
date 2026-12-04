@@ -1,6 +1,6 @@
 # The virtual laptop "user": types on GOLEM2.0's text port like a person would, and checks the answers.
 # Used by .github/workflows/test.yml. Prints everything it sees into tests-typed.txt.
-import shutil, os, socket, sys, time
+import re, shutil, os, socket, sys, time
 
 FIRST = os.environ.get("FIRST_VERSION") == "1"   # no tested version on GitHub yet -> skip the update part
 log = open("tests-typed.txt", "w")

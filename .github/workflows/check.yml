@@ -108,7 +108,7 @@ jobs:
         run: |
           sudo apt-get install -yq shfmt cppcheck >/dev/null
           python3 -m pip install --quiet pyflakes==3.4.0   # (sha256 f742a7dbd0d9cb9ea41e9a24a918996e8170c799fa528688d40dd582c8265f4f)
-      - name: The goal board (the kitchen's gate; other goals are warnings for now)
+      - name: The goal board (the kitchen's gate)
         run: sh tests/board.sh
 
   screens:

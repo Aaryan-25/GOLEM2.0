@@ -1,20 +1,24 @@
 #!/bin/sh
 # The goal board (PLAN.md, "From here to the first flash"): every goal is a check the machine runs.
-# The basic board (the first flash, 4 Dec): the kitchen's gate FAILS when a file isn't in MAP.md or a download
-# isn't fingerprinted (and check.yml cooks only after it passes; publishing also needs every test part passed).
-# The other goals only WARN for now: code checkers (format, unused, repeated code) and every decision in
-# DECISIONS.md linked to the test that proves it. --strict: those fail too (the full board, after the flash).
+# The full board (before the first flash, the Council 4 Dec): the kitchen's gate FAILS when a file isn't in MAP.md, a
+# download isn't fingerprinted, a number is neither a setting nor marked fixed (tests/numbers.py), a decision in
+# DECISIONS.md isn't linked to its test (tests/decisions.py), shellcheck or pyflakes find a mistake, a file breaks the
+# one layout (tabs, spaces at line ends), an Info page or part is missing or stale (tests/info-check.sh), or a guide
+# is missing or broken (tests/docs-check.sh). check.yml cooks only after it passes.
+# Only WARNINGS (said why in the Developer guide): automatic formatters (shfmt, clang-format) and cppcheck's style
+# notes, and repeated code. The code's dense one-line style is on purpose: a formatter would split lines and part a
+# number from the "fixed: why" on its line. --strict: the warnings fail too.
 # (The layout at both screen sizes is checked by tests/layout.py on the test's screens, in check.yml.)
 # Usage: sh tests/board.sh [--strict]     Needs: git, shellcheck; optional: shfmt, cppcheck, pyflakes, npx.
 cd "$(dirname "$0")/.." || exit 1
-W=$(mktemp); trap 'rm -f "$W"' EXIT
+W=$(mktemp); G=$(mktemp); trap 'rm -f "$W" "$G"' EXIT
 warn() { echo "  WARNING: $*"; echo x >> "$W"; }
+gate() { echo "  GATE: $*"; echo x >> "$G"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 echo "== The kitchen's gate: every file in MAP.md, every download fingerprinted (tests/map-check.sh)"
-G=$(mktemp); trap 'rm -f "$W" "$G"' EXIT
 sh tests/map-check.sh | while IFS= read -r line; do
-    case "$line" in MAP:\ every*) echo "  $line" ;; MAP:*) echo "  GATE: ${line#MAP: }"; echo x >> "$G" ;; *) echo "  $line" ;; esac
+    case "$line" in MAP:\ every*) echo "  $line" ;; MAP:*) gate "${line#MAP: }" ;; *) echo "  $line" ;; esac
 done
 
 echo "== Code checkers"
@@ -24,7 +28,7 @@ PY=$(git ls-files '*.py')
 for t in shellcheck shfmt clang-format cppcheck pyflakes npx; do have $t || warn "checker missing here, not checked: $t"; done
 if have shellcheck; then
     n=$(shellcheck -S warning -f gcc $SH 2>/dev/null | tee /tmp/board-sc.txt | wc -l)
-    [ "$n" = 0 ] || { warn "shellcheck (mistakes and unused things in shell scripts): $n"; head -n 10 /tmp/board-sc.txt | sed 's/^/      /'; }
+    [ "$n" = 0 ] || { gate "shellcheck (mistakes in shell scripts; the rules switched off are explained in .shellcheckrc): $n"; head -n 10 /tmp/board-sc.txt | sed 's/^/      /'; }
 fi
 if have shfmt; then
     n=$(shfmt -l -i 4 -ci $SH 2>/dev/null | wc -l)
@@ -40,7 +44,7 @@ if have cppcheck; then
 fi
 if have pyflakes; then
     n=$(pyflakes $PY 2>&1 | tee /tmp/board-py.txt | grep -c .)
-    [ "$n" = 0 ] || { warn "pyflakes (unused things in Python): $n"; head -n 10 /tmp/board-py.txt | sed 's/^/      /'; }
+    [ "$n" = 0 ] || { gate "pyflakes (mistakes and unused things in Python): $n"; head -n 10 /tmp/board-py.txt | sed 's/^/      /'; }
 fi
 if have npx; then
     npx --yes jscpd@4.0.5 --silent --min-lines 8 --reporters console --format "bash,c,python,powershell" recipe tests > /tmp/board-dup.txt 2>&1
@@ -48,13 +52,28 @@ if have npx; then
     [ "$n" = 0 ] || { warn "repeated code (8+ same lines in two places): $n"; grep -E "Clone found" -A2 /tmp/board-dup.txt | head -n 12 | sed 's/^/      /'; }
 fi
 
+n=0; for f in $SH $C $PY; do grep -qP '\t|[ \t]+$' "$f" 2>/dev/null && { [ $n -lt 5 ] && echo "      $f"; n=$((n + 1)); }; done
+[ "$n" = 0 ] && echo "  the one layout: no tabs, no spaces at line ends (shell, C, Python)" || gate "layout: $n files have tabs or spaces at line ends"
+
+echo "== No hidden numbers: every number a setting, or marked fixed with why (tests/numbers.py)"
+python3 tests/numbers.py | while IFS= read -r line; do
+    case "$line" in *"no hidden numbers"*|"NUMBERS: 0 lines"*) echo "  $line" ;; *) gate "${line#NUMBERS: }" ;; esac
+done
+
 echo "== Every decision in DECISIONS.md linked to the test that proves it (tests/decisions.txt)"
 python3 tests/decisions.py | while IFS= read -r line; do
-    case "$line" in WARNING:*) warn "${line#WARNING: }" ;; *) echo "  $line" ;; esac
+    case "$line" in WARNING:*) gate "${line#WARNING: }" ;; *) echo "  $line" ;; esac
+done
+python3 tests/decisions.py | grep -q '^WARNING' || echo "  OK: every decision is linked to the test that proves it"
+
+for chk in info-check docs-check; do
+    [ -f "tests/$chk.sh" ] || continue
+    echo "== tests/$chk.sh"
+    sh "tests/$chk.sh" | while IFS= read -r line; do case "$line" in FAIL:*) gate "${line#FAIL: }" ;; *) echo "  $line" ;; esac; done
 done
 
 n=$(wc -l < "$W"); g=$(wc -l < "$G")
 echo "== Goal board: $g gate failures, $n warnings"
-[ "$g" != 0 ] && { echo "FAIL: the kitchen's gate is closed (a file not in MAP.md, or a download without a fingerprint)"; exit 1; }
+[ "$g" != 0 ] && { echo "FAIL: the kitchen's gate is closed (see the GATE lines above)"; exit 1; }
 [ "$1" = --strict ] && [ "$n" != 0 ] && { echo "FAIL: the full board isn't clean yet"; exit 1; }
 exit 0

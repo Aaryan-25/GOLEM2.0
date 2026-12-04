@@ -64,7 +64,7 @@ for SRC in panel/pages panel/start-pages; do
     tch=""; printf '%s\n' "$b" | grep -q 'curl\|lantern lit\|wifi\|/usr/local/bin/update\|asus' && tch="the internet (only while the Lantern is lit); "
     printf '%s\n' "$b" | grep -q '/sys/\|/dev/' && tch="${tch}devices (through /sys and /dev); "
     printf '%s\n' "$b" | grep -q '/home/' && tch="${tch}files in the data room; "
-    echo "${tch:-only GOLEM2.0's own settings and state.}"
+    if [ -n "$tch" ]; then echo "$tch"; else echo "only GOLEM2.0's own settings and state."; fi
     echo "# Its room"
     case "$SRC" in panel/pages) echo "FATE's: admin after your password; what it starts keeps its own room (rooms, cages, Echos)." ;; *) echo "The Start panel's: no password, only what this page offers." ;; esac
     echo "# What it writes to the truth log"

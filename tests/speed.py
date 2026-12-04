@@ -8,7 +8,7 @@
 # processor, Echo and a cage together and a slow pendrive, keys still answer within 0.1 s.
 # For now every target is a WARNING (the goal board's first phase): it prints PASS or WARN and the
 # numbers, and fails only with GOAL_STRICT=1 (the kitchen's gate, later).
-import os, re, socket, statistics, sys, time
+import os, re, socket, sys, time
 
 T_START = float(os.environ.get("T_START", time.time()))     # when the virtual laptop was switched on
 PW = os.environ.get("PW", "golemtest")

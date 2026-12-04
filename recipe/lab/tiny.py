@@ -4,7 +4,7 @@
 #      python tiny.py RUN-FOLDER inspect "TEXT"   which next letters it considers after TEXT, and how sure
 # Writes into the run folder: curve.csv (step, learning loss, testing loss), samples.txt (a sample every
 # few steps), checkpoint.pt, results.txt. Same seed, same data, same settings -> the same result.
-import math, os, sys, time
+import os, sys, time
 import torch, torch.nn as nn, torch.nn.functional as F
 
 run = sys.argv[1]

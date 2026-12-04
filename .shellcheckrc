@@ -1,0 +1,15 @@
+# shellcheck's rules for GOLEM2.0 (the goal board runs it on every shell script; a warning fails the board).
+# The few rules switched off here are switched off on purpose, each for a reason that's true of all our scripts:
+# SC3043 SC3045 SC3040: the toolbox's sh (BusyBox ash) has "local", "read -t" and "set -o pipefail".
+disable=SC3043,SC3045,SC3040
+# SC2154: variables handed in from outside (udhcpc's $ip/$dns, OpenVPN's $foreign_option_N, dracut's $moddir,
+#   a sourced settings file's names): set, just not in the script itself.
+disable=SC2154
+# SC2046 SC2254: word splitting and patterns on purpose: lists of names (firmware patterns, programs, addresses).
+disable=SC2046,SC2254
+# SC2034: loop counters that only count (for i in 1 2 3) and fields read only to skip them.
+disable=SC2034
+# SC1010: "done" said as a word inside an echo, not the end of a loop.
+disable=SC1010
+# SC2010: "ls | grep" on the engine's own fixed file names (no spaces, no odd letters).
+disable=SC2010

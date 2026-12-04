@@ -16,7 +16,7 @@ if [ -n "$net" ]; then
     printf '#!/bin/sh\n[ "$1" = bound ] && { ip addr add "$ip/$mask" dev "$interface"; ip route add default via "$router"; for d in $dns; do echo "nameserver $d"; done > /etc/resolv.conf; }\n' > /tmp/dhcp; chmod +x /tmp/dhcp
     mkdir -p /etc; udhcpc -i eth0 -s /tmp/dhcp -q -n >/dev/null 2>&1
 fi
-cd /home
+cd /home || exit 1
 echo                                  # (a fresh line, after the pretend PC's own start messages)
 if [ -n "$cmd" ]; then
     echo "$cmd" | base64 -d > /tmp/cmd 2>/dev/null; sh /tmp/cmd 2>&1; echo "== CAGE DONE =="

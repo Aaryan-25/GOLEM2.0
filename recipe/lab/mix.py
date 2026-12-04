@@ -1,7 +1,6 @@
 # The Lab's mixing: two brains of the same shape, weight by weight (A*share + B*(1-share)).
 # Use: python mix.py A-FOLDER B-FOLDER SHARE   (writes the mix next to the runs: /home/.lab/mixes/A+B-SHARE)
 import os, sys
-import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 a, b, share = sys.argv[1], sys.argv[2], float(sys.argv[3])
 A = AutoModelForCausalLM.from_pretrained(a); B = AutoModelForCausalLM.from_pretrained(b).state_dict()

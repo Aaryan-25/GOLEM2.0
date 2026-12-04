@@ -27,7 +27,7 @@ set)   l=$(line "$2"); [ -n "$l" ] || { echo "No setting $2."; exit 1; }
 reset) [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-setting reset $2"; exit 1; }
        if [ "$2" = all ]; then : > "$SET"; echo "Every setting is back to its starting value."; exit; fi
        l=$(line "$2"); [ -n "$l" ] || { echo "No setting $2."; exit 1; }
-       for f in "$SET"; do $bb grep -v "^$2=" "$f" > "$f.new" 2>/dev/null; /usr/bin/mv "$f.new" "$f" 2>/dev/null; done; $bb chmod 644 "$SET"
+       $bb grep -v "^$2=" "$SET" > "$SET.new" 2>/dev/null; /usr/bin/mv "$SET.new" "$SET" 2>/dev/null; $bb chmod 644 "$SET"
        /usr/local/bin/mask log setting "$2 back to its start" >/dev/null 2>&1; echo "$2 = $(now "$2") (its starting value)" ;;
 ""|-h) /usr/bin/sed -n '2,8p' "$0" ;;
 *)     now "$1" ;;

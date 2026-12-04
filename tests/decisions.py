@@ -15,7 +15,9 @@ decisions = [plain(l[2:]) for l in open("DECISIONS.md") if l.startswith("- ") an
 links = []
 for l in open("tests/decisions.txt"):
     if l.strip() and not l.startswith("#") and "|" in l:
-        k, how = l.rsplit("|", 1); links.append((plain(k), how.strip()))
+        k, how = l.rsplit("|", 1)
+        if not plain(k): print(f"WARNING: a line in tests/decisions.txt has no decision words (it would match everything): {l.strip()[:80]}"); continue
+        links.append((plain(k), how.strip()))
 import os
 TEST_FILES = ("tests/drive.py", "tests/key-test.ps1", ".github/workflows/test.yml", "tests/speed.py", "tests/part.py",
               "tests/map-check.sh", "tests/numbers.py", "tests/info-check.sh", "tests/board.sh")
