@@ -29,7 +29,8 @@ clashes() {   # two mods changing the same setting: the later one in the load or
 }
 apply() {   # settings: mine stay; the mods' (in load order, locked ones refused) go on top, each key once
     $bb mkdir -p /etc/golem; P=/etc/golem/settings.mods.conf; : >> "$SET"; : >> "$P"
-    $bb grep -vxFf "$P" "$SET" > "$SET.base" 2>/dev/null || $bb cp "$SET" "$SET.base"; [ -s "$P" ] || $bb cp "$SET" "$SET.base"
+    # (grep answers 1 when no line is left, e.g. every setting came from a mod: that's fine, not a failure)
+    $bb grep -vxFf "$P" "$SET" > "$SET.base" 2>/dev/null; [ $? -le 1 ] || $bb cp "$SET" "$SET.base"; [ -s "$P" ] || $bb cp "$SET" "$SET.base"
     { safe || for n in $(ordered); do [ -f "$D/$n/settings.conf" ] || continue
           $bb grep -v '^#' "$D/$n/settings.conf" | while IFS= read -r l; do k=${l%%=*}; [ -n "$k" ] && [ "$k" != "$l" ] || continue
               if echo "$k" | $bb grep -Eq "$LOCKED"; then /usr/local/bin/mask log mod "REFUSED: mod $n tried to change $k (locked)" >/dev/null 2>&1; echo "Refused: $n can't change $k (it guards GOLEM2.0)." >&2; continue; fi
