@@ -25,7 +25,7 @@ stamp: 58f83b84eec5
 simple: Everything running now, biggest first; close what you don't need.
 common: Close a program that's stuck (Enter twice); let a paused one go on.
 note: Programs the Mask paused (changing many of your files) show here too. Ctrl+Alt+Backspace (the rescue key) stops every heavy job at once.
-stamp: e3548fa4665f
+stamp: 410e96ee1661
 === startup
 simple: What starts with GOLEM2.0, in order; switch a non-core part off for the next start.
 common: Look at what starts; switch off something you never use.

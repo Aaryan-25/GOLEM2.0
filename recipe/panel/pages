@@ -155,6 +155,11 @@ password.do)
     esac ;;
 
 running.show)
+    for p in /proc/[0-9]*; do   # (paused by the Mask, for changing many of your files: go on, or end it)
+        [ "$($bb awk '{print $3}' "$p/stat" 2>/dev/null)" = T ] || continue; n=${p##*/}; name=$($bb cat "$p/comm")
+        row "Paused: $name ($n)" "" "resume $n" "Paused by the Mask (it changed many of your files). Enter: let it go on, if it's yours."
+        sure "   End $name" "" "end $n" "Enter twice: end it (then load a save if your files were scrambled)."
+    done
     txt "Running now" "memory" "Everything running, biggest first. Enter: close it (Enter twice)."
     for p in /proc/[0-9]*; do
         n=${p##*/}; [ "$n" = 1 ] && continue
@@ -165,7 +170,12 @@ running.show)
             sure "$name" "$(mb "$kb")" "close $n" "CORE part: closing it can break GOLEM2.0 (Enter twice)." ;;
         *)  sure "$name" "$(mb "$kb")" "close $n" "Enter twice: close it." ;; esac
     done ;;
-running.do) n=${act#close }; kill "$n" 2>/dev/null && echo "Closed." || echo "It had already stopped." ;;
+running.do)
+    case $act in
+        resume\ *) /usr/local/bin/mask resume "${act#resume }" ;;
+        end\ *)    /usr/local/bin/mask end "${act#end }" ;;
+        *) n=${act#close }; kill "$n" 2>/dev/null && echo "Closed." || echo "It had already stopped." ;;
+    esac ;;
 
 startup.show)
     txt "What starts" "" "From /etc/inittab, in order. Enter twice: stop it starting (or start it again)."
