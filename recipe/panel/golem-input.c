@@ -6,7 +6,9 @@
  *                                  password again (a real lock screen comes later). Any key undims.
  *                                  Re-reads /etc/golem/settings.conf on HUP (the Power page sends it).
  *                                  Ctrl+Alt+Esc anywhere: the Lantern's panic key (goes dark at once,
- *                                  every USB device cut; "lantern panic").
+ *                                  every USB device cut; "lantern panic"). Ctrl+Alt+End: Echo's STOP key.
+ *                                  Ctrl+Alt+Backspace: the rescue key (golem-guard rescue: every heavy job
+ *                                  stopped, stuck screens ended); it works even when the screen is stuck.
  *   golem-input repeat slow|normal|fast    how soon and how fast a held key repeats (every keyboard)
  *   golem-input look               the black-and-white filter and night light on the text screens
  *                                  (their 16 colours), from settings.conf
@@ -15,6 +17,9 @@
  */
 #include <dirent.h>
 #include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
 #include <linux/input.h>
 #include <poll.h>
 #include <signal.h>
@@ -140,7 +145,7 @@ static int someone_logged_in(void) {     /* a shell on a text screen */
     return yes;
 }
 /* The panic key: Ctrl+Alt+Esc (held Ctrl and Alt, any side, then Esc). */
-static int ctrl, alt;
+static int ctrl, alt, rescue_on = 1;
 static void panic_key(const struct input_event *ev) {
     if (ev->type != EV_KEY) return;
     if (ev->code == KEY_LEFTCTRL || ev->code == KEY_RIGHTCTRL) ctrl = ev->value != 0;
@@ -148,9 +153,18 @@ static void panic_key(const struct input_event *ev) {
     else if (ev->code == KEY_ESC && ev->value == 1 && ctrl && alt) {
         pid_t p = fork();
         if (p == 0) { execl("/usr/local/bin/lantern", "lantern", "panic", (char *)0); _exit(1); }
+    } else if (ev->code == KEY_END && ev->value == 1 && ctrl && alt) {      /* Echo's STOP key */
+        pid_t p = fork();
+        if (p == 0) { execl("/usr/local/bin/echoes", "echoes", "stop", (char *)0); _exit(1); }
+    } else if (ev->code == KEY_BACKSPACE && ev->value == 1 && ctrl && alt && rescue_on) {   /* the rescue key (never hang) */
+        pid_t p = fork();
+        if (p == 0) { execl("/usr/local/bin/golem-guard", "golem-guard", "rescue", (char *)0); _exit(1); }
+    } else if (ev->code == KEY_T && ev->value == 1 && ctrl && alt) {        /* Ctrl+Alt+T: the terminal, full screen */
+        int f = open("/run/golem/want-terminal", O_WRONLY | O_CREAT | O_TRUNC, 0666); if (f >= 0) { fchmod(f, 0666); close(f); }
     }
 }
 static void idle(void) {
+    mlockall(MCL_CURRENT | MCL_FUTURE); setpriority(PRIO_PROCESS, 0, -15);   /* (my keys answer even under full load) */
     signal(SIGHUP, on_hup);
     signal(SIGCHLD, SIG_IGN);                  /* the panic key's helper cleans up after itself */
     DIR *d = opendir("/sys/class/backlight"); struct dirent *e;
@@ -158,7 +172,8 @@ static void idle(void) {
     if (d) closedir(d);
     int dim = 0, lock = 0; time_t last = time(NULL), rescan = 0; int dimmed = 0;
     for (;;) {
-        if (reload) { reload = 0; dim = minutes("idle_dim", "2"); lock = minutes("idle_lock", "5"); }
+        if (reload) { reload = 0; dim = minutes("idle_dim", "2"); lock = minutes("idle_lock", "5");
+                      char r[24]; setting("rescue_key", r, sizeof r, "on"); rescue_on = strcmp(r, "off") != 0; }
         if (time(NULL) - rescan >= 1) { open_devices(); rescan = time(NULL); }    /* new keyboards */
         if (poll(fds, nfds, 1000) > 0) {
             struct input_event ev; int any = 0;

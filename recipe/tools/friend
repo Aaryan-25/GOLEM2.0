@@ -6,6 +6,8 @@
 #   friend get WINDOWS-FILE [HERE] copy a file here (into your home folder if HERE isn't given)
 #   friend put FILE WINDOWS-FOLDER copy a file there (a file with the same name is replaced)
 #   friend swap                    what's in SWAP      friend swap put FILE | swap get NAME [HERE]
+#   (put: Windows programs, scripts, shortcut tricks and Office files with macros stop at the Mask's
+#    door; add --yes after put if you're sure: friend put --yes FILE FOLDER)
 bb=/usr/local/bin/busybox
 line=$(/usr/local/bin/save line)
 [ -n "$line" ] || { echo "The friend's files are there only inside the Golem Key app."; exit 1; }
@@ -32,8 +34,9 @@ get() {   # get WINDOWS-FILE LOCAL-FILE
     done
     /usr/bin/mv "$2.part" "$2"; $bb chown "$me" "$2" 2>/dev/null; echo "Copied here: $2 ($total bytes)"
 }
-put() {   # put LOCAL-FILE WINDOWS-FILE
+put() {   # put LOCAL-FILE WINDOWS-FILE  (the Mask's door first: Windows programs, scripts, macros need yes)
     [ -f "$1" ] || { echo "No file $1."; return 1; }
+    /usr/local/bin/mask door $yes "$1" || return 1
     p=$(b64 "$2"); n=$(size "$1"); i=0; off=0
     while :; do
         piece=$($bb dd if="$1" bs=49152 skip=$i count=1 2>/dev/null | $bb base64 -w 0)
@@ -49,6 +52,8 @@ list() {   # list [b64 path]
         case "$x" in D\|*) echo "${x#D|}\\" ;; F\|*) r=${x#F|}; echo "${r#*|}  ($((${r%%|*} / 1024)) KB)" ;; esac
     done
 }
+yes=""; [ "$2" = --yes ] && { yes=--yes; a=$1; shift 2; set -- "$a" "$@"; }
+[ "$1" = swap ] && [ "$3" = --yes ] && { yes=--yes; a=$1; b=$2; shift 3; set -- "$a" "$b" "$@"; }
 case "$1" in
 ls)   if [ -n "$2" ]; then list "$(b64 "$2")"; else list; fi ;;
 get)  [ -n "$2" ] || { echo "Which file?"; exit 1; }

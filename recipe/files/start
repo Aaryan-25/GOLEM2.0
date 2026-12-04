@@ -8,6 +8,11 @@ $bb mountpoint -q /proc || $bb mount -t proc proc /proc
 $bb mountpoint -q /sys  || $bb mount -t sysfs sys /sys
 $bb mountpoint -q /dev  || $bb mount -t devtmpfs dev /dev
 $bb mountpoint -q /run  || $bb mount -t tmpfs run /run
+# The stopwatch (SPEED): how long each part of the start takes (/run/golem/start-times), and the
+# panel's and GADA's open, page and key times (/run/golem/speed.log, written by them as you or admin).
+$bb mkdir -p /run/golem; : >> /run/golem/speed.log; $bb chmod 666 /run/golem/speed.log
+stamp() { echo "$($bb cut -d' ' -f1 /proc/uptime) $1" >> /run/golem/start-times; }
+stamp begin
 
 # Allow saving files on the pendrive.
 $bb mount -o remount,rw /
@@ -20,6 +25,7 @@ $bb hostname golem
 /usr/bin/udevd --daemon
 /usr/bin/udevadm trigger --action=add
 /usr/bin/udevadm settle
+stamp hardware-awake
 
 # The rooms of THIS disk (the one GOLEM2.0 started from), as /run/golem/rooms/start, a, b, box, data.
 # A pendrive and a PC GOLEM2.0 was installed on use the same room names; these links never mix them up.
@@ -122,7 +128,8 @@ if $bb mount "$data" /home 2>/dev/null; then
         if [ -f "/home/.saves/$r/home.tar.gz" ]; then
             echo "GOLEM2.0: bringing your files back as they were in the save \"$r\"..."
             for f in /home/* /home/.[!.]*; do case "$f" in /home/.saves|/home/.update|*'*'*) ;; *) $bb rm -rf "$f" ;; esac; done
-            (cd /home && $bb gunzip -c "/home/.saves/$r/home.tar.gz" | $bb tar -xf -)
+            (cd /home && $bb gunzip -c "/home/.saves/$r/home.tar.gz" | $bb tar -xf -) 2>/run/golem/restore-errors.txt \
+                || echo "GOLEM2.0: the save \"$r\" came back with problems: $(/usr/bin/head -c 300 /run/golem/restore-errors.txt)"
         fi
     fi
     [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }
@@ -130,9 +137,47 @@ else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi
 
+stamp rooms-open
+
+# The Mask's start check: is every system file exactly as cooked (or as the last update left it)?
+# If not, GOLEM2.0 refuses to go on with it: it goes back to the other room (the last good version),
+# once; if that one is changed too, it stays and shows a Red alert.
+$bb mkdir -p /run/golem/start-room
+$bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
+out=$(/usr/local/bin/mask check 2>&1); rc=$?
+here=$(sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); here=${here:-a}
+other=$([ "$here" = a ] && echo b || echo a)
+if [ $rc = 0 ]; then
+    /usr/local/bin/mask log mask "start check: $out"
+    [ -e /run/golem/start-room/golem/fallback ] && { $bb umount /run/golem/start-room
+        $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room && $bb rm -f /run/golem/start-room/golem/fallback; }
+elif [ $rc = 1 ]; then
+    /usr/local/bin/mask log mask "START CHECK FAILED in room $here: $(echo "$out" | $bb tr '\n' ' ')"
+    if [ -s "/run/golem/start-room/golem/$other.sum" ] && [ ! -e /run/golem/start-room/golem/fallback ]; then
+        $bb umount /run/golem/start-room; $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room
+        : > /run/golem/start-room/golem/fallback
+        echo "set default=$([ "$other" = a ] && echo 0 || echo 1)" > /run/golem/start-room/golem/room.cfg
+        $bb umount /run/golem/start-room; $bb sync
+        echo "GOLEM2.0: system files in room $here changed without an update. Going back to room $other..."
+        $bb sleep 3; $bb reboot -f
+    fi
+    : > /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
+fi
+$bb umount /run/golem/start-room 2>/dev/null
+/usr/local/bin/mask start-chain >/dev/null 2>&1
+stamp mask-checked
+
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
 /usr/local/bin/lantern boot
+# Never hang (the Council, 3 Dec): compressed memory, my keys and screens first, heavy jobs last, hard
+# limits for every room and cage (golem-guard setup; golem-guard watch keeps the memory guard running).
+/usr/local/bin/golem-guard setup >> /run/golem/guard.log 2>&1
+stamp lantern-dark
+# Mods: safe mode (the start menu's safe-mode entry) starts with every mod off; otherwise the mods that
+# are on are applied in their load order (the guards stay locked: golem-mod refuses them).
+grep -q 'golem.safe=1' /proc/cmdline && : > /run/golem/safe-mode
+[ -n "$(ls /home/.golem/mods 2>/dev/null)" ] && /usr/local/bin/golem-mod apply >/dev/null 2>&1
 
 # The letterbox (GOLEMBOX): a small room Windows can open. Two jobs:
 #  1. If you put github-token.txt in it, move the token to where only admin can read it,
@@ -153,6 +198,8 @@ if [ -e /run/golem/rooms/box ] && { $bb mount -t exfat /run/golem/rooms/box /mnt
         echo "== Version: $($bb cat /etc/golem/version)   Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
         echo "== Laptop: $(/usr/local/bin/laptop)   (card: $($bb basename "$(/usr/local/bin/laptop card)"))"
         echo "== Rooms mounted"; $bb grep -E "^/dev" /proc/mounts
+        echo "== Speed (seconds since the kernel started): $($bb tr '\n' ' ' < /run/golem-unlock-times 2>/dev/null)$($bb tr '\n' ' ' < /run/golem/start-times)"
+        echo "== Memory (MB):"; $bb free -m
         echo "== Hardware-waker running? $($bb pgrep udevd >/dev/null && echo yes || echo NO)"
         echo "== Keyboards and other input devices"; $bb cat /proc/bus/input/devices
         echo "== USB devices"; for d in /sys/bus/usb/devices/*; do
@@ -163,6 +210,8 @@ if [ -e /run/golem/rooms/box ] && { $bb mount -t exfat /run/golem/rooms/box /mnt
     } > /mnt/GOLEM-DIARY.TXT 2>&1
     $bb umount /mnt
 fi
+
+stamp letterbox-written
 
 # Your Control Panel settings that live outside it: key repeat, the text screens' look,
 # the battery's charge limit and the keyboard light (settings.conf; the panel's pages change them).
@@ -175,3 +224,11 @@ kl=$($bb grep '^keylight=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f
 vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)
 /usr/bin/amixer -q set Master "${vol:-60%}" unmute 2>/dev/null
 /usr/bin/amixer -q set Capture nocap 2>/dev/null
+# The Mask: system files locked (read-only until the next update), the kernel locked down.
+/usr/local/bin/mask lock >/dev/null 2>&1
+/usr/local/bin/mask harden >/dev/null 2>&1
+# The boot menu's note: this start finished, so the menu stays hidden next time (the Council, 4 Dec).
+$bb mkdir -p /run/golem/start-room && $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room 2>/dev/null && {
+    [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && /bin/sh /etc/golem/grubenv.sh 0 > /run/golem/start-room/golem/grubenv
+    $bb umount /run/golem/start-room; }
+stamp end

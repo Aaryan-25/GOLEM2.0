@@ -1,10 +1,13 @@
 #!/usr/local/bin/sh
 # start: the Start panel. Opens by itself after you log in on the first text screen; type "start" to
 # open it again. CONTINUE comes back here; FATE opens the Control Panel (it asks your password).
+[ -e /run/golem/want-terminal ] && rm -f /run/golem/want-terminal
 while :; do
     doas -n /usr/local/bin/panel start 2>/dev/null; code=$?
     case $code in
         10) doas /usr/local/bin/panel ;;           # FATE: the Control Panel, then back to the Start panel
+        20) doas -n /usr/local/bin/gada ;;         # GADA: the editor and terminal (it becomes you at once)
+        21) doas -n /usr/local/bin/gada --terminal ;;   # the terminal, full screen (Ctrl+Alt+T, or the Start panel)
         *)  break ;;                               # CONTINUE (or the panel couldn't open)
     esac
 done

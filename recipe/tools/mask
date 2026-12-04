@@ -1,0 +1,206 @@
+#!/usr/local/bin/sh
+# mask: the Mask, GOLEM2.0's eyes inside (nothing happens inside without it seeing).
+# Use (as admin):
+#   mask                    how it is now
+#   mask log WHO WHAT       add a line to the truth log (the Lantern, updates, the Mask itself use it)
+#   mask truth [N]          the last N lines of the truth log (plain text, kept forever)
+#   mask verify             check the truth log's chain: every line carries the fingerprint of the
+#                           line before it, so a changed or removed line shows
+#   mask check              (the start script) are the system files exactly as cooked? (the list of
+#                           every system file's fingerprint, itself checked against the start room)
+#   mask lock | unlock      the system files (/usr) read-only, or briefly writable (the Drivers page)
+#   mask harden             (the start script) lock the kernel down: no peeking, no new code sneaking in
+#   mask start-chain        (the start script) what started, as the security chip (TPM) recorded it,
+#                           compared with the last good start
+#   mask paused             programs paused for changing many of your files fast
+#   mask resume PID | end PID      let a paused (or unknown) program go on, or end it
+#   mask map [PROGRAM ROOM] the map is the law: nothing runs that isn't on it (the system files are, by
+#                           their fingerprints); a new program is stopped and asked about once: trusted,
+#                           online, private, cage or block. mask map alone: my map and what's waiting
+#   mask run PROGRAM        run a mapped program in its room
+#   mask allow PROGRAM      (the same as: mask map PROGRAM trusted)
+#   mask door FILE...       may these go to Windows (GOLEMBOX, SWAP)? Windows programs, scripts, shortcut
+#                           tricks and Office files with macros need your yes (--yes)
+#   mask audit              anything on the system that the cook didn't put there (/etc)
+#   mask outside            the outside check, through the tunnel: the Asus keeps the good fingerprints
+#                           of this pendrive's start room (boot menu, kernels, starter packs), and this
+#                           laptop keeps the Asus's; a change without an update = Red alert. (Done with
+#                           every Asus sync.)
+# 📝 based on old Golem: mask/truth.py (the truth log), mask/integrity.py (the start check).
+bb=/usr/local/bin/busybox
+M=/home/.mask
+LOG=$M/truth.log
+SUMS=/usr/local/lib/golem/system.sha256
+$bb mkdir -p "$M" 2>/dev/null; $bb chmod 700 "$M" 2>/dev/null
+
+fp() { printf '%s' "$1" | $bb sha256sum | $bb cut -d' ' -f1; }
+log() {   # log WHO WHAT
+    last=$($bb tail -n 1 "$LOG" 2>/dev/null)
+    prev=$([ -n "$last" ] && fp "$last" || echo 0000000000000000000000000000000000000000000000000000000000000000)
+    echo "$($bb date '+%F %T') | $1 | $(echo "$2" | $bb tr '|\n' '/ ') | prev=$prev" >> "$LOG"
+}
+alert() { /usr/local/bin/golem-watch alert "$1" >/dev/null 2>&1 & }
+
+case "$1" in
+log) shift; who=$1; shift; log "$who" "$*" ;;
+truth) $bb tail -n "${2:-20}" "$LOG" 2>/dev/null ;;
+verify)
+    [ -s "$LOG" ] || { echo "The truth log is empty."; exit 0; }
+    n=0; bad=0; prev=0000000000000000000000000000000000000000000000000000000000000000
+    while IFS= read -r line; do
+        n=$((n+1))
+        [ "${line##*prev=}" = "$prev" ] || { echo "Line $n was changed, or a line before it was removed: $line"; bad=1; }
+        prev=$(fp "$line")
+    done < "$LOG"
+    [ $bad = 0 ] && echo "The truth log is whole: $n lines, none changed or removed." || exit 1 ;;
+check)
+    # The list's own fingerprint is kept in the start room (golem/a.sum, golem/b.sum), written by the
+    # cook and by updates; the list says what every system file must be.
+    { $bb mkdir -p /sys/fs/cgroup/golem/scan; echo $$ > /sys/fs/cgroup/golem/scan/cgroup.procs; } 2>/dev/null   # (a Mask scan: a heavy job, last in line)
+    room=$(/usr/bin/sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); room=${room:-a}
+    want=$($bb cat "/run/golem/start-room/golem/$room.sum" 2>/dev/null)
+    have=$($bb sha256sum "$SUMS" 2>/dev/null | $bb cut -d' ' -f1)
+    if [ -z "$want" ]; then echo "No fingerprint for room $room in the start room: can't check."; exit 2; fi
+    [ "$want" = "$have" ] || { echo "The list of system files was changed."; exit 1; }
+    cd / && /usr/bin/sha256sum -c --quiet "$SUMS" 2>/dev/null | /usr/bin/head -n 5 > /run/golem/check-bad
+    if [ -s /run/golem/check-bad ]; then echo "System files changed without an update:"; $bb cat /run/golem/check-bad; exit 1; fi
+    echo "Every system file is exactly as cooked ($($bb grep -c . "$SUMS") files)." ;;
+lock)
+    /usr/bin/mountpoint -q /usr || /usr/bin/mount --bind /usr /usr
+    /usr/bin/mount -o remount,bind,ro /usr && echo "System files locked." ;;
+unlock)
+    /usr/bin/mountpoint -q /usr && /usr/bin/mount -o remount,bind,rw /usr && echo "System files unlocked (lock again: mask lock)."
+    log mask "system files unlocked by ${DOAS_USER:-root}" ;;
+harden)
+    # The kernel, locked down after the start (📝 decided by itself: the usual hardening switches).
+    for kv in kernel.kptr_restrict=2 kernel.dmesg_restrict=1 kernel.unprivileged_bpf_disabled=1 \
+              net.core.bpf_jit_harden=2 kernel.kexec_load_disabled=1 kernel.yama.ptrace_scope=2 \
+              kernel.perf_event_paranoid=3 kernel.sysrq=0 fs.protected_symlinks=1 fs.protected_hardlinks=1 \
+              fs.protected_fifos=2 fs.protected_regular=2 fs.suid_dumpable=0 kernel.randomize_va_space=2 \
+              net.ipv4.conf.all.rp_filter=1 net.ipv4.conf.all.accept_redirects=0 net.ipv6.conf.all.accept_redirects=0 \
+              net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.all.accept_source_route=0 net.ipv4.tcp_syncookies=1 \
+              dev.tty.ldisc_autoload=0 kernel.unprivileged_userns_clone=1; do
+        k=${kv%%=*}; f=/proc/sys/$(echo "$k" | $bb tr . /); [ -w "$f" ] && echo "${kv#*=}" > "$f"
+    done
+    echo "Kernel hardened." ;;
+start-chain)
+    # The security chip (TPM) records each step of the start (the boot menu measures the kernel, the
+    # starter pack and the start line into its records 8 and 9). The Mask compares them with the last
+    # good start; after an update the new start is learned (update writes /home/.mask/learn).
+    t=/sys/class/tpm/tpm0/pcr-sha256
+    [ -r "$t/8" ] || { echo "No security chip (TPM) switched on: the normal start check only."; exit 0; }
+    now="$($bb cat "$t/8") $($bb cat "$t/9")"
+    room=$(/usr/bin/sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); room=${room:-a}
+    good=$M/start-chain.$room
+    if [ ! -s "$good" ] || [ -e "$M/learn" ]; then
+        echo "$now" > "$good"; $bb rm -f "$M/learn"; log mask "start chain learned for room $room"
+        echo "The security chip's record of this start is now the good one."
+    elif [ "$($bb cat "$good")" = "$now" ]; then
+        echo "The start is exactly the good one (the security chip agrees)."
+    else
+        log mask "START CHAIN CHANGED in room $room: $now"
+        alert "The start changed (boot menu, kernel or starter pack) without an update. Look at the truth log."
+        echo "The start CHANGED (the security chip's record differs)."; exit 1
+    fi ;;
+paused) $bb grep 'PAUSED' "$LOG" 2>/dev/null | $bb tail -n 5 ;;
+resume) [ -n "$2" ] && $bb kill -CONT "$2" && log mask "resumed by ${DOAS_USER:-root}: pid $2" && echo "Going on: $2" ;;
+end)    [ -n "$2" ] && $bb kill -KILL "$2" 2>/dev/null; $bb kill -CONT "$2" 2>/dev/null; log mask "ended by ${DOAS_USER:-root}: pid $2"; echo "Ended: $2" ;;
+allow)  "$0" map "$2" trusted ;;                                  # (the older name for: map it Trusted)
+map)    # The map is the law (the Council, 3 Dec): nothing runs that isn't on it. mask map PROGRAM ROOM
+        MAP=$M/map.txt; : >> "$MAP"; $bb chmod 600 "$MAP"
+        if [ -z "$2" ]; then                                    # my map, and what's waiting for an answer
+            echo "On the map (besides the system files):"; $bb awk '{print "  " $1 "  " $3}' "$MAP"
+            [ -s "$M/asks.txt" ] && { echo "Stopped, waiting for your answer (mask map PROGRAM trusted|online|private|cage|block):"
+                $bb awk -F'\t' '{print "  " $2 "   (suggested: " $4 ")"}' "$M/asks.txt"; }
+            exit 0
+        fi
+        [ -f "$2" ] || { echo "No program $2."; exit 1; }
+        case "$3" in trusted|online|private|cage|block) ;; *) echo "Which room? trusted, online, private, cage or block"; exit 1 ;; esac
+        f=$(/usr/bin/realpath "$2"); sum=$($bb sha256sum "$f" | $bb cut -d' ' -f1)
+        { $bb awk -v f="$f" -v s="$sum" '$3 != f && $2 != s' "$MAP"; printf '%s %s %s\n' "$3" "$sum" "$f"; } > "$MAP.new" && /usr/bin/mv "$MAP.new" "$MAP"
+        [ -f "$M/asks.txt" ] && { $bb awk -F'\t' -v s="$sum" '$3 != s' "$M/asks.txt" > "$M/asks.new"; /usr/bin/mv "$M/asks.new" "$M/asks.txt"; }
+        log mask "mapped: $f -> $3 (fingerprint $(echo $sum | $bb cut -c1-16))"; echo "On the map: $f, room $3." ;;
+map-dir)   # (installers) every program in a fingerprint-checked download: mask map-dir DIR ROOM
+        [ -d "$2" ] || exit 1
+        /usr/bin/find "$2" -type f -perm -u+x | while read -r x; do "$0" map "$x" "${3:-trusted}" >/dev/null; done
+        log mask "mapped every program in $2 ($3)"; echo "Mapped: $2" ;;
+run)    # mask run PROGRAM [ARGS]: in its room, as the map says
+        shift; [ -f "$1" ] || { echo "No program $1."; exit 1; }
+        f=$(/usr/bin/realpath "$1"); shift; sum=$($bb sha256sum "$f" | $bb cut -d' ' -f1)
+        r=$($bb awk -v s="$sum" '$2 == s {print $1; exit}' "$M/map.txt" 2>/dev/null)
+        case "$r" in
+        trusted) exec /usr/local/bin/room trusted "$f" "$@" ;;
+        private|online)          # (its room can't see my files: it gets its own copy in the room's folder)
+            me=${DOAS_USER:-lilgolemwitch}; d=/home/.rooms/$r/bin; $bb mkdir -p "$d"; $bb cp "$f" "$d/"; $bb chown -R "$me" "$d"
+            exec /usr/local/bin/room "$r" "/home/$me/bin/${f##*/}" "$@" ;;
+        cage)  echo "$f lives in a cage: cage put CAGE $f, then cage run CAGE."; exit 1 ;;
+        block) echo "$f is blocked."; exit 1 ;;
+        *)     echo "$f isn't on the map: mask map $f trusted|online|private|cage|block"; exit 1 ;;
+        esac ;;
+door)
+    shift; yes=0; [ "$1" = --yes ] && { yes=1; shift; }; bad=0
+    for f in "$@"; do
+        why=""
+        case "$(echo "${f##*/}" | $bb tr 'A-Z' 'a-z')" in
+            *.exe|*.dll|*.scr|*.com|*.msi|*.msp|*.cpl|*.sys|*.drv|*.ocx|*.pif) why="a Windows program" ;;
+            *.bat|*.cmd|*.ps1|*.psm1|*.vbs|*.vbe|*.js|*.jse|*.wsf|*.wsh|*.hta|*.reg|*.jar|*.py) why="a script" ;;
+            *.lnk|*.url|*.scf|*.library-ms|*.settingcontent-ms|*.iso|*.img|*.vhd|*.vhdx) why="a shortcut trick or disk image" ;;
+            *.docm|*.dotm|*.xlsm|*.xltm|*.xlam|*.pptm|*.potm|*.ppam|*.ppsm|*.sldm) why="an Office file with macros" ;;
+            *.doc|*.xls|*.ppt|*.docx|*.xlsx|*.pptx) $bb grep -qa 'vbaProject' "$f" 2>/dev/null && why="an Office file with macros" ;;
+        esac
+        [ -z "$why" ] && [ "$(/usr/bin/head -c 2 "$f" 2>/dev/null)" = MZ ] && why="a Windows program (inside)"
+        if [ -n "$why" ]; then
+            if [ $yes = 1 ]; then log mask "door: let through $f ($why), with your yes"
+            else echo "Stopped at the door: ${f##*/} is $why. If you're sure, say yes (--yes)."; bad=1; log mask "door: stopped $f ($why)"; fi
+        fi
+    done
+    exit $bad ;;
+audit)
+    # Every file in /etc the cook made is listed (system-etc.txt); anything else was added later.
+    cd / && /usr/bin/find etc -type f 2>/dev/null | $bb sort > /run/golem/etc-now.txt
+    extra=$(/usr/bin/comm -13 /usr/local/lib/golem/system-etc.txt /run/golem/etc-now.txt | $bb grep -v '^etc/golem/' )
+    if [ -n "$extra" ]; then echo "Added after the cook (outside your settings):"; echo "$extra"; else echo "Nothing on the system that the cook didn't put there (besides your settings)."; fi ;;
+outside)
+    TS="/usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock"; L=/etc/golem/lantern
+    if [ -e "$L/asus-is-me" ]; then ip=$($TS ip -4 2>/dev/null | /usr/bin/head -n 1); else ip=$($TS ip -4 asus 2>/dev/null | /usr/bin/head -n 1); fi
+    [ -n "$ip" ] || { echo "The Asus isn't reachable: no outside check now."; exit 2; }
+    host=$($bb hostname); W=/run/golem/outside; $bb mkdir -p "$W" /run/golem/start-room
+    # This laptop's start room, as it is now (what lives outside the lock).
+    $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
+    (cd /run/golem/start-room && /usr/bin/find . -type f ! -name room.cfg ! -name fallback | $bb sort | while read -r f; do $bb sha256sum "$f"; done) > "$W/now.txt"
+    $bb umount /run/golem/start-room 2>/dev/null
+    [ -e "$M/learn" ] || [ -e "$M/learn-outside" ] && echo learn >> "$W/now.txt"
+    R="rsync://$ip/golem"
+    # 1. The Asus keeps this laptop's good fingerprints: compare with them (the first time, and after an
+    #    update, they're learned).
+    $bb rm -f "$W/good.txt"; /usr/bin/rsync -q "$R/$host/.mask/good.txt" "$W/good.txt" 2>/dev/null
+    if [ ! -s "$W/good.txt" ] || $bb grep -qx learn "$W/now.txt"; then
+        $bb grep -vx learn "$W/now.txt" > "$W/good.txt"; /usr/bin/rsync -q --mkpath "$W/good.txt" "$R/$host/.mask/good.txt" \
+          && { $bb rm -f "$M/learn-outside"; log mask "outside check: the Asus learned this start room"; echo "The Asus learned this laptop's start room."; }
+    elif [ "$($bb grep -vx learn "$W/now.txt")" = "$($bb cat "$W/good.txt")" ]; then
+        echo "This laptop's start room is exactly as the Asus remembers it."
+    else
+        log mask "OUTSIDE CHECK: this start room differs from what the Asus remembers"
+        alert "This laptop's boot files changed without an update (the Asus remembers them differently). Look at the truth log."
+        echo "This laptop's start room CHANGED (the Asus remembers it differently)."; bad=1
+    fi
+    # 2. The other way: the Asus's own start room, as it reports it, against what this laptop remembers.
+    if [ -e "$L/asus-is-me" ]; then
+        /usr/bin/rsync -q --mkpath "$W/now.txt" "$R/.asus/now.txt"          # (the Asus tells the laptops)
+    else
+        $bb rm -f "$W/asus.txt"; /usr/bin/rsync -q "$R/.asus/now.txt" "$W/asus.txt" 2>/dev/null
+        if [ -s "$W/asus.txt" ]; then
+            if [ ! -s "$M/asus-good.txt" ] || $bb grep -qx learn "$W/asus.txt"; then $bb grep -vx learn "$W/asus.txt" > "$M/asus-good.txt"
+            elif [ "$($bb grep -vx learn "$W/asus.txt")" != "$($bb cat "$M/asus-good.txt")" ]; then
+                log mask "OUTSIDE CHECK: the Asus's start room differs from what this laptop remembers"
+                alert "The Asus's boot files changed without an update. Look at the truth log."; bad=1
+            fi
+        fi
+    fi
+    exit ${bad:-0} ;;
+""|status)
+    echo "System files: $(/usr/bin/mountpoint -q /usr && $bb grep -q ' /usr .*[ ,]ro[ ,]' /proc/mounts && echo locked || echo unlocked)"
+    echo "Truth log: $($bb grep -c . "$LOG" 2>/dev/null || echo 0) lines"
+    echo "Security chip: $([ -r /sys/class/tpm/tpm0/pcr-sha256/8 ] && echo on || echo 'not found')" ;;
+*) /usr/bin/sed -n '2,21p' "$0"; exit 1 ;;
+esac

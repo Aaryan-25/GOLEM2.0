@@ -1,27 +1,46 @@
-# The virtual laptop test: starts the newest pendrive file on a pretend computer and uses it
-# like a person would (login, doas, data room, internet, update, restart).
-# If everything passes, that version is published as "tested", so "doas update" can offer it.
-# Runs only when you press "Run workflow".
+# The virtual laptop test: starts a pendrive file on a pretend computer and uses it like a person would.
+# One part of the test at a time (tests/part.py), at one screen size; "Check GOLEM2.0" (check.yml) runs
+# every part side by side and is the only one that publishes. This one never publishes.
+# Runs when you press "Run workflow", or when check.yml calls it.
 name: Test GOLEM2.0 on a virtual laptop
 
 on:
   workflow_dispatch:
     inputs:
+      part:
+        description: "Which part: all, fate, start, lantern, mask, lab, gada, rooms"
+        default: all
+      screen:
+        description: "Screen size: 1366x768 (the Dell) or 1920x1080 (the Asus)"
+        default: 1366x768
       cook_run:
         description: "Which cook to test (its run number in the address); empty = the newest successful one"
         required: false
+      with_key:
+        description: "Also test the Golem Key app on GitHub's Windows computer"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      part: { type: string, default: all }
+      screen: { type: string, default: 1366x768 }
+      cook_run: { type: string, required: true }
+      with_key: { type: boolean, default: false }
+      called: { type: boolean, default: true }      # (its screen pictures go to check.yml, not straight to the screens branch)
 
 permissions:
-  actions: read      # to fetch the newest pendrive file from "Cook GOLEM2.0"
-  contents: write    # to publish it as a tested version if it passes
+  actions: read      # to fetch the pendrive file from "Cook GOLEM2.0"
+  contents: write    # to put the screen pictures on the screens branch
 
 jobs:
   test:
+    name: ${{ inputs.part }} at ${{ inputs.screen }}
     runs-on: ubuntu-latest
-    env: { GH_TOKEN: "${{ github.token }}" }
+    timeout-minutes: 150      # (never hours: a stuck part is cut off)
+    env: { GH_TOKEN: "${{ github.token }}", PART: "${{ inputs.part }}" }
     steps:
       - name: Get the test files from the repo (with history, for the change notes)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
 
       - name: Find the newest successful cook, and whether a tested version exists yet
@@ -29,8 +48,12 @@ jobs:
         run: |
           # (the newest cook from the SAME branch this test runs on, so testing "keeper" never picks up "main")
           # (GitHub's list of runs can lag behind by hours; a cook can be named directly instead)
-          if [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
-            [ "$(echo "$run" | jq -r .conclusion)" = success ] || { echo "FAIL: that cook didn't succeed"; exit 1; }
+          # (check.yml may hand over the cook it just made in this same run: that one is still running)
+          if [ "${{ inputs.cook_run }}" = "${{ github.run_id }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          elif [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
+            # (its pendrive file exists only if its cook succeeded, even when a test part of that run failed)
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}/artifacts" --jq '[.artifacts[] | select(.name == "golem2-pendrive" and (.expired | not))] | length')
+            [ "$n" = 1 ] || { echo "FAIL: that cook didn't succeed (no pendrive file)"; exit 1; }
             # (and it must be cooked from this same branch: a test on main may publish, so it never takes another branch's cook)
             [ "$(echo "$run" | jq -r .head_branch)" = "${{ github.ref_name }}" ] || { echo "FAIL: that cook is from another branch"; exit 1; }
           else
@@ -42,7 +65,7 @@ jobs:
           if gh release view --json tagName >/dev/null 2>&1; then echo "first=0"; else echo "first=1"; fi >> "$GITHUB_OUTPUT"
 
       - name: Download that cook's files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: golem2-pendrive
           path: out
@@ -50,9 +73,15 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Get the virtual laptop (QEMU) and its UEFI firmware
+        timeout-minutes: 25
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr wireguard-tools openvpn
+          # (GitHub's package mirror sometimes hangs: each try is cut off after 6 minutes and tried again)
+          for i in 1 2 3; do
+            timeout 360 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -q \
+              && timeout 360 sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -yq qemu-system-x86 ovmf socat mtools tesseract-ocr wireguard-tools openvpn swtpm swtpm-tools \
+              && break
+            echo "The package mirror didn't answer (try $i of 3)"; sleep 20
+          done
           xz -dk out/golem2.img.xz
           truncate -s 8G out/golem2.img     # a bigger "pendrive", so the data room has space
           truncate -s 8G pc.img             # the virtual laptop's own empty disk (to try "Install onto this PC")
@@ -62,6 +91,7 @@ jobs:
           echo "Letterbox before start:"; mdir -i out/golem2.img@@2305M ::/
 
       - name: Pretend VPN servers (WireGuard and OpenVPN) on this computer, for the Lantern's VPN test
+        if: contains(fromJSON('["all","lantern"]'), inputs.part)
         run: |
           set -x; mkdir -p out/vpn-test && cd out/vpn-test
           # WireGuard: this computer is 10.99.0.1, GOLEM2.0 is 10.99.0.2 (it reaches us at 10.0.2.2:51820).
@@ -92,10 +122,59 @@ jobs:
           sudo iptables -P FORWARD ACCEPT
           rm -f h.key g.key ca.key server.key
 
+      - name: The Lab's trainer, tried on this computer (its engine only runs in the Lab's room on the Asus)
+        if: contains(fromJSON('["all","lab"]'), inputs.part)
+        run: |
+          python3 -m pip install --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          python3 - <<'PY'
+          text = "".join("the golem wakes and walks to the river. " * 3 + "\n" for _ in range(200))
+          open("lab-data.txt", "w").write(text)
+          PY
+          for r in r1 r2; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt
+            printf 'method=from-scratch\nsteps=120\nsample_every=60\nseed=7\n' > lab-$r/settings.txt
+            python3 recipe/lab/tiny.py lab-$r > lab-$r.out; done
+          cmp lab-r1/results.txt lab-r2/results.txt 2>/dev/null || diff <(grep loss lab-r1/results.txt) <(grep loss lab-r2/results.txt)
+          grep -q "final_learning_loss" lab-r1/results.txt && [ "$(wc -l < lab-r1/curve.csv)" -gt 5 ] && grep -q "== step 120 ==" lab-r1/samples.txt
+          python3 recipe/lab/tiny.py lab-r1 inspect "the golem wa" | tee lab-inspect.txt; grep -q "sure" lab-inspect.txt
+          python3 recipe/lab/fit.py lab-r1 | tee lab-fit.txt; grep -q "FITS" lab-fit.txt
+          head -n 3 lab-r1/curve.csv; tail -n 1 lab-r1/curve.csv
+          echo "OK: the Lab: a tiny brain learned from scratch (curve, samples, results), the same seed gave the same result, inside the brain, will it fit"
+          python3 recipe/lab/tiny.py lab-r1 say "the golem" | tee lab-say.txt; [ -s lab-say.txt ]
+          # The Lab's other layers on a tiny Hugging Face brain (tiny-gpt2, a few MB; the versions are the Lab's lock.txt's)
+          python3 -m pip install --quiet transformers==5.25.1 peft==0.22.0 accelerate==1.16.0 safetensors==0.8.0 tokenizers==0.23.3 huggingface_hub==2.5.0
+          python3 -c "from huggingface_hub import snapshot_download as d; d('sshleifer/tiny-gpt2', local_dir='hf-tiny')"
+          # (its fingerprint: the brain's files together; stop if Hugging Face hands over different ones)
+          got=$(cd hf-tiny && find . -type f ! -path './.cache/*' | sort | xargs sha256sum | sha256sum | cut -d' ' -f1); want=PIN_ME
+          if [ "$want" = PIN_ME ]; then echo "NOT PINNED YET: tiny-gpt2's fingerprint is $got"; else [ "$got" = "$want" ] || { echo "FAIL: tiny-gpt2 changed"; exit 1; }; fi
+          for r in fb te; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt; done
+          printf 'method=feedback\nsteps=4\nbatch=2\nblock=32\nbrain=%s\n' "$PWD/hf-tiny" > lab-fb/settings.txt
+          for i in 1 2 3 4 5; do printf 'up\tthe golem wakes %s\n' $i >> lab-fb/votes.tsv; done; printf 'down\tno\n' >> lab-fb/votes.tsv
+          python3 recipe/lab/lora.py lab-fb && python3 recipe/lab/lora.py lab-fb say "the golem" && grep -q method=feedback lab-fb/results.txt
+          printf 'steps=4\nbatch=2\nblock=32\nbrain=%s\nteacher=%s\n' "$PWD/hf-tiny" "$PWD/hf-tiny" > lab-te/settings.txt
+          python3 recipe/lab/teach.py lab-te && [ -d lab-te/student ]
+          HOME=$PWD python3 recipe/lab/mix.py hf-tiny lab-te/student 0.5 && ls mixes
+          echo "OK: the Lab's layers: say, learning from thumbs (feedback), teacher -> student, mixing two brains"
+          # Make an Echo from this: the add-on merged, the brain turned into GGUF by llama.cpp's own converter (the pinned commit)
+          git clone -q --depth 1 --branch b12931 https://github.com/ggml-org/llama.cpp lc && [ "$(git -C lc rev-parse HEAD)" = cdaf1d9e8741c7e859ff88ed99d737737d3e2a64 ]
+          mkdir -p labtools && cp lc/convert_hf_to_gguf.py labtools/ && cp -r lc/gguf-py labtools/gguf-py && python3 -m pip install --quiet ./lc/gguf-py
+          python3 recipe/lab/merge.py lab-fb labtools && [ -s lab-fb/brain.gguf ] && head -c 4 lab-fb/brain.gguf | grep -q GGUF
+          echo "OK: Make an Echo from this: a Lab run's brain became one GGUF file Echo's engine reads"
+
+      - name: A tiny brain for Echo's test (stories260K, about 1 MB), served to the virtual laptop
+        if: contains(fromJSON('["all","lab"]'), inputs.part)
+        run: |
+          mkdir -p out/brains
+          curl -sSfL --retry 3 -o out/brains/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+          # (pinned by its fingerprint: stop if Hugging Face hands over a different file)
+          echo "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d  out/brains/tiny.gguf" | sha256sum -c -
+          sha256sum out/brains/tiny.gguf | cut -d' ' -f1 > out/brains/tiny.sha256; cat out/brains/tiny.sha256
+
       - name: Start GOLEM2.0 and use it like a person
-        env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}" }
+        env: { FIRST_VERSION: "${{ steps.cook.outputs.first }}", SCREEN: "${{ inputs.screen }}" }
         run: |
           sudo chmod 666 /dev/kvm || true
+          # A pretend security chip (TPM 2.0), so the Mask's verified start can be tested.
+          mkdir -p tpm && swtpm socket --tpmstate dir=$PWD/tpm --ctrl type=unixio,path=$PWD/tpm/sock --tpm2 -d
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
           qemu-system-x86_64 -machine q35,accel=kvm -m 2048 -smp 2 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
@@ -103,8 +182,9 @@ jobs:
             -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen,id=penusb,bootindex=1 \
             -drive if=none,id=pc,format=raw,file=pc.img -device virtio-blk-pci,drive=pc,bootindex=2 \
             -nic user,model=virtio-net-pci \
+            -chardev socket,id=chrtpm,path=tpm/sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
             -audiodev none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
-            -vga std -display none -serial unix:ser.sock,server,nowait \
+            -vga none -device VGA,edid=on,xres=${SCREEN%x*},yres=${SCREEN#*x} -display none -serial unix:ser.sock,server,nowait \
             -monitor unix:mon.sock,server,nowait &
           sleep 2
           # A tiny look pack for the import test: one grayscale picture (good) and one in colour (refused).
@@ -120,11 +200,31 @@ jobs:
           PY
           (cd out && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)   # this cook, for "update from" (10.0.2.2 inside)
           (nohup sh -c 'nc -l 9100 > printed.txt' >/dev/null 2>&1 &)        # a pretend network printer (10.0.2.2:9100 inside)
-          python3 tests/drive.py
-          sudo tail -n 5 out/vpn-test/server.log || true
-          grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }
+          python3 tests/part.py      # (PART says which part; all = the whole test)
+          [ -d out/vpn-test ] && { sudo tail -n 5 out/vpn-test/server.log || true; }
+          if [ "$PART" = all ] || [ "$PART" = fate ]; then
+            grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }; fi
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2
+
+      - name: Never hang and quick as a snap (the speed and stress test, started again cold like the Dell)
+        if: contains(fromJSON('["all","speed"]'), inputs.part)
+        run: |
+          # The same pendrive, switched on again from cold with the Dell's 4 GB and 2 processors, and no
+          # security chip this time (a laptop without one must still start, with the normal start check).
+          # (after the whole test the password is golemtest; the speed part alone keeps arise)
+          [ "$PART" = all ] && export PW=golemtest || export PW=arise
+          export T_START=$(date +%s.%N)
+          qemu-system-x86_64 -machine q35,accel=kvm -m 4096 -smp 2 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen,id=penusb,bootindex=1 \
+            -nic user,model=virtio-net-pci \
+            -vga none -device VGA,edid=on,xres=1366,yres=768 -display none -serial unix:ser2.sock,server,nowait \
+            -monitor unix:mon2.sock,server,nowait &
+          sleep 1
+          python3 tests/speed.py
+          echo "quit" | socat - UNIX-CONNECT:mon2.sock >/dev/null || true; sleep 2
 
       - name: Check the letterbox, like you would in Windows afterwards
         run: |
@@ -143,46 +243,53 @@ jobs:
 
       - name: Keep what the virtual laptop showed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: virtual-laptop-test
+          name: virtual-laptop-test-${{ inputs.part }}-${{ inputs.screen }}
           path: |
             tests-typed.txt
             screen-end.png
             panel-*.png
 
-      - name: Hand the Golem Key app to the Windows test
-        uses: actions/upload-artifact@v4
-        with: { name: key-app, path: key-app, compression-level: 1 }
+      - name: Hand this part's screen pictures to check.yml (it puts every part's on the screens branch at once)
+        if: always() && inputs.called
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "screens-${{ inputs.part }}-${{ inputs.screen }}", path: screens, if-no-files-found: ignore }
 
-      - name: Passed, so publish this version as tested (what "doas update" offers)
-        # Only versions from main are ever published; tests of other branches (keeper, builder,
-        # council) only check, so they can never reach "doas update" by accident.
-        if: github.ref_name == 'main'
+      - name: Put this run's screen pictures on the "screens" branch, for the Council (older runs' are deleted)
+        if: always() && !inputs.called
+        env: { TOKEN: "${{ github.token }}" }
         run: |
-          v=$(cat out/version.txt)
-          prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
-          { echo "Version $v"; echo
-            if [ -n "$prev" ]; then git log --pretty='- %s' "$prev..${{ steps.cook.outputs.sha }}"
-            else git log --pretty='- %s' "${{ steps.cook.outputs.sha }}"; fi; } > out/changes.txt
-          cat out/changes.txt
-          gh release create "$v" --target "${{ steps.cook.outputs.sha }}" --title "GOLEM2.0 $v (tested)" \
-            --notes-file out/changes.txt \
-            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt
+          [ -n "$(ls screens/*.png 2>/dev/null)" ] || { echo "No screen pictures this time."; exit 0; }
+          R="https://x-access-token:$TOKEN@github.com/${{ github.repository }}"
+          rm -rf /tmp/sc; mkdir /tmp/sc; cd /tmp/sc; git init -q; git checkout -q --orphan screens
+          d=run-${{ github.run_id }}; mkdir "$d"; cp "$GITHUB_WORKSPACE"/screens/*.png "$d/"
+          printf '# Screens of the virtual-laptop test\n\nRun %s, branch %s, commit %s (cook %s). One folder per run; only the newest is kept.\n\n' \
+            "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" "${{ inputs.cook_run }}" > README.md
+          for f in "$d"/*.png; do printf -- '- %s\n\n  ![%s](%s)\n' "$(basename "$f" .png)" "$(basename "$f" .png)" "$f" >> README.md; done
+          git add -A; git -c user.name="GOLEM2.0 tests" -c user.email="tests@golem2.invalid" commit -qm "Screens of test run ${{ github.run_id }}"
+          git push -q --force "$R" HEAD:screens && echo "Pictures on the screens branch: $d"
+
+      - name: Hand the Golem Key app to the Windows test
+        if: inputs.part == 'all' || inputs.with_key
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: key-app, path: key-app, compression-level: 1 }
 
   # The Golem Key app on GitHub's Windows computer (PLAN 1.2d): GOLEM-KEY.cmd's script, run for real
   # (in test mode: no window, the text port goes to a file). See tests/key-test.ps1.
   key:
+    name: Golem Key on Windows
     needs: test
+    if: inputs.part == 'all' || inputs.with_key
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: key-app, path: key-app }
       - name: Run the Golem Key app like a person would, and check it
         shell: pwsh
         run: ./tests/key-test.ps1 -App key-app
       - name: Keep what it showed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: key-app-test, path: key-app/golem-key/serial.log, if-no-files-found: ignore }

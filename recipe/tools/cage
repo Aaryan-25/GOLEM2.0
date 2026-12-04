@@ -1,0 +1,78 @@
+#!/usr/local/bin/sh
+# cage: the Mask's zones, part 2: cages (strong, for dangerous software such as a virus or spyware).
+# A cage is a whole pretend computer (QEMU, like the Golem Key app) with a tiny Linux inside. Nothing
+# of yours is in it and nothing is shared; you hand files IN, nothing comes out.
+# Use (as admin):
+#   cage                       your cages (and which are running)
+#   cage new NAME              a new cage (its own 2 GB disk)
+#   cage start NAME            open it on this screen (leave: type poweroff in it, or Ctrl+A then X)
+#   cage run NAME 'COMMAND'    run one command inside and show what it printed (then it switches off)
+#   cage put NAME FILE...      hand files in (they appear in the cage as /home/inbox at its next start)
+#   cage net NAME on|off       its internet (off at first); while on, the Lantern watches and shows
+#                              every connection (Live connections, connection records)
+#   cage reset NAME            back to clean (its disk is made new; one button on the page)
+#   cage remove NAME
+# Memory: 1 GB each (2 GB on the Asus); on the Dell only one cage runs at a time.
+# Linux viruses only for now (Windows cages are an idea for later).
+bb=/usr/local/bin/busybox
+C=/home/.cages
+Q=/usr/local/bin/qemu-system-x86_64
+$bb mkdir -p "$C"; $bb chmod 700 "$C"
+name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac
+            [ "$2" = new ] || [ -d "$C/$1" ] || { echo "No cage called \"$1\"."; exit 1; }; }
+running() { for p in /proc/[0-9]*; do [ "$($bb cat $p/comm 2>/dev/null)" = qemu-system-x86 ] && \
+            $bb tr '\0' ' ' < $p/cmdline | $bb grep -q "golem.name=$1 " && return 0; done; return 1; }
+fresh_disk() {
+    $bb rm -f "$C/$1/disk.img"; $bb dd if=/dev/zero of="$C/$1/disk.img" bs=1M count=0 seek=2048 2>/dev/null
+    /usr/bin/mke2fs -q -t ext4 -L cage "$C/$1/disk.img"
+}
+start() {   # start NAME MODE [COMMAND]
+    n=$1; mode=$2
+    lap=$(/usr/local/bin/laptop 2>/dev/null)
+    case "$lap" in *Dell*|*Latitude*)
+        for p in /proc/[0-9]*; do [ "$($bb cat $p/comm 2>/dev/null)" = qemu-system-x86 ] && { echo "On the Dell only one cage runs at a time."; exit 1; }; done ;; esac
+    mem=1024; case "$lap" in *ASUS*|*Asus*|*TUF*) mem=2048 ;; esac
+    accel=tcg; [ -w /dev/kvm ] && accel=kvm
+    # (settings: cage_engine=slow uses no processor help; for computers inside other pretend computers,
+    #  where the help is unreliable, like the virtual test laptop)
+    $bb grep -q '^cage_engine=slow' /etc/golem/settings.conf 2>/dev/null && accel=tcg
+    net="-nic none"; extra=""
+    [ -e "$C/$n/net-on" ] && { net="-netdev user,id=n0 -device virtio-net-pci,netdev=n0,romfile="; extra="golem.net=on"; }
+    inbox=""; [ -s "$C/$n/inbox.tar" ] && { inbox="-drive file=$C/$n/inbox.tar,format=raw,if=virtio,readonly=on"; extra="$extra golem.inbox=1"; }
+    cmd=""; [ "$mode" = run ] && cmd="golem.cmd=$(printf '%s' "$3" | $bb base64 -w 0)"
+    $bb mkdir -p /sys/fs/cgroup/golem/cages 2>/dev/null
+    /usr/local/bin/mask log cage "$n started ($mode, internet $([ -e "$C/$n/net-on" ] && echo on || echo off))" >/dev/null 2>&1
+    # The cage runs in its own kernel group (the Lantern knows it) and with no special powers at all.
+    echo $$ > /sys/fs/cgroup/golem/cages/cgroup.procs 2>/dev/null
+    lim=""; [ "$mode" = run ] && lim="/usr/bin/timeout --foreground 900"          # (a one-command run never hangs forever)
+    $lim /usr/bin/setpriv --bounding-set=-all --no-new-privs $Q -machine pc,accel=$accel -m $mem -smp 1 \
+        -nographic -no-reboot -vga none -L /usr/local/share/qemu \
+        -kernel /boot/vmlinuz -initrd /usr/local/lib/golem/cage-initramfs.img \
+        -append "console=ttyS0 quiet panic=1 golem.name=$n $extra $cmd" \
+        -drive "file=$C/$n/disk.img,format=raw,if=virtio" $inbox $net
+}
+case "$1" in
+new)    name_ok "$2" new; [ -d "$C/$2" ] && { echo "There's already a cage called \"$2\"."; exit 1; }
+        $bb mkdir -p "$C/$2"; fresh_disk "$2"; /usr/local/bin/mask log cage "$2 made" >/dev/null 2>&1
+        echo "Cage \"$2\" made (internet off)." ;;
+start)  name_ok "$2"; running "$2" && { echo "It's already running."; exit 1; }; start "$2" start ;;
+run)    name_ok "$2"; [ -n "$3" ] || { echo "Which command?"; exit 1; }; running "$2" && { echo "It's already running."; exit 1; }
+        start "$2" run "$3" 2>&1 ;;
+put)    name_ok "$2"; n=$2; shift 2; [ -n "$1" ] || { echo "Which files?"; exit 1; }
+        $bb tar -cf "$C/$n/inbox.tar" "$@" && /usr/local/bin/mask log cage "$n: handed in $*" >/dev/null 2>&1 \
+          && echo "Handed in (in the cage: /home/inbox, at its next start): $*" ;;
+net)    name_ok "$2"
+        case "$3" in on) : > "$C/$2/net-on"; w=on ;; off) $bb rm -f "$C/$2/net-on"; w=off ;; *) echo "on or off?"; exit 1 ;; esac
+        /usr/local/bin/mask log cage "$2: internet $w" >/dev/null 2>&1
+        echo "Cage \"$2\": internet $w (from its next start; the Lantern shows every connection)." ;;
+reset)  name_ok "$2"; running "$2" && { echo "Switch it off first."; exit 1; }
+        fresh_disk "$2"; $bb rm -f "$C/$2/inbox.tar"; /usr/local/bin/mask log cage "$2 reset to clean" >/dev/null 2>&1
+        echo "Cage \"$2\" is clean again." ;;
+remove) name_ok "$2"; running "$2" && { echo "Switch it off first."; exit 1; }
+        $bb rm -rf "$C/$2"; /usr/local/bin/mask log cage "$2 removed" >/dev/null 2>&1; echo "Removed." ;;
+""|list)
+    n=0; for d in "$C"/*/; do [ -f "$d/disk.img" ] || continue; c=$($bb basename "$d"); n=$((n+1))
+        echo "$c  internet $([ -e "$d/net-on" ] && echo on || echo off)$(running "$c" && echo ', running')"; done
+    [ $n = 0 ] && echo "No cages yet (cage new NAME)." ;;
+*) /usr/bin/sed -n '2,19p' "$0"; exit 1 ;;
+esac

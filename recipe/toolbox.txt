@@ -36,6 +36,7 @@ chown
 
 # Programs
 killall
+insmod        # loads a driver inside a cage's tiny Linux
 kill          # stops one program by its number (the Lantern's record keeper)
 pgrep
 sleep
@@ -57,3 +58,9 @@ tar           # packs your files into one (saves on the pendrive)
 gzip          # makes saves smaller
 gunzip        # opens saves again
 nc            # sends a page to a network printer (printing, without a big print system)
+wc            # counts lines (Echo feeding, the Lab)
+awk          # picks and cleans lines (Echo, the Lab's data lab)
+shuf          # picks an Echo's sample messages at random
+od            # a random coin for the Lab's blind tests
+sed           # edits lines (extensions, mods, Echo's recipe, pages)
+uniq          # each line once (settings areas, mods)

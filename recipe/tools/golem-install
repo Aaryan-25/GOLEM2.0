@@ -43,6 +43,8 @@ $bb dd if=/run/golem/rooms/start of="$p1" bs=1M 2>/dev/null
 $bb mkdir -p /run/inst && $bb mount -t vfat "$p1" /run/inst && { $bb mkdir -p /run/inst/golem
     echo "set default=0" > /run/inst/golem/room.cfg
     case "$($bb cat /proc/cmdline)" in *golem.room=b*) $bb cp /run/inst/golem/b/* /run/inst/golem/a/ ;; esac   # (its room A = this room)
+    $bb sha256sum /usr/local/lib/golem/system.sha256 | $bb cut -d' ' -f1 > /run/inst/golem/a.sum    # (the Mask's start check)
+    $bb rm -f /run/inst/golem/b.sum /run/inst/golem/fallback
     $bb umount /run/inst; }
 
 case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b ;; *) here=a ;; esac

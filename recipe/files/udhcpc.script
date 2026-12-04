@@ -13,6 +13,8 @@ case "$1" in
         : > /run/golem/lantern/upstream.new      # the network's "phone book": only the Lantern's
         for d in $dns; do echo "nameserver $d" >> /run/golem/lantern/upstream.new; done   # lookup helper asks it
         /usr/bin/mv /run/golem/lantern/upstream.new /run/golem/lantern/upstream
+        # (the Online room's site list needs lookups: find its addresses now)
+        [ -s /etc/golem/lantern/sites-online.txt ] && { /usr/local/bin/lantern rooms >/dev/null 2>&1 & }
         # The first time online after each start: send this laptop's part list (only if it
         # changed since last time), in the background so getting online isn't slowed down.
         [ -e /run/parts-tried ] || { : > /run/parts-tried; /usr/local/bin/report parts auto >/dev/null 2>&1 & } ;;

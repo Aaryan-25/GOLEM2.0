@@ -1,0 +1,164 @@
+# Check GOLEM2.0: the whole check in one button, as fast as it can be.
+# 1. plan:    reuse the newest cook of this branch whose recipe is the same (else cook once), and pick the
+#             parts of the test the changes touch (tests/touched.sh); on main, or when asked, every part.
+# 2. parts:   each part on its own virtual laptop, side by side (test.yml); screen parts at the Dell's
+#             1366x768 and the Asus's 1920x1080; the Golem Key app on GitHub's Windows computer.
+# 3. board:   the goal board (tests/board.sh), first: the kitchen's gate (every file mapped, every download
+#             fingerprinted) must pass before anything is cooked or tested; its other goals warn for now.
+# 4. screens: every part's screen pictures on the "screens" branch, for the Council.
+# 5. publish: only on main, only when "publish" is yes (your yes), only if every part ran and passed.
+name: Check GOLEM2.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "Which parts: touched (the ones the changes touch), all, or a list like: fate lantern key"
+        default: touched
+      publish:
+        description: "Publish this version for doas update (main only; type yes)"
+        default: "no"
+
+permissions:
+  actions: read      # to find and fetch cooks
+  contents: write    # the screens branch, and publishing
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}", B: "${{ github.ref_name }}" }
+    outputs:
+      cook: ${{ steps.cook.outputs.run }}
+      matrix: ${{ steps.parts.outputs.matrix }}
+      all: ${{ steps.parts.outputs.all }}
+      n: ${{ steps.parts.outputs.n }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - name: Is there a cook of this same recipe already?
+        id: cook
+        run: |
+          want="$(git rev-parse HEAD:recipe) $(git rev-parse HEAD:.github/workflows/cook.yml)"
+          for wf in check.yml cook.yml; do
+            # (any finished run: its pendrive file exists only if its cook succeeded, even when a test part failed)
+            gh api "repos/$R/actions/workflows/$wf/runs?branch=$B&status=completed&per_page=15" --jq '.workflow_runs[] | "\(.id) \(.head_sha)"'
+          done | while read -r id sha; do
+            have="$(git rev-parse "$sha:recipe" 2>/dev/null) $(git rev-parse "$sha:.github/workflows/cook.yml" 2>/dev/null)"
+            [ "$have" = "$want" ] || continue
+            n=$(gh api "repos/$R/actions/runs/$id/artifacts" --jq '[.artifacts[] | select(.name == "golem2-pendrive" and (.expired | not))] | length')
+            [ "$n" = 1 ] && { echo "$id"; break; }
+          done > reuse.txt || true
+          run=$(head -n 1 reuse.txt)
+          if [ -n "$run" ]; then echo "The recipe didn't change: reusing cook run $run"; else echo "The recipe changed: cooking once"; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Which parts of the test do the changes touch?
+        id: parts
+        run: |
+          ask="${{ inputs.parts }}"
+          if [ "$ask" = touched ] && [ "$B" != main ]; then
+            last=$(gh api "repos/$R/actions/workflows/check.yml/runs?branch=$B&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+            if [ -n "$last" ] && git cat-file -e "$last" 2>/dev/null; then
+              echo "Changes since the last passing check ($last):"; git diff --name-only "$last" HEAD | sed 's/^/  /'
+              ask=$(git diff --name-only "$last" HEAD | sh tests/touched.sh | tr '\n' ' ')
+            else ask=all; fi
+          elif [ "$ask" = touched ]; then ask=all          # (main: always every part)
+          fi
+          case " $ask " in *" all "*) ask="fate start lantern mask lab gada rooms speed key" ;; esac
+          echo "Parts to run: ${ask:-none}"
+          all=false; [ "$(echo $ask | wc -w)" = 9 ] && all=true
+          python3 - "$ask" > matrix.json <<'PY'
+          import json, sys
+          ask = sys.argv[1].split()
+          runs = []
+          for p in ["fate", "start", "lantern", "mask", "lab", "gada", "rooms", "speed"]:
+              if p in ask or (p == "start" and "key" in ask):
+                  sizes = ["1366x768", "1920x1080"] if p in ("fate", "start", "gada") and p in ask else ["1366x768"]
+                  for s in sizes:
+                      runs.append({"part": p, "screen": s, "key": p == "start" and s == "1366x768" and "key" in ask})
+          print(json.dumps({"include": runs}))
+          PY
+          cat matrix.json
+          echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
+          echo "all=$all" >> "$GITHUB_OUTPUT"
+          echo "n=$(python3 -c 'import json;print(len(json.load(open("matrix.json"))["include"]))')" >> "$GITHUB_OUTPUT"
+
+  cook:
+    needs: [plan, board]          # (the kitchen's gate: no cook unless the basic goal board passes)
+    if: needs.plan.outputs.cook == '' && needs.plan.outputs.n != '0'
+    uses: ./.github/workflows/cook.yml
+
+  parts:
+    needs: [plan, board, cook]
+    if: always() && needs.plan.result == 'success' && needs.board.result == 'success' && needs.cook.result != 'failure' && needs.cook.result != 'cancelled' && needs.plan.outputs.n != '0'
+    strategy:
+      fail-fast: false          # (one part failing doesn't stop the others: every result is known at once)
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    uses: ./.github/workflows/test.yml
+    with:
+      part: ${{ matrix.part }}
+      screen: ${{ matrix.screen }}
+      cook_run: ${{ needs.plan.outputs.cook || github.run_id }}
+      with_key: ${{ matrix.key }}
+
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Its checkers (shellcheck is already here)
+        run: |
+          sudo apt-get install -yq shfmt cppcheck >/dev/null
+          python3 -m pip install --quiet pyflakes==3.4.0   # (sha256 f742a7dbd0d9cb9ea41e9a24a918996e8170c799fa528688d40dd582c8265f4f)
+      - name: The goal board (the kitchen's gate; other goals are warnings for now)
+        run: sh tests/board.sh
+
+  screens:
+    needs: parts
+    if: always() && needs.parts.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: "screens-*", path: got }
+      - name: The goal board's layout check, at both screen sizes (warnings for now)
+        run: python3 tests/layout.py $(ls got/*/*.drawn.txt 2>/dev/null) || true
+      - name: Put every part's screen pictures on the "screens" branch (older runs' are deleted)
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          [ -n "$(ls got 2>/dev/null)" ] || { echo "No screen pictures this time."; exit 0; }
+          R="https://x-access-token:$TOKEN@github.com/${{ github.repository }}"
+          mkdir /tmp/sc && cd /tmp/sc && git init -q && git checkout -q --orphan screens
+          d=run-${{ github.run_id }}; mkdir "$d"
+          printf '# Screens of the virtual-laptop test\n\nCheck run %s, branch %s, commit %s. One folder per part and screen size; only the newest run is kept.\n' \
+            "${{ github.run_id }}" "${{ github.ref_name }}" "${{ github.sha }}" > README.md
+          for g in "$GITHUB_WORKSPACE"/got/screens-*; do
+            n=${g##*/screens-}; mkdir "$d/$n"; cp "$g"/*.png "$d/$n/" 2>/dev/null || continue
+            printf '\n## %s\n' "$n" >> README.md
+            for f in "$d/$n"/*.png; do printf -- '- %s\n\n  ![%s](%s)\n' "$(basename "$f" .png)" "$(basename "$f" .png)" "$f" >> README.md; done
+          done
+          git add -A; git -c user.name="GOLEM2.0 tests" -c user.email="tests@golem2.invalid" commit -qm "Screens of check run ${{ github.run_id }}"
+          git push -q --force "$R" HEAD:screens && echo "Pictures on the screens branch: $d"
+
+  publish:
+    needs: [plan, parts, board]
+    if: github.ref_name == 'main' && inputs.publish == 'yes' && needs.plan.outputs.all == 'true' && needs.parts.result == 'success' && needs.board.result == 'success'
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: golem2-pendrive
+          path: out
+          run-id: ${{ needs.plan.outputs.cook || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Every part passed, so publish this version as tested (what "doas update" offers)
+        run: |
+          sha=$(gh api "repos/${{ github.repository }}/actions/runs/${{ needs.plan.outputs.cook || github.run_id }}" --jq .head_sha)
+          v=$(cat out/version.txt)
+          prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          { echo "Version $v"; echo
+            if [ -n "$prev" ]; then git log --pretty='- %s' "$prev..$sha"; else git log --pretty='- %s' "$sha"; fi; } > out/changes.txt
+          cat out/changes.txt
+          gh release create "$v" --target "$sha" --title "GOLEM2.0 $v (tested)" --notes-file out/changes.txt \
+            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt

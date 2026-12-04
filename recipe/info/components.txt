@@ -1,0 +1,188 @@
+=== lantern
+simple:
+The Lantern is GOLEM2.0's door to the internet. It starts dark at every start (nothing goes in or out) and is lit from WEAVE > Lantern.
+How to use: WEAVE > Lantern: Light it, Go dark, the blocklist, sites you block, the VPN, USB devices, relays to the Asus.
+Keys: Ctrl+Alt+Esc anywhere is the panic key: dark at once, every USB device cut.
+Most common: light it to go online; block a site; switch the VPN on; allow a new USB device when it asks.
+deep:
+# How it works, step by step
+1. At every start, "lantern boot" switches the network cards off and loads the firewall rules (nftables table "inet lantern") in their dark form: nothing in, nothing out.
+2. Lit: only lookups through the Lantern's own lookup helper (dnsmasq, user dnsmasq, 127.0.0.1) are allowed out to the DNS server; secret lookups (DNS over HTTPS and TLS) are stopped; every connection is recorded when it ends (conntrack).
+3. Each room is a kernel group (cgroup); the rules know which room is talking, so the Online room can be held to its site list and the Private room has no network at all.
+4. The blocklist (StevenBlack's, pinned and fingerprint-checked) makes trackers and adverts answer nowhere; your own blocked sites too.
+5. A new USB device waits (authorized_default=0) until you say yes; the Red alert asks.
+6. The VPN (WireGuard or OpenVPN) has a kill switch: with it on, nothing goes around it.
+7. The Asus tunnel (Tailscale with your own Headscale) goes direct first; relays only when direct fails, each use shown; asus_relays switches them off.
+# Settings
+lantern_blocklist (start on: on, off): the blocklist. asus_relays (start on). asus_sync_minutes (start 5, 1-120). parts_send (start auto: auto, ask).
+# Files
+/etc/golem/lantern/ (rules, your blocked sites, the blocklist, my-rules.nft), /home/.lantern/ (records, lookups, connections, the Asus folder), /run/golem/lantern/state (lit or dark).
+# What it touches
+The network cards, the firewall, USB authorisation. Its room: it is GOLEM2.0's guard: locked, never moddable; mods and extensions may only read it.
+# Truth log
+Every light, dark, panic, VPN on/off, USB yes/no, relay use and blocklist change.
+# Limits and known problems
+Lookups are logged by name only while lit. A program in the Trusted room can reach any site while lit (use the Online room for site lists).
+# Troubleshooting
+"Could not resolve host": the Lantern is dark: light it. "The Lantern is dark. Light it first.": the same. A USB device does nothing: it waits for your yes (Red alert).
+# Code and tests
+recipe/tools/lantern, recipe/lantern/where.c, recipe/files/lantern-*.conf; tests: tests/drive.py (the Lantern's parts 1 to 5: dark at start, lit, blocklist, secret lookups stopped, USB, panic, VPN, the Asus).
+=== mask
+simple:
+The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
+How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block); SPELL > Truth log shows everything it saw.
+Keys: none of its own; its questions come as Red alerts (Space x3).
+Most common: give a new program its room; look at the truth log; let a paused program go on (SPELL > Running).
+deep:
+# How it works, step by step
+1. Start check: before anything runs, every system file's fingerprint (system.sha256) is checked against the list's own fingerprint kept in the start room; a changed system goes back to the other room once, else a Red alert.
+2. Verified start: the security chip (TPM) records what started (PCR 8, 9); it's compared with the last good start.
+3. While running: /usr is read-only; kernel hardening switches are on.
+4. The map is the law (mask-law): the kernel holds every program start until the Mask answers. System files run because they're on the built-in map; anything else must be on your map by its fingerprint and runs only in its room. Something new or changed is stopped first, then asked about once, with a suggested room by where it came from (GADA: Private; downloads and USB sticks: Cage).
+5. Watch while running (mask-watch): every file written is seen with the program that wrote it; guarded files changed by a script raise a Red alert; a program changing many of your files fast is paused (the ransomware stop).
+6. The Mask and the Lantern guard each other: if either is stopped, a Red alert.
+# Settings
+mask_ransom_files (start 150, 20-2000), mask_ransom_seconds (start 10, 2-120), mask_law_quiet_seconds (start 30, 5-600), mask_outside_minutes (start 5, 1-120).
+# Files
+/home/.mask/truth.log (the chained truth log, kept forever), /home/.mask/map.txt (your map), /home/.mask/asks.txt (what waits for an answer), /home/.mask/origin.txt (where new files came from), /usr/local/lib/golem/system.sha256 (the built-in map), /usr/local/share/golem/MAP.md (the map in words).
+# Its room
+It is GOLEM2.0's guard: locked, never moddable. mask-law and mask-watch run with only the powers they need.
+# Truth log
+Everything: start checks, stops, questions and answers, rooms, mods refused, updates accepted.
+# Limits and known problems
+A script handed to its interpreter by name ("sh file") isn't a program start, so the map can't stop it ("./file" is stopped).
+# Troubleshooting
+"Permission denied" when running a program of yours: it isn't on the map yet: MIMIC > The map. "Stopped: X runs only in the private room": run it with mask run X.
+# Code and tests
+recipe/tools/mask, recipe/mask/law.c, recipe/mask/watch.c, recipe/tools/room, recipe/tools/cage; tests: the Mask's parts 1 to 6 in tests/drive.py.
+=== map
+simple:
+The map: every program GOLEM2.0 may run, by its fingerprint, and its room. Something new is stopped and waits here for one answer.
+How to use: on a waiting program, choose Trusted, Online, Private, Cage or Block (the suggested one is marked).
+Keys: Up/Down choose, Enter answers.
+Most common: give a program you wrote in GADA the Private room; send a download to a Cage.
+deep:
+# The rooms
+Trusted: runs anywhere, sees your files. Online: the internet, its own folder only. Private: no internet, its own folder only. Cage: only inside a cage (a whole pretend computer). Block: never runs.
+# How
+Your answer runs "mask map PROGRAM ROOM": its fingerprint goes on /home/.mask/map.txt. If the program changes later (a new fingerprint), it is stopped and asked about again. "mask run PROGRAM" runs a Private or Online program in its room (its own copy goes into the room's folder).
+# Code and tests
+recipe/mask/law.c, recipe/tools/mask (map, run); tests: "the map is the law" in tests/drive.py.
+=== room
+simple:
+Rooms keep programs apart: Trusted (my files and the internet), Online (the internet, its own folder), Private (no internet, its own folder).
+How to use: room private PROGRAM, room online PROGRAM, room trusted PROGRAM (or mask run PROGRAM, which uses the room on the map).
+deep:
+# How
+Each room is a kernel group (cgroup /sys/fs/cgroup/golem/ROOM); Private and Online get a world of their own where /home is empty except the room's folder (/home/.rooms/ROOM), and Private has no network card at all. Programs run as you, with no special powers (setpriv, no new privileges).
+# Settings
+The Online room's site list: WEAVE > Lantern (per-room site lists).
+# Code and tests
+recipe/tools/room; tests: "the Private room", "the Online room" in tests/drive.py.
+=== cage
+simple:
+A cage is a whole pretend computer (our own small QEMU) with a tiny Linux inside, for dangerous things: nothing of mine inside, no internet unless opened, reset to clean with one command.
+How to use: cage new NAME, cage put NAME FILE, cage run NAME, cage net NAME on|off, cage reset NAME, cage remove NAME.
+deep:
+# How
+Files go in on a read-only second disk; nothing comes out. 1 GB of memory each (2 GB on the Asus); one at a time on the Dell. Its internet, when opened, goes through the Lantern like any program.
+# Code and tests
+recipe/tools/cage, recipe/cage/; tests: "cages" in tests/drive.py.
+=== echo
+simple:
+Echo: your own AIs, offline. Each Echo is a card: who it is, its brain, its language, rules, notes, diary, remembered list, extensions and permissions.
+How to use: the Start panel's ECHO tab: Chat, Echos, Brains, Permissions, Rules, Diaries, Compare, Extensions, Activity, Usage, Saves and carry, the Lab. In a terminal: echoes.
+Keys: Ctrl+Alt+End is the STOP key: every Echo stops at once.
+Most common: install the engine, add a brain, make an Echo, chat; feed it chats; copy it as a new Echo.
+deep:
+# What a brain receives
+One plain file you can edit: the Echo's recipe (echoes recipe NAME): its card, rules, remembered list, notes, how it talks (real messages), extensions, diary, and your message, in the order you choose.
+# How it answers
+The Echo thinks in a room of its own: no internet, your files hidden, only the brain, the engine and the folders you allowed (read only), as you, with no special powers. Its answer goes into its diary; if it writes "REMEMBER: ...", that goes on its remembered list and it tells you ("📌 Remembered: ...").
+# Branching
+echoes copy NAME NEW: the same Echo as a new one (change its brain, training, personality, pictures); echoes tree shows the family. The Lab can make an Echo from a run (lab echo RUN NAME).
+# Pictures
+Black-and-white pictures with emotes: idle, thinking, speaking, working, refusing (echoes avatar).
+# Settings
+echo_diary_lines (start 30), echo_notes_chars (6000), echo_samples_chars (2400), echo_remembered_max (50), echo_ext_seconds (120), echo_ext_output (2000), echo_creativity (0.7), echo_length (200), echo_remember_tokens (2048).
+# Files
+/home/.echo (engine, brains, echos/NAME: card.txt, recipe.txt, diary.txt, remembered.txt, notes/, samples.tsv, actions.txt), /home/.golem/avatars/NAME.
+# Truth log
+Every answer (which brain, how long the question), every permission, feeding, extension use, remembered line.
+# Code and tests
+recipe/tools/echoes, recipe/echo/; tests: Echo parts 1 to 3 in tests/drive.py.
+=== lab
+simple:
+The Lab: for learning and experimenting with how AI brains learn. Its engine (Python and PyTorch) lives only in the Lab's room on the Asus.
+How to use: lab methods, lab new RUN METHOD DATA, lab fit RUN, lab start RUN, lab show / curve / samples / compare; lab echo RUN NAME makes an Echo from a run.
+deep:
+# Methods
+from-scratch (a tiny brain from nothing), lora, qlora, feedback (from your thumbs), teacher (a big brain teaches a small one), mix (two brains of the same shape), notes, squeeze. Each one's "when it fails" is in lab methods.
+# Settings
+Per run: every setting with its starting value in RUN/settings.txt. New runs start from lab_steps (500), lab_seed (1), lab_card_gb (4).
+# Code and tests
+recipe/tools/lab, recipe/lab/*.py; tests: the Lab steps in .github/workflows/test.yml and tests/drive.py.
+=== gada
+simple:
+GADA: the editor and terminal. One screen: the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code, the drawer (the terminal), the bottom line, and panels for extensions or an Echo.
+How to use: open it from the Start panel's GADA tab. F1 shows every key; Ctrl+Shift+P is the command palette.
+Keys: Ctrl+S save, Ctrl+P go to file, Ctrl+G line, Ctrl+F find, Ctrl+B sidebar, Ctrl+J terminal, Ctrl+K Echo panel, Alt+arrows between areas, F5 run, F8 spell check, Ctrl+Shift+L the CRT look, Ctrl+Q quit.
+deep:
+# How it works
+GADA opens the screen as admin and becomes you at once (files saved as you). Autosave after gada_autosave_ms (2000). The gada travels its lane while things run and strikes on save.
+# Panels
+Extensions that plug into GADA draw in panels beside or below the code (Alt+Right to a panel, Ctrl+Alt+Left/Right size, Ctrl+Alt+Down below/beside, Ctrl+Alt+W close).
+# Settings
+gada_autosave_ms, gada_undo, gada_suggest_after, gada_panel_width, gada_panel_max_lines, gada_echo, gada_letters_per_height (Settings: GADA).
+# Code and tests
+recipe/gada/gada.c, term.h, termui.h, panels.h, settings.h; tests: GADA parts in tests/drive.py.
+=== terminal
+simple:
+GADA's terminal: command blocks with + and x, error lines lit, suggestions from history, a completion list, tabs and splits, the graveyard, spells, explaining failures.
+How to use: Ctrl+J in GADA, Ctrl+Alt+T anywhere, or the Start panel (GADA > Open the terminal, full screen).
+Keys: Ctrl+Shift+Up/Down blocks, F fold, C copy output, R rerun, X explain a failure, E explain before running, T new tab, Q close tab, N name it, G search, W watch, O record, \ split; Ctrl+Space completion; Right takes a suggestion; Alt+S spells; Alt+H Hindi keys (phonetic, namaste: नमस्ते; InScript as a setting); Shift+PgUp/PgDn scroll back.
+deep:
+# Blocks
+The shell (bash, with /etc/golem/gada-shellrc) puts invisible marks around each command (start, end, result number); the terminal reads them, so blocks and + / x are exact.
+# Prompt from pieces
+~/.config/gada/prompt.txt: one piece per line (folder, git, result, time, lantern, user, text:WORDS).
+# The graveyard
+rm moves things to ~/.graveyard (terminal_graveyard, on); grave lists, grave restore, grave empty.
+# Lists you can edit
+/etc/golem/gada-errors.txt (error words), /etc/golem/gada-explain.txt (plain-words explanations), ~/.config/gada/spells.txt (name|command).
+# Settings
+terminal_shell, terminal_scrollback, terminal_history, terminal_drawer_rows, terminal_suggestions, terminal_dim_older, terminal_careful, terminal_graveyard, terminal_long_seconds, terminal_watch_seconds, terminal_explainer_echo.
+# Code and tests
+recipe/gada/term.h (the engine), recipe/gada/termui.h (look and keys), recipe/files/gada-shellrc; tests: the terminal steps in tests/drive.py.
+=== mods
+simple:
+Mods change GOLEM2.0 like a game's: the look, FATE, the Start panel, GADA and the terminal, Echo and the Lab, settings, extensions, pages. The guards are locked.
+How to use: drop a mod's folder in ~/mods, then MIMIC > Mods: add it, switch it on, set its load order.
+Keys: Enter on a mod switches it on or off; I its Info.
+deep:
+# How
+A mod is a folder: card.txt (name, changes, order, info), settings.conf, extensions/, look/, pages.txt + page.sh, hide.txt (built-in pages it switches off), INFO.txt. Mods load in order (higher later, it wins); clashes are listed. Safe mode (the start menu's safe-mode entry) starts with every mod off.
+# Locked, never moddable
+The Lantern, the Mask (with rooms and cages), encryption, the start check, the map law, update checks: settings starting with lantern_, mask_, asus_, update_, parts_send are refused (with a truth-log line). The engine (kernel, drivers, boot, toolbox, system files) changes only through real updates, accepted only if signed with your own key.
+# Code and tests
+recipe/tools/golem-mod; tests: the mods steps in tests/drive.py.
+=== extensions
+simple:
+One extension system for all of GOLEM2.0: a folder with a plain-words card and a working part, plugging into Echo, GADA, the terminal, FATE and the Start panel (and, only to read, the Lantern and the Mask).
+How to use: TRUE NAME > Extensions, or golem-ext; the guide: golem-ext guide.
+deep:
+# How it talks
+Short notes, one per line: GOLEM2.0 sends (open, text, failed, prompt, use, page, key, input...); the extension answers (show, heading, code, picture, prompt, suggest, say) and ends each answer with done. Suggested commands run only after your y.
+# Rooms
+Switching one on maps its working part with a room (Private unless it asks for another); it runs there.
+# Code and tests
+recipe/tools/golem-ext, golem-ext-run, recipe/extensions/ (the guide and three examples); tests in tests/drive.py.
+=== settings
+simple:
+Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
+How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. In a terminal: golem-setting.
+deep:
+# How
+The list: /usr/local/share/golem/settings.txt. Your values: /etc/golem/settings.conf (kept across updates). Values outside the safe range are refused.
+# Code and tests
+recipe/settings/settings.txt, recipe/tools/golem-setting; tests in tests/drive.py.

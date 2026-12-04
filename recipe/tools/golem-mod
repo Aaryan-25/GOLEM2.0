@@ -1,0 +1,77 @@
+#!/usr/local/bin/sh
+# golem-mod: modding GOLEM2.0 like a game (the Council, 3 Dec evening). Guards locked.
+# A mod is one folder: card.txt (name=, changes= in plain words, order= a number, info= one line) and
+# what it changes: settings.conf (settings), extensions/ (extensions), look/ (a look pack), pages.txt +
+# page.sh (pages of its own in FATE or the Start panel), hide.txt (built-in pages it switches off, by id),
+# INFO.txt (its Info). Drop its folder in ~/mods, then add it in FATE (MIMIC > Mods): the Mask asks
+# its programs' room; my password is the yes.
+# Locked, never moddable: the Lantern, the Mask (with rooms and cages), encryption, the start check,
+# the map law, update checks: a mod may only read them. The engine (kernel, drivers, boot, toolbox,
+# system files) changes only through real updates.
+#   golem-mod                     every mod: on or off, its order, what it changes; clashes
+#   doas golem-mod add FOLDER     bring a mod in (from ~/mods), off
+#   doas golem-mod on|off NAME    switch it on or off (then everything is applied again)
+#   doas golem-mod order NAME N   load order: a higher number is loaded later and wins a clash
+#   golem-mod info NAME           its Info
+#   doas golem-mod apply          apply every mod that's on, in order (at every start too)
+#   golem-mod pages | hide-filter (the panels) the mods' pages, and the built-in pages they switch off
+bb=/usr/local/bin/busybox
+D=/home/.golem/mods; SET=/etc/golem/settings.conf
+safe() { [ -e /run/golem/safe-mode ]; }
+card() { $bb sed -n "s/^$2=//p" "$D/$1/card.txt" 2>/dev/null | /usr/bin/head -n 1; }
+admin() { [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-mod $*"; exit 1; }; }
+name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac; }
+LOCKED='^(lantern_|mask_|asus_|parts_send|update_|mods_safe)'
+ordered() { for d in "$D"/*/; do n=$($bb basename "$d"); [ -e "$d/.on" ] && echo "$(card "$n" order | $bb tr -cd 0-9 | $bb sed 's/^$/50/') $n"; done | $bb sort -n | $bb cut -d' ' -f2; }
+clashes() {   # two mods changing the same setting: the later one in the load order wins
+    for n in $(ordered); do [ -f "$D/$n/settings.conf" ] && $bb sed -n 's/^\([a-z_0-9]*\)=.*/\1/p' "$D/$n/settings.conf" | $bb sed "s/$/ $n/"; done \
+      | $bb awk '{ if ($1 in who) print "Clash: " $1 " is changed by " who[$1] " and " $2 " (" $2 " wins: later in the load order)"; who[$1]=$2 }'
+}
+apply() {   # settings: mine stay; the mods' (in load order, locked ones refused) go on top, each key once
+    $bb mkdir -p /etc/golem; P=/etc/golem/settings.mods.conf; : >> "$SET"; : >> "$P"
+    # (grep answers 1 when no line is left, e.g. every setting came from a mod: that's fine, not a failure)
+    $bb grep -vxFf "$P" "$SET" > "$SET.base" 2>/dev/null; [ $? -le 1 ] || $bb cp "$SET" "$SET.base"; [ -s "$P" ] || $bb cp "$SET" "$SET.base"
+    { safe || for n in $(ordered); do [ -f "$D/$n/settings.conf" ] || continue
+          $bb grep -v '^#' "$D/$n/settings.conf" | while IFS= read -r l; do k=${l%%=*}; [ -n "$k" ] && [ "$k" != "$l" ] || continue
+              if echo "$k" | $bb grep -Eq "$LOCKED"; then /usr/local/bin/mask log mod "REFUSED: mod $n tried to change $k (locked)" >/dev/null 2>&1; echo "Refused: $n can't change $k (it guards GOLEM2.0)." >&2; continue; fi
+              echo "$l"; done; done; } > "$P"
+    $bb cat "$SET.base" "$P" | $bb awk -F= 'NF { v[$1]=$0; if (!($1 in seen)) { seen[$1]=1; o[++n]=$1 } } END { for (i=1;i<=n;i++) print v[o[i]] }' > "$SET.new"
+    /usr/bin/mv "$SET.new" "$SET"; $bb rm -f "$SET.base"; $bb chmod 644 "$SET"
+    safe && { echo "Safe mode: every mod is off this time."; return; }
+    for n in $(ordered); do
+        [ -d "$D/$n/look" ] && /usr/local/bin/golem-look import "$D/$n/look" >/dev/null 2>&1
+        for e in "$D/$n"/extensions/*/; do [ -f "$e/card.txt" ] || continue; x=$($bb basename "$e")
+            [ -e "/home/.golem/extensions/$x/.on" ] && continue
+            /usr/local/bin/golem-ext add "$e" >/dev/null && /usr/local/bin/golem-ext on "$x" >/dev/null; done
+    done
+    clashes
+}
+case "$1" in
+""|ls) [ -d "$D" ] || { echo "No mods yet. Drop a mod's folder in ~/mods, then add it (MIMIC > Mods)."; exit 0; }
+       safe && echo "SAFE MODE: every mod is off this time (started with the safe-mode entry)."
+       for d in "$D"/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
+           echo "$n  [$([ -e "$d/.on" ] && echo on || echo off)]  order $(card "$n" order)  changes: $(card "$n" changes)"; done
+       clashes ;;
+add)   admin add "$2"; [ -f "$2/card.txt" ] || { echo "No card.txt in $2: not a mod."; exit 1; }; n=$($bb basename "$2"); name_ok "$n"
+       $bb mkdir -p "$D"; $bb rm -rf "$D/$n"; $bb cp -r "$2" "$D/$n"; $bb rm -f "$D/$n/.on"
+       # its programs go on the map (the Mask asks their room: Private, unless it said; my password was the yes)
+       r=$(card "$n" room); r=${r:-private}
+       /usr/bin/find "$D/$n" -type f -perm -u+x | while read -r x; do /usr/local/bin/mask map "$x" "$r" >/dev/null; done
+       /usr/local/bin/mask log mod "mod $n added (changes: $(card "$n" changes); its programs: room $r)" >/dev/null
+       echo "Added $n (off). It changes: $(card "$n" changes)." ;;
+on|off) admin "$1" "$2"; name_ok "$2"; [ -f "$D/$2/card.txt" ] || { echo "No mod $2."; exit 1; }
+       if [ "$1" = on ]; then : > "$D/$2/.on"; else $bb rm -f "$D/$2/.on"; fi
+       /usr/local/bin/mask log mod "mod $2 $1" >/dev/null; apply; echo "$2 is $1." ;;
+order) admin order "$2"; name_ok "$2"; case "$3" in ""|*[!0-9]*) echo "A number, please."; exit 1 ;; esac
+       { $bb grep -v '^order=' "$D/$2/card.txt"; echo "order=$3"; } > "$D/$2/card.new"; /usr/bin/mv "$D/$2/card.new" "$D/$2/card.txt"; apply; echo "$2: order $3." ;;
+info)  name_ok "$2"; echo "$(card "$2" name): $(card "$2" info)"; echo "It changes: $(card "$2" changes)"; echo "Load order: $(card "$2" order)"
+       [ -f "$D/$2/INFO.txt" ] && $bb cat "$D/$2/INFO.txt"; true ;;
+apply) admin apply; apply ;;
+pages) safe && exit 0; for n in $(ordered); do [ -f "$D/$n/pages.txt" ] && $bb awk -F'|' -v n="$n" 'NF>=3 && !/^#/ {print $1 "|" $2 "|m+" n "+" $3 "|" $4}' "$D/$n/pages.txt"; done ;;
+hide-filter) h=$(safe || for n in $(ordered); do [ -f "$D/$n/hide.txt" ] && $bb cat "$D/$n/hide.txt"; done | $bb tr '\n' ' ')
+       $bb awk -F'|' -v h=" $h " 'index(h, " " $3 " ") == 0' ;;
+page)  # golem-mod page NAME PAGE VERB ACT: a mod's page, drawn by its page.sh in the private room
+       name_ok "$2"; [ -e "$D/$2/.on" ] && ! safe || exit 0; s=$D/$2/page.sh; [ -f "$s" ] || exit 0
+       /usr/local/bin/room private /usr/local/bin/busybox sh -c "$($bb cat "$s")" page "$3" "$4" "$5" ;;
+*) /usr/bin/sed -n '2,22p' "$0"; exit 1 ;;
+esac

@@ -1,0 +1,2 @@
+lantern|While dark, nothing at all goes in or out (that is the point): light it to go online.
+update|An update is accepted only if signed with your own key (doas golem-key new makes it).
