@@ -20,7 +20,8 @@
  * the admin-only settings files (root's, nobody else may change them, on GOLEM2.0's own disks: /etc and
  * the data room's admin folders) count as on the map by that rule; my own files may be read by my shells.
  * Trust what I make (the Council, 4 Dec): a file I wrote or changed myself (in GADA or its terminal, or my
- * settings) that isn't on the map yet goes on it by itself, into the Private room, with a truth-log line;
+ * settings) that isn't on the map yet goes on it by itself, into Trusted (runs anywhere, may use my files),
+ * with a truth-log line;
  * downloads, USB sticks, copies and anything from outside are stopped and asked about.
  */
 #define _GNU_SOURCE
@@ -164,16 +165,16 @@ static int mine(const char *path, int fd) {         /* written or changed by me:
 }
 static const char *suggest(const char *path, int fd) {  /* by where it came from */
     if (removable(fd) || !strncmp(path, "/run/media/", 11) || !strncmp(path, "/mnt/", 5)) return "cage";
-    return mine(path, fd) ? "private" : "cage";         /* downloaded, copied in, or not known: the strongest */
+    return mine(path, fd) ? "trusted" : "cage";         /* downloaded, copied in, or not known: the strongest */
 }
 static int admin_only(int fd, const char *path) {   /* a settings file only admin can change, on GOLEM2.0's own disks */
     struct stat st;
     return !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_uid == 0 && !(st.st_mode & 022) && !removable(fd)
         && (!strncmp(path, "/etc/", 5) || !strncmp(path, "/home/.", 7));
 }
-static void auto_map(const char *sum, const char *path) {   /* trust what I make: onto my map, room Private */
+static void auto_map(const char *sum, const char *path) {   /* trust what I make: onto my map, room Trusted */
     int f = open(MYMAP, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600); if (f < 0) return;
-    dprintf(f, "private %s %s\n", sum, path); close(f); say("AUTO", path, sum, "private");
+    dprintf(f, "trusted %s %s\n", sum, path); close(f); say("AUTO", path, sum, "trusted");
 }
 
 /* kind: 'x' a program or script to run, 's' a file a shell reads with "." or "source". */
@@ -182,7 +183,7 @@ static int decide(pid_t pid, int fd, const char *path, char kind) {
     if (kind == 's' && admin_only(fd, path)) return FAN_ALLOW;  /* an admin-only settings file (on the map by rule) */
     const char *sum = fingerprint(fd); if (!sum) return FAN_DENY;
     load_mine(); char room = find(my_map, nmy, sum);
-    if (!room && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 'p'; }
+    if (!room && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 't'; }
     switch (room) {
     case 't': return FAN_ALLOW;
     case 'p': case 'o': {

@@ -149,7 +149,7 @@ static void law_queue(void) {
         char short_sum[17]; snprintf(short_sum, sizeof short_sum, "%s", sum);
         if (!strcmp(kind, "STARTED")) { truth("the map is the law: nothing runs that isn't on it"); continue; }
         if (!strcmp(kind, "AUTO")) {           /* trust what I make: no question, no alert, one truth-log line */
-            snprintf(line, sizeof line, "ON THE MAP BY ITSELF (you made it): %s -> Private (fingerprint %s)", path, short_sum); truth(line); continue; }
+            snprintf(line, sizeof line, "ON THE MAP BY ITSELF (you made it): %s -> Trusted (fingerprint %s)", path, short_sum); truth(line); continue; }
         if (!strcmp(kind, "ASK")) {
             snprintf(line, sizeof line, "NOT ON THE MAP, stopped: %s (fingerprint %s; suggested room: %s)", path, short_sum, extra); truth(line);
             FILE *a = fopen("/home/.mask/asks.txt", "a"); if (a) { fprintf(a, "%ld\t%s\t%s\t%s\n", (long)time(0), path, sum, extra); fclose(a); }
@@ -171,7 +171,7 @@ static void law_queue(void) {
 }
 /* Where new files came from, for the map (the newest record counts): written or changed by me in GADA (or
  * its terminal) -> "gada", by my settings (FATE, golem-setting) -> "settings": both go on the map by
- * themselves, into Private (the Council, 4 Dec: trust what I make). Downloaded -> "download"; copied in
+ * themselves, into Trusted (the Council, 4 Dec: trust what I make). Downloaded -> "download"; copied in
  * (cp, mv, tar, cat, unzip...: it may come from a USB stick or outside) -> "copied": both are asked about. */
 static void origin(pid_t pid, const char *path) {
     if ((!starts(path, "/home/") && !starts(path, "/tmp/") && !starts(path, "/etc/golem/")) || starts(path, "/home/.mask/")) return;

@@ -331,7 +331,7 @@ send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", pass
 ok("the script gap is closed: sh, bash and awk ask the Mask before running a script file (with or without x); once mapped Trusted it runs")
 # "." and source ask the Mask too; admin-only settings count as on the map; trust what I make (the Council, 4 Dec):
 # a file copied in is stopped; /etc/profile reads; a file I write in GADA's terminal goes on the map by itself
-# (Private, with a truth-log line) and my shell may read it, but as a script it still runs only in its room.
+# (Trusted, with a truth-log line): my shell reads it and it runs as a script too.
 send("printf 'GAPVAR=read-$((40+2))\\n' | cat > ~/src.sh; sleep 2; . ~/src.sh")
 wait("the Mask stopped", timeout=30); wait("$ ")
 send("echo X${GAPVAR}Y-$((40+2)); . /etc/profile; echo PROF-$((40+2))")
@@ -340,12 +340,12 @@ wait("PROF-42", timeout=30); wait("$ ")
 send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gm.log & sleep 6"); wait("$ ", timeout=30)
 send("printf 'printf \"GAPVAR=mine-\\$((40+2))\\\\n\" > ~/mine.sh\\n' > /tmp/gada-type-now; sleep 4"); wait("$ ", timeout=30)
 mon("sendkey ctrl-shift-q"); time.sleep(3)
-send("cat ~/mine.sh; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh 2>&1 | grep -c 'Mask stopped'")
-wait("V=mine-42", timeout=30); wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF (you made it): /home/lilgolemwitch/mine.sh -> Private\" && grep -q \"^private .* /home/lilgolemwitch/mine.sh\" /home/.mask/map.txt && echo AUTOMAP-$((40+2))'")
+send("cat ~/mine.sh; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh && echo RAN-MINE-$((40+2))")
+wait("V=mine-42", timeout=30); wait("RAN-MINE-42", timeout=30); wait("$ ")
+send("doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF (you made it): /home/lilgolemwitch/mine.sh -> Trusted\" && grep -q \"^trusted .* /home/lilgolemwitch/mine.sh\" /home/.mask/map.txt && echo AUTOMAP-$((40+2))'")
 wait("AUTOMAP-42", timeout=30, password="arise"); wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
-ok("'.' and source ask the Mask: a copied-in file is stopped, admin-only settings read; a file I made in GADA's terminal went on the map by itself (Private) and my shell read it")
+ok("'.' and source ask the Mask: a copied-in file is stopped, admin-only settings read; a file I made in GADA's terminal went on the map by itself (Trusted): my shell read it and it ran")
 send("printf 'MZ..' > /tmp/game.txt; echo hello > /tmp/note.txt; doas sh -c '/usr/local/bin/mask door /tmp/game.txt; /usr/local/bin/mask door /tmp/note.txt && echo DOOR-$((40+2))'")
 wait("Stopped at the door: game.txt is a Windows program", timeout=30, password="arise"); wait("DOOR-42", timeout=20); wait("$ ")
 ok("the door to Windows: a Windows program (even named .txt) needs my yes; a plain file goes through")

@@ -177,6 +177,8 @@ repo:.gitignore	-	kitchen	ours
 repo:CHAT-PROMPTS.md	-	kitchen	ours
 repo:CHATS.md	-	kitchen	ours
 repo:DECISIONS.md	-	kitchen	ours
+repo:DECISIONS.md	-	kitchen	ours
+repo:DECISIONS.md	-	kitchen	ours
 repo:IDEAS.md	-	kitchen	ours
 repo:MAP.md	-	kitchen	ours
 repo:PLAN.md	-	kitchen	ours
