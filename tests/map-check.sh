@@ -18,7 +18,7 @@ T=$(printf '\t'); bad=0
 warn() { echo "MAP: $*"; bad=1; }
 part() { awk '/^```golem-map$/{f=1;next} /^```$/{f=0} f && NF' MAP.md; }
 repo_lines() {
-    git ls-files | while IFS= read -r f; do
+    git ls-files | sort -u | while IFS= read -r f; do
         s=-          # (a repo file's fingerprint is git's own, at every commit: MAP.md lists it, git checks it)
         old=$(part | awk -F "$T" -v p="repo:$f" '$1 == p {print $4; exit}')
         printf 'repo:%s\t%s\tkitchen\t%s\n' "$f" "$s" "${old:-ours}"
