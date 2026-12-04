@@ -23,7 +23,7 @@ Where am I: GOLEM2.0's guides > FAQ. Back: [Start here](start.md). Words: [Gloss
 
 **The screen is too small / text too small.** MIMIC > Text size.
 
-**Can I use a mouse?** Keys only, for now; the touchpad works where a program uses it.
+**Can I use a mouse?** GOLEM2.0 is made for the keyboard: FATE, the Start panel and GADA use keys only. A mouse or touchpad still works for programs that use one.
 
 ## Safety
 **Is my data safe if I lose the pendrive?** Yes, as long as your password is strong: every room but GOLEMBOX is encrypted.

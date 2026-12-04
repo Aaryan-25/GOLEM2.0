@@ -908,6 +908,11 @@ mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
 send("guide confused | grep -c '|deep' | sed s/^/MARKED$((40+2))=/"); wait("MARKED42=1", timeout=30); wait("$ ")
 ok("'this confused me': C in FATE's Info marks the page, and guide confused lists it")
+send("doas sh -c 'n=$(grep -n mask-law /etc/inittab | cut -d: -f1); /usr/local/lib/golem/pages startup do \"line $n\"; grep -c \"^#.*mask-law\" /etc/inittab | sed s/^/OFFLINES$((40+2))=/'")
+wait("always starts", timeout=30)
+if wait("OFFLINES42=0", "OFFLINES42=", timeout=30) != "OFFLINES42=0": fail("the Startup page switched the map's guard off")
+wait("$ ")
+ok("the Startup page can't switch the guards off (the Mask, the memory guard, the keys' helper)")
 # The guides (THE LAST UPDATE): on the system, one search over everything, the helper's passages, and a copy in
 # GOLEMBOX readable from Windows (box opens it as a folder).
 send("guide | grep -c '^  ' | sed s/^/GUIDES$((40+2))=/; guide find 'Esc trick' | grep -c rescue | sed s/^/FOUND$((40+2))=/; guide rescue | head -n 1; guide ask 'how do I pair headphones' | grep -c 'from guides/' | sed s/^/PASSAGES$((40+2))=/")

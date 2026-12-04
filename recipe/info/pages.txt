@@ -29,8 +29,8 @@ stamp: e3548fa4665f
 === startup
 simple: What starts with GOLEM2.0, in order; switch a non-core part off for the next start.
 common: Look at what starts; switch off something you never use.
-note: CORE parts can't be switched off from here: stopping them can stop GOLEM2.0 from starting.
-stamp: 18e132a617c7
+note: The guards (the Mask, the memory guard, the keys' helper, the alert watcher) and the start itself always start: they can't be switched off here.
+stamp: d94a22795d75
 === storage
 simple: How full the pendrive's rooms are, and what takes the space.
 common: Clean up: removes a finished update's files and everything in /tmp.

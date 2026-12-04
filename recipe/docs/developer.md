@@ -41,7 +41,7 @@ MAP.md lists every file: where it is, what it does, why it's there.
 
 ## The cook
 GitHub Actions runs recipe/build.sh inside a Void Linux container (pinned by its fingerprint). It installs the parts, builds our programs and the toolbox, makes the map (every file's fingerprint), the Info, and writes `golem2.img.xz` (the flash file) and `system.img.xz` (an update). Every download is pinned by a fingerprint (the goal board checks it).
-Start one: Actions > Check GOLEM2.0 > Run workflow (it cooks only if the recipe changed).
+Start one: on GitHub, Actions > Check GOLEM2.0 > Run workflow, with parts = all (it cooks only if the recipe changed, else it reuses the last cook).
 
 ## The tests
 - **tests/drive.py**: a person using GOLEM2.0 on a virtual laptop (QEMU), through its text port and screen. Split into parts by `#@ part NAME` lines: fate, start, lantern, mask, lab, gada, rooms. tests/part.py runs one part.
@@ -76,7 +76,7 @@ Start one: Actions > Check GOLEM2.0 > Run workflow (it cooks only if the recipe 
 **Add a test**: in the right `#@ part` of tests/drive.py: `send(...)`, `wait(...)`, `ok("plain words")`. Use `$((40+2))` markers so the echoed command can't match.
 
 ## Making a new version and bringing it in
-1. Check passes on main. Publish it (Check with publish = yes): it's signed by GitHub and its fingerprints are shown.
+1. Check passes on main. Publish it: Run workflow on main with publish = yes. Every file is signed by GitHub and the flash file's fingerprint goes into the release notes.
 2. On the laptop: copy system.img.xz, system.img.sha256, version.txt and changes.txt into GOLEMBOX/update (`doas box open`).
 3. `doas update`: it shows what changed and asks your update key's password to sign it. It goes into the other room; restart.
 

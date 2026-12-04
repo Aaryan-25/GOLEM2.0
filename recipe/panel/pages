@@ -172,11 +172,15 @@ startup.show)
     $bb grep -n "^#*[a-z0-9]*::" /etc/inittab | while IFS=: read -r num a b c cmd; do
         case "$a" in \#*) state=off ;; *) state=on ;; esac
         name=$(echo "$cmd" | $bb cut -d' ' -f1); name=${name##*/}
-        case $name in start|getty|busybox) sure "$name ($c)" "$state" "line $num" "CORE part: stopping it can stop GOLEM2.0 from starting (Enter twice)." ;;
+        case "$cmd" in *mask-law*) name="mask-law (the map law)" ;; *mask-watch*) name="mask-watch (the Mask's eyes)" ;; esac
+        case $name in start|getty|busybox|serial-login|golem-input|golem-guard|golem-watch|mask-*)
+                         txt "$name ($c)" "always" "A guard or the start itself: it always starts (it can't be switched off here)." ;;
                       *) sure "$name ($c)" "$state" "line $num" "Enter twice: switch it $( [ $state = on ] && echo off || echo on ) for the next start." ;; esac
     done ;;
 startup.do)
     n=${act#line }
+    case "$($bb sed -n "${n}p" /etc/inittab)" in *golem/start*|*getty*|*busybox*|*serial-login*|*golem-input*|*golem-guard*|*golem-watch*|*mask-law*|*mask-watch*)
+        echo "That one always starts (a guard, or the start itself)."; exit 0 ;; esac
     i=0; : > /etc/inittab.new
     while IFS= read -r line; do i=$((i+1))
         if [ $i = "$n" ]; then case "$line" in \#*) echo "${line#\#}" ;; *) echo "#$line" ;; esac; else echo "$line"; fi
