@@ -16,7 +16,7 @@ Where am I: GOLEM2.0's guides > Laptop notes. Back: [Start here](start.md). Word
 
 ## Dell Latitude 3180
 - Boot menu: **F12**. BIOS: **F2**.
-- Wi-Fi and Bluetooth: Intel AC-7265. Graphics: Intel HD 500. Less memory than the Asus, so one cage at a time, and Echo answers slowly with a small brain.
+- Wi-Fi and Bluetooth: Intel AC-7265 (or a Qualcomm card, also carried). Graphics: Intel HD 500. 4 GB of memory, so one cage at a time, and Echo answers slowly with a small brain.
 - Charge limit: set in the BIOS (F2 > Power Management > Primary Battery Charge Configuration > Custom, stop at 80%).
 - Faster: keep animations on auto or light (MIMIC > Animations); keep Echo and the Lab on the Asus; a fast USB 3 pendrive matters most.
 

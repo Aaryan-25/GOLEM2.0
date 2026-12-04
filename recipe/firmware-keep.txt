@@ -15,3 +15,5 @@ intel/ibt-19-0-*           # Bluetooth: the Asus's Intel AX201
 mediatek/BT_RAM_CODE_MT7961* # Bluetooth: the Asus's MediaTek MT7921 option
 rtl_bt/rtl8822c*           # Bluetooth: the Asus's Realtek RTL8822CE option
 rtl_bt/rtl8852a*           # Bluetooth: the Asus's Realtek RTL8852AE option
+qca/rampatch_usb_*          # Bluetooth: the Dell's Qualcomm option
+qca/nvm_usb_*               # Bluetooth: the Dell's Qualcomm option (its settings)

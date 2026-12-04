@@ -19,7 +19,7 @@ Usually: any x86-64 laptop with UEFI, Secure Boot off and a USB port. GOLEM2.0 c
 ## Adding a laptop card
 A laptop card (recipe/laptops/NAME.txt) says what a laptop needs: how to recognise it, its drivers and firmware. The cook stops if anything a card names is missing, so every card's laptop just works.
 1. Copy recipe/laptops/dell-latitude-3180.txt to a new name.
-2. Change `name:`, how it's recognised, `driver:` and `firmware:` lines (WEAVE > Drivers on that laptop shows what it needs).
+2. Change its `name:`, its `match:` line (how it's recognised: the maker and model the laptop reports) and its `driver:` and `firmware:` lines. WEAVE > Drivers on that laptop shows what it needs.
 3. Cook, test and bring the new version in ([Developer guide](developer.md)).
 
 ## What can't move
