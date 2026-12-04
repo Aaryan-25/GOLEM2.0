@@ -21,7 +21,10 @@ running() { for p in /proc/[0-9]*; do $bb tr '\0' ' ' < "$p/cmdline" 2>/dev/null
 make_disk() {
     b=/run/golem/practice-box; mine=1
     for o in /home/*/GOLEMBOX; do $bb mountpoint -q "$o" 2>/dev/null && { b=$o; mine=0; }; done   # (already open: use it)
-    if [ $mine = 1 ]; then $bb mkdir -p $b; $bb mount -t exfat -o ro /run/golem/rooms/box $b 2>/dev/null || { echo "GOLEMBOX couldn't be opened."; return 1; }; fi
+    if [ $mine = 1 ]; then $bb mkdir -p $b
+        e=$($bb mount -t exfat -o ro /run/golem/rooms/box $b 2>&1) || { $bb sleep 2; e=$($bb mount -t exfat -o ro /run/golem/rooms/box $b 2>&1); } \
+            || { echo "GOLEMBOX couldn't be opened ($e)."; return 1; }
+    fi
     s=$b/golem-key/seed.img
     if [ ! -s "$s" ]; then [ $mine = 1 ] && $bb umount $b; echo "There's no copy of GOLEM2.0 in GOLEMBOX yet (the first start makes it)."; return 1; fi
     echo "Making the practice room's disk from the copy of GOLEM2.0 in GOLEMBOX (a few minutes)..."

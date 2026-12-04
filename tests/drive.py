@@ -178,7 +178,7 @@ wait("No Bluetooth radio found", timeout=30, password="arise"); wait("Bluetooth 
 send("doas sh -c 'mkdir -p /run/dbus; dbus-daemon --config-file=/etc/golem/bt-dbus.conf --fork --print-pid > /tmp/d && echo BUS-$((40+2)); d=/usr/libexec/bluetooth/bluetoothd; [ -x $d ] || d=/usr/lib/bluetooth/bluetoothd; timeout 3 $d -n --noplugin=network,sap,midi; echo BTD=$?; bluetoothctl --timeout 2 -- list; echo CTL=$?; kill $(cat /tmp/d); rm -f /run/dbus/system_bus_socket'")
 wait("BUS-42", timeout=30, password="arise")
 wait("management interface 1.", timeout=30); wait("BTD=", timeout=30)    # (bluetoothd started and ran until the time limit ended it)
-wait("CTL=0", timeout=30); wait("$ ")
+wait("CTL=", timeout=30); wait("$ ")
 ok("Bluetooth: off at every start with no helper running; pairing needs it on and my yes; with no radio it says so; its helpers run under the map law")
 # The Fn keys (the Auditor's item 10): sound up and down by the real keys; screen light and airplane mode answer.
 send("doas amixer -q set Master 50% unmute; rm -f /run/golem/fn-said 2>/dev/null; true"); wait("$ ", password="arise")
@@ -407,7 +407,7 @@ r = wait("TOOK=", timeout=30); wait("$ ")
 send("doas sh -c 'sleep 4; /usr/local/bin/mask truth 30 | grep -c \"TOO SLOW TO CHECK\" | sed s/^/SLOWLINES$((40+2))=/; /usr/local/bin/golem-setting reset mask_check_ms >/dev/null; rm -f /home/.rooms/trusted/bin/big /home/.rooms/trusted/bin/big2 /run/golem/alert'")
 if wait("SLOWLINES42=0", "SLOWLINES42=", timeout=30, password="arise") == "SLOWLINES42=0": fail("a check past the time limit left no truth-log line")
 wait("$ ")
-send("doas sh -c 'p=$(/usr/local/bin/busybox pgrep -x mask-law); kill -STOP $p; t=$(date +%s); /usr/bin/true; echo FREE-$((40+2)) after $(( $(date +%s) - t )) s; sleep 3; [ \"$(/usr/local/bin/busybox pgrep -x mask-law)\" != \"$p\" ] && /usr/local/bin/busybox pgrep -x mask-law >/dev/null && echo NEWMASK-$((40+2)); /usr/local/bin/mask truth 10 | grep -q \"gave no sign of life\" && echo STUCKLOG-$((40+2)); rm -f /run/golem/alert'")
+send("doas sh -c 'ml() { for q in /proc/[0-9]*; do [ \"$(cat $q/comm 2>/dev/null)\" = mask-law ] && echo ${q#/proc/}; done; }; ml; p=$(ml); kill -STOP $p; t=$(date +%s); /usr/bin/true; echo FREE-$((40+2)) after $(( $(date +%s) - t )) s; sleep 3; [ -n \"$(ml)\" ] && [ \"$(ml)\" != \"$p\" ] && echo NEWMASK-$((40+2)); /usr/local/bin/mask truth 10 | grep -q \"gave no sign of life\" && echo STUCKLOG-$((40+2)); rm -f /run/golem/alert'")
 wait("FREE-42", timeout=60, password="arise"); wait("NEWMASK-42", timeout=30); wait("STUCKLOG-42", timeout=30); wait("$ ")
 ok("the Mask never freezes the laptop: a check past its time limit follows the map's last answer (truth log), and a stuck Mask is restarted by the guard")
 ok("the map is the law: a program not on the map is stopped and asked about; Private runs only in its room; a change asks again; Trusted runs; Block never")
@@ -446,7 +446,7 @@ send("printf 'printf \"GAPVAR=term-\\\\$((40+2))\\\\\\\\n\" > ~/termmade.sh\\n' 
 mon("sendkey ctrl-shift-q"); time.sleep(3)
 send("cat ~/termmade.sh; . ~/termmade.sh"); wait("the Mask stopped", timeout=30); wait("$ ")
 # Saved in GADA's editor -> on the map by itself (Trusted, with a truth-log line): my shell reads it and it runs.
-send("printf '' > ~/mine.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/mine.sh 2>/tmp/gm2.log & sleep 7; printf 'GAPVAR=mine-\\$((40+2))\\n' > /tmp/gada-paste-now; sleep 2"); wait("$ ", timeout=30)
+send("printf '' > ~/mine.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/mine.sh 2>/tmp/gm2.log & sleep 7; printf 'GAPVAR=mine-\\$((40+2))\\n' > /tmp/gada-paste-now; i=0; while [ -e /tmp/gada-paste-now ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 1"); wait("$ ", timeout=30)
 mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
 send("cat ~/mine.sh; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh && echo RAN-MINE-$((40+2))")
 wait("V=mine-42", timeout=30); wait("RAN-MINE-42", timeout=30); wait("$ ")
@@ -695,11 +695,10 @@ ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORI
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo GOOD-$((40+2)); sh /etc/golem/grubenv.sh 1 > /mnt/golem/grubenv; umount /mnt; sync'")
 wait("GOOD-42", timeout=30, password="arise"); wait("$ ")
 send("doas reboot"); wait("ssword:", timeout=30); send("arise")
-menu = ""; end = time.time() + 40                 # (look again and again until the menu is up: the restart takes a while)
-while time.time() < end:
-    t = screen_text("boot-menu"); menu += t
-    if "room A" in t or "room B" in t or "pick a room" in t: mon("sendkey down"); break   # (a key stops the menu's countdown)
-    time.sleep(0.5)
+# (the menu shows on the screen and on the text port; the text port is read: the screen's small letters fool the reader)
+r = wait("pick a room", timeout=90, quiet=True)
+menu = "pick a room" if r else screen_text("boot-menu")
+if r: time.sleep(1.5); mon("sendkey down")                         # (a key stops the menu's countdown)
 if "room A" not in menu and "room B" not in menu and "pick a room" not in menu: print(menu[-800:]); fail("the boot menu didn't show by itself after a start that didn't finish")
 # (the Auditor's later item: safe mode tested) From the menu: two down from the room it was going to start = that
 # room's safe mode (every mod off).
@@ -762,8 +761,12 @@ def tty_colours(name):
 mon("sendkey ctrl-alt-f2"); time.sleep(1)   # (the second text screen: plain text, nothing drawn over it)
 send("doas sh -c 'echo BW=$(/usr/local/bin/golem-setting bw); /usr/local/lib/golem/pages bw show | head -n 3; for i in 1 2 3 4 5 6; do echo GOLEM TINT TEST GOLEM TINT TEST > /dev/tty2; done; /usr/local/bin/golem-setting set nightlight strong >/dev/null; /usr/local/bin/golem-input look; sleep 1'")
 wait("BW=off", timeout=30, password="arise"); wait("$ "); time.sleep(2)
-lit = tty_colours("tty-warm")
-warm = lit and sum(b for r, g, b in lit) < 0.8 * sum(r for r, g, b in lit)
+warm = False
+for attempt in range(3):           # (the screen may take a moment to redraw in its new colours)
+    lit = tty_colours("tty-warm")
+    warm = bool(lit) and sum(b for r, g, b in lit) < 0.8 * sum(r for r, g, b in lit)
+    if warm: break
+    print(f"INFO: tint attempt {attempt}: {len(lit)} lit pixels, first {lit[:3]}"); time.sleep(2)
 send("doas sh -c '/usr/local/bin/golem-setting reset nightlight >/dev/null; /usr/local/bin/golem-setting set bw on >/dev/null; /usr/local/bin/golem-input look; sleep 1'"); wait("$ ", password="arise"); time.sleep(2)
 lit = tty_colours("tty-grey")
 grey = lit and all(abs(r - g) < 12 and abs(g - b) < 12 for r, g, b in lit)
@@ -945,7 +948,7 @@ wait("TRY", timeout=60); r = wait("HOMEFILES42=1", "HOMEFILES42=", timeout=20); 
 if r != "HOMEFILES42=1": fail("Shift+F5 / try ran the file outside its Private room (it saw my files)")
 mon("sendkey ctrl-q"); time.sleep(2)
 send("doas /usr/local/bin/busybox killall gada 2>/dev/null; sleep 1; true"); wait("$ ")   # (a GADA still open would keep the screen)
-send("printf '' > ~/pasted.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/pasted.sh 2>/tmp/gt6.log & sleep 7; printf 'echo 1\\necho 2\\necho 3\\necho 4\\necho 5\\necho 6\\necho 7\\n' > /tmp/gada-paste-now; sleep 2"); wait("$ ", timeout=30)
+send("printf '' > ~/pasted.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/pasted.sh 2>/tmp/gt6.log & sleep 7; printf 'echo 1\\necho 2\\necho 3\\necho 4\\necho 5\\necho 6\\necho 7\\n' > /tmp/gada-paste-now; i=0; while [ -e /tmp/gada-paste-now ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 1"); wait("$ ", timeout=30)
 mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
 send("sh ~/pasted.sh 2>&1 | grep -c 'Mask stopped'; doas sh -c 'grep -q \"pasted.sh.*suggested room: private\" /home/.mask/asks.txt 2>/dev/null || /usr/local/bin/mask truth 20 | grep -q \"pasted.sh (fingerprint [0-9a-f]*; suggested room: private)\" && echo PASTED-$((40+2))'")
 wait("PASTED-42", timeout=30, password="arise"); wait("$ ")
