@@ -4,7 +4,7 @@
 #   lantern boot            (the start script) dark, lookups ready, new USB devices wait
 #   lantern                 how it is now
 #   lantern lit | dark      open the door / close it (dark = network cards off, everything stopped)
-#   lantern panic           dark at once AND every USB device cut (except the pendrive GOLEM2.0
+#   lantern panic           dark at once AND every USB device cut (except the laptop's own keyboard and touchpad, and the pendrive GOLEM2.0
 #                           runs from); Ctrl+Alt+Esc does this from anywhere
 #   lantern usb             USB devices waiting for your yes
 #   lantern usb allow ID    let one in (this time)      lantern usb always ID   (every time)
@@ -275,8 +275,17 @@ boot)
     echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct 2>/dev/null
     echo 1 > /proc/sys/net/netfilter/nf_conntrack_timestamp 2>/dev/null
     where_ready
-    # From now on, every USB device plugged in waits for your yes (the ones already here, like the
-    # pendrive GOLEM2.0 runs from, stay). The laptop's own keyboard and touchpad aren't USB.
+    # The laptop's own keyboard and touchpad: on the Dell they aren't USB, but on some laptops (the Asus
+    # may be one) they are USB inside. Every keyboard, mouse or touchpad already here at the start is
+    # "built-in": the panic key never cuts it, and if it comes back (after a sleep) it's let in by itself.
+    : > "$R/usb-builtin"
+    for d in /sys/bus/usb/devices/*-*; do
+        case "${d##*/}" in *:*) continue ;; esac
+        for i in "$d"/*:*/bInterfaceClass; do [ "$($bb cat "$i" 2>/dev/null)" = 03 ] && { usbid "$d" >> "$R/usb-builtin"; break; }; done   # fixed: 03 = USB's own number for keyboards, mice and touchpads
+    done
+    $bb chmod 644 "$R/usb-builtin"
+    # From now on, every other USB device plugged in waits for your yes (the ones already here, like the
+    # pendrive GOLEM2.0 runs from, stay).
     for b in /sys/bus/usb/devices/usb*; do [ -f "$b/authorized_default" ] && echo 0 > "$b/authorized_default"; done
     : > "$R/usb-waiting"
     ;;
@@ -288,6 +297,7 @@ panic)
     for d in /sys/bus/usb/devices/*-*; do
         case "${d##*/}" in *:*) continue ;; esac
         case "$keep/" in *"/${d##*/}/"*) continue ;; esac
+        $bb grep -qxF "$(usbid "$d")" "$R/usb-builtin" 2>/dev/null && continue   # never the laptop's own keyboard or touchpad
         [ -f "$d/authorized" ] && echo 0 > "$d/authorized"
     done
     echo "$($bb date '+%F %T') PANIC: dark, USB cut" >> "$REC/records.txt" 2>/dev/null; truth "PANIC: dark, USB cut"
@@ -300,6 +310,8 @@ usb)
         d=/sys$3; [ -f "$d/authorized" ] || exit 0
         [ "$($bb cat "$d/authorized")" = 1 ] && exit 0
         id=${d##*/}
+        if $bb grep -qxF "$(usbid "$d")" "$R/usb-builtin" 2>/dev/null; then
+            echo 1 > "$d/authorized"; truth "USB built-in keyboard or touchpad back: $(usbname "$d") (let in by itself)"; exit 0; fi
         if $bb grep -qxF "$(usbid "$d")" "$L/usb-always.txt" 2>/dev/null; then
             echo 1 > "$d/authorized"; exit 0; fi
         $bb grep -v "^$id|" "$R/usb-waiting" 2>/dev/null > "$R/usb-waiting.new"; echo "$id|$(usbname "$d")" >> "$R/usb-waiting.new"

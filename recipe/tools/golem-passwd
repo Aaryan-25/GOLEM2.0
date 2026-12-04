@@ -13,6 +13,8 @@ umask 077; $bb mkdir -p /run/golem; old=/run/golem/pw.old; new=/run/golem/pw.new
 trap '$bb rm -f $old $new /run/golem/pw.hdr' EXIT
 
 locked=no; /usr/bin/cryptsetup isLuks "$room" 2>/dev/null && locked=yes
+# golem-passwd check: is the password on standard input right? (the lock screen asks this)
+[ "$1" = check ] && { [ $locked = yes ] || exit 0; exec /usr/bin/cryptsetup open --test-passphrase --key-file=- "$room" 2>/dev/null; }
 if [ $locked = yes ]; then
     ask "Current password: " > $old
     /usr/bin/cryptsetup open --test-passphrase --key-file $old "$room" 2>/dev/null || { echo "That's not your current password. Nothing changed."; exit 1; }

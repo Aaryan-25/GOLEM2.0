@@ -2,8 +2,9 @@
  * golem-input: keyboard, idle and the text screens' look.
  *
  *   golem-input idle               (started at boot) no key pressed for idle_dim minutes: the screen
- *                                  dims; idle_lock minutes: the session ends, so the login asks your
- *                                  password again (a real lock screen comes later). Any key undims.
+ *                                  dims; idle_lock minutes: the lock screen (its own text screen, 12;
+ *                                  no switching away until your password). It only hides the screen:
+ *                                  every program keeps running (an update, a download, Echo). Any key undims.
  *                                  Re-reads /etc/golem/settings.conf on HUP (the Power page sends it).
  *                                  Ctrl+Alt+Esc anywhere: the Lantern's panic key (goes dark at once,
  *                                  every USB device cut; "lantern panic"). Ctrl+Alt+End: Echo's STOP key.
@@ -111,25 +112,47 @@ static void backlight(int dim) {
         FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%d", saved); fclose(f); } saved = -1;
     }
 }
-/* Lock: end every session on the text screens (tty1..6); the login screen comes back by itself. */
-static void lock_sessions(void) {
-    DIR *d = opendir("/proc"); struct dirent *e;
-    while (d && (e = readdir(d))) {
-        int pid = atoi(e->d_name); if (pid <= 1) continue;
-        char p[64], buf[512]; snprintf(p, sizeof p, "/proc/%d/stat", pid);
-        FILE *f = fopen(p, "r"); if (!f) continue;
-        size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
-        char *rp = strrchr(buf, ')'); if (!rp) continue;
-        int tty = 0; char st; int ppid, pgrp, sess;
-        if (sscanf(rp + 2, "%c %d %d %d %d", &st, &ppid, &pgrp, &sess, &tty) != 5) continue;  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
-        if ((tty >> 8) == 4 && (tty & 0xff) >= 1 && (tty & 0xff) <= 6) {     /* on tty1..tty6 */  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
-            char comm[32] = {0}; snprintf(p, sizeof p, "/proc/%d/comm", pid);
-            f = fopen(p, "r"); if (f) { if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0; fclose(f); }
-            if (strcmp(comm, "getty") && strcmp(comm, "login")) kill(pid, SIGHUP), kill(pid, SIGKILL);
-        }
-    }
-    if (d) closedir(d);
+/* The lock screen: its own text screen; switching away is shut until the password is right (checked
+   by "golem-passwd check", the same password as the start). Nothing is stopped: programs on the other
+   screens keep running underneath. 📝 decided by itself (the Auditor's item 2): replaced ending the session. */
+#include <linux/vt.h>
+#include <sys/wait.h>
+#include <termios.h>
+static int password_right(const char *pw) {
+    int p[2]; if (pipe(p)) return 0;
+    pid_t c = fork();
+    if (c == 0) { dup2(p[0], 0); close(p[0]); close(p[1]); execl("/usr/local/bin/golem-passwd", "golem-passwd", "check", (char *)0); _exit(1); }
+    close(p[0]); if (write(p[1], pw, strlen(pw)) < 0) {} close(p[1]);
+    int st = 1; if (c > 0) waitpid(c, &st, 0);
+    return c > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
+static void lock_screen(void) {
+    signal(SIGCHLD, SIG_DFL);
+    int con = open("/dev/tty0", O_RDWR); if (con < 0) _exit(1);
+    struct vt_stat vs; int back = ioctl(con, VT_GETSTATE, &vs) ? 1 : vs.v_active;
+    const int lockvt = 12;                    /* fixed: the lock's own text screen (1-6 are yours) */
+    int t = open("/dev/tty12", O_RDWR); if (t < 0) _exit(1);
+    ioctl(con, VT_ACTIVATE, lockvt); ioctl(con, VT_WAITACTIVE, lockvt);
+    ioctl(con, VT_LOCKSWITCH, 1);
+    int f = open("/run/golem/locked", O_WRONLY | O_CREAT | O_TRUNC, 0644); if (f >= 0) close(f);
+    struct termios o, n; tcgetattr(t, &o); n = o; n.c_lflag &= ~(ECHO); n.c_lflag |= ICANON;
+    for (;;) {
+        dprintf(t, "\033[2J\033[H\n   GOLEM2.0 is locked. Everything you left running keeps running.\n\n   Password: ");
+        tcflush(t, TCIFLUSH); tcsetattr(t, TCSANOW, &n);
+        char pw[256] = {0}; ssize_t r = read(t, pw, sizeof pw - 1);
+        tcsetattr(t, TCSANOW, &o);
+        if (r <= 0) { sleep(1); continue; }
+        pw[strcspn(pw, "\n")] = 0;
+        int right = password_right(pw); memset(pw, 0, sizeof pw);
+        if (right) break;
+        dprintf(t, "\n   Not your password.\n"); sleep(2);   /* fixed: a short wait after a wrong try */
+    }
+    unlink("/run/golem/locked");
+    ioctl(con, VT_UNLOCKSWITCH, 1); ioctl(con, VT_ACTIVATE, back); ioctl(con, VT_WAITACTIVE, back);
+    _exit(0);
+}
+static pid_t locker;
+static int locked_now(void) { return locker > 0 && kill(locker, 0) == 0 && access("/run/golem/locked", F_OK) == 0; }
 static int someone_logged_in(void) {     /* a shell on a text screen */
     DIR *d = opendir("/proc"); struct dirent *e; int yes = 0;
     while (d && !yes && (e = readdir(d))) {
@@ -186,7 +209,7 @@ static void idle(void) {
         long quiet = time(NULL) - last;
         if (dim && !dimmed && quiet >= dim * 60L) { backlight(1); dimmed = 1; }
         if (lock && quiet >= lock * 60L) {
-            if (someone_logged_in()) lock_sessions();
+            if (someone_logged_in() && !locked_now()) { locker = fork(); if (locker == 0) lock_screen(); }
             last = time(NULL);
         }
     }

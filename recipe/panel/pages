@@ -120,7 +120,7 @@ power.show)
     sure "Restart" "" reboot "Enter twice: restarts GOLEM2.0."
     sure "Switch off" "" poweroff "Enter twice: switches off properly (in the Golem Key app, this also closes the app)."
     row "Dim the screen after" "$(get idle_dim 2) min" dim "Enter: 1, 2, 5, 10 minutes or never. With no key pressed for that long, the screen dims."
-    row "Lock after" "$(get idle_lock 5) min" lock "Enter: 5, 10, 15, 30 minutes or never. Then the login screen asks your password again (anything open is closed; a real lock screen comes later)." ;;
+    row "Lock after" "$(get idle_lock 5) min" lock "Enter: 5, 10, 15, 30 minutes or never. Then the lock screen asks your password (the start's). It only hides the screen: everything you left running keeps running." ;;
 power.do)
     case $act in
         reboot) $bb reboot ;; poweroff) $bb poweroff ;;

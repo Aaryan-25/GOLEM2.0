@@ -192,9 +192,20 @@ ok("a new USB device waits for my yes (red alert), and comes in when allowed")
 time.sleep(3); mon("sendkey ctrl-alt-esc"); time.sleep(4)
 send("cat /run/golem/lantern/state; curl -s -m 5 -o /dev/null http://10.0.2.2:8000/ || echo CUT-$((40+2))")
 wait("dark", timeout=20); wait("CUT-42", timeout=30); wait("$ ")
-send("doas sh -c 'grep -q PANIC /home/.lantern/records.txt && for d in /sys/bus/usb/devices/*-*; do case $d in *:*) ;; *) grep -qi keyboard $d/product 2>/dev/null && cat $d/authorized;; esac; done'")
+send("doas sh -c 'grep -q PANIC /home/.lantern/records.txt && for d in /sys/bus/usb/devices/*-*; do case $d in *:*) ;; *) grep -qi keyboard $d/product 2>/dev/null && ! grep -q builtin $d/serial 2>/dev/null && cat $d/authorized;; esac; done'")
 if wait("\n0", "\n1", timeout=20, password="arise") != "\n0": fail("the panic key didn't cut the USB keyboard")
 wait("$ ")
+# (the Auditor's item 1) A USB keyboard marked built-in (here from the start, like the Asus's may be) is never cut,
+# and when it comes back (as after a sleep) it's let in by itself.
+BUILTIN = "for d in /sys/bus/usb/devices/*-*; do grep -q builtin $d/serial 2>/dev/null && echo BUILTIN=$(cat $d/authorized); done"
+send(BUILTIN)
+if wait("BUILTIN=1", "BUILTIN=0", timeout=20) != "BUILTIN=1": fail("the panic key cut the laptop's own (built-in) keyboard")
+wait("$ ")
+mon("device_del builtinkbd"); time.sleep(3); mon("device_add usb-kbd,id=builtinkbd,serial=builtin-kbd"); time.sleep(4)
+send(BUILTIN)
+if wait("BUILTIN=1", "BUILTIN=0", timeout=20) != "BUILTIN=1": fail("the built-in keyboard coming back (after a sleep) was kept out")
+wait("$ ")
+ok("the laptop's own keyboard (a USB one, built-in) is never cut by the panic key and comes back by itself")
 ok("the panic key (Ctrl+Alt+Esc) went dark at once and cut USB; this pendrive kept working")
 mon("device_del newkbd")
 send(NET)
@@ -669,14 +680,26 @@ ok("the Drivers page lists every part and its driver (a missing one marked)")
 send("doas sh -c '/usr/local/lib/golem/pages index | grep -c \"|install|\" | sed s/^/INSTALLROW=/; /usr/local/bin/golem-install allowed; grep -q \"allowed || { say\" /usr/local/bin/golem-install && echo REFUSES-$((40+2))'")
 wait("INSTALLROW=1", timeout=30, password="arise"); wait("Install is allowed here (the virtual laptop)", timeout=10); wait("REFUSES-42", timeout=10); wait("$ ")
 ok("Install: shown only on the virtual laptop (QEMU); on the real laptops the page is hidden and the tool refuses")
-# The lock: no key for idle_lock minutes -> the text screens' session ends, and the login asks again.
+# The lock (the Auditor's item 2): no key for idle_lock minutes -> the lock screen (text screen 12, no switching
+# away); it only hides the screen: a job running on the first screen (like an update) keeps going across the lock.
 send("doas sh -c '/usr/local/bin/golem-setting set idle_lock 1 >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
+send("printf '%s\\n' 'n=0; while [ $n -lt 150 ]; do n=$((n+1)); echo $n > /tmp/across-lock; sleep 1; done; echo DONE >> /tmp/across-lock' > /tmp/job.sh; doas sh -c 'setsid sh /tmp/job.sh < /dev/tty1 > /dev/tty1 2>&1 &'"); wait("$ ", password="arise")
 time.sleep(80)
-send("for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0 2>/dev/null)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE 'sh|bash|panel' && echo STILL-$((40+2)) || echo LOCKED1-$((40+2))")
-r = wait("LOCKED1-42", "STILL-42", timeout=30); wait("$ ")
+send("cat /sys/class/tty/tty0/active; ls /run/golem/locked && echo LOCKSHOWN-$((40+2)); for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0 2>/dev/null)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE 'sh|bash|panel' && echo STILL-$((40+2)); a=$(cat /tmp/across-lock); sleep 3; b=$(cat /tmp/across-lock); [ $b -gt $a ] && echo GOING-$((40+2))")
+wait("tty12", timeout=30); wait("LOCKSHOWN-42", timeout=10)
+if wait("STILL-42", "GOING-42", timeout=20) != "STILL-42": fail("the lock ended the first screen's session")
+wait("GOING-42", timeout=20); wait("$ ")
+mon("sendkey ctrl-alt-f1"); time.sleep(2)
+send("cat /sys/class/tty/tty0/active"); wait("tty12", timeout=20); wait("$ ")      # switching away is shut
+for k in "nope": mon("sendkey " + k); time.sleep(0.3)
+mon("sendkey ret"); time.sleep(8)
+send("cat /sys/class/tty/tty0/active"); wait("tty12", timeout=20); wait("$ ")      # a wrong password keeps it locked
+for k in "arise": mon("sendkey " + k); time.sleep(0.3)
+mon("sendkey ret"); time.sleep(10)
+send("cat /sys/class/tty/tty0/active; ls /run/golem/locked 2>/dev/null || echo UNLOCKED-$((40+2))"); wait("tty1", timeout=20); wait("UNLOCKED-42", timeout=10); wait("$ ")
 send("doas sh -c '/usr/local/bin/golem-setting reset idle_lock >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
-if r != "LOCKED1-42": fail("after idle_lock minutes the text screen's session didn't end")
-ok("the lock: after idle_lock minutes without a key the text screens' session ends and the login asks the password again")
+send("sleep 75; tail -n 1 /tmp/across-lock"); wait("DONE", timeout=120); wait("$ ")
+ok("the lock screen hides the screen and nothing stops: a job ran right across it; no switching away; a wrong password keeps it locked, mine opens it")
 
 #@ part gada
 # GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).

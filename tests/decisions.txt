@@ -90,7 +90,7 @@ MSYS2's downloads are checked by a chain: MSYS2's keys pinne | test: every MSYS2
 the Windows test (tests/key-test.ps1) runs after the virtual | rule
 one template: every page is a shell function in recipe/panel | test: every Control Panel page shows its rows cleanly
 settings in /etc/golem/settings.conf (replaces panel.conf), | test: settings live in /etc/golem/settings.conf and the update kept them
-lock = the text screens' session ends and the login asks the | test: the lock: after idle_lock minutes
+lock = the text screens' session ends and the login asks the | replaced: the idle lock is a real lock screen (4 Dec, the Auditor), tested as: the lock screen hides the screen and nothing stops
 red alert covers the panel (Space x3) and shows on the text | test: a red alert covers the panel and Space x3 dismisses it
 the filter and night light also tint the text screens; text | test: the night light also tint the text screens
 Keyboard light: levels for now (the red-alert pulse later). | test: the keyboard light page: levels
@@ -189,3 +189,4 @@ Files I make go to the Trusted room (Finisher's ❓; replaces  | test: went on t
 Running code from the internet safely: GADA's Shift+F5 and t | test: Shift+F5 asks where (Private, Online, Cage) and ran it in the Private room; a lot of pasted text makes a file from outside
 The Info tabs must be 10/10 before the first flash (moved fr | test: every page and part has its Info; the Info is up to date with its code
 Also before the first flash: every setting and the goal boar | test: no hidden numbers; every decision is linked to the test that proves it
+📝 decided by itself (Finisher, the Auditor's items 1 and 2): | test: the laptop's own keyboard (a USB one, built-in) is never cut; the lock screen hides the screen and nothing stops
