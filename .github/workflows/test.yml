@@ -200,7 +200,9 @@ jobs:
           print("Power cut during the first start.")
           PY
             kill -9 $QPID; sleep 2; rm -f ser.sock mon.sock
-            swtpm socket --tpmstate dir=$PWD/tpm --ctrl type=unixio,path=$PWD/tpm/sock --tpm2 -d 2>/dev/null || true   # (the chip again, if it stopped with the power)
+            # (the chip loses power too: the old one stopped, a fresh one started on the same saved state)
+            pkill -x swtpm || true; sleep 1; rm -f tpm/sock
+            swtpm socket --tpmstate dir=$PWD/tpm --ctrl type=unixio,path=$PWD/tpm/sock --tpm2 -d
             export CUT_FIRST_START=1
           fi
           qemu-system-x86_64 -machine q35,accel=kvm -m 2048 -smp 2 \
