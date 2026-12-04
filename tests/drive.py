@@ -775,7 +775,7 @@ ok("Install: shown only on the virtual laptop (QEMU); on the real laptops the pa
 # The lock (the Auditor's item 2): no key for idle_lock minutes -> the lock screen (text screen 12, no switching
 # away); it only hides the screen: a job running on the first screen (like an update) keeps going across the lock.
 send("doas sh -c '/usr/local/bin/golem-setting set idle_lock 1 >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
-send("printf '%s\\n' 'n=0; while [ $n -lt 150 ]; do n=$((n+1)); echo $n > /tmp/across-lock; sleep 1; done; echo DONE >> /tmp/across-lock' > /tmp/job.sh; doas sh -c 'setsid sh /tmp/job.sh < /dev/tty1 > /dev/tty1 2>&1 &'"); wait("$ ", password="arise")
+send("printf '%s\\n' 'n=0; while [ $n -lt 150 ]; do n=$((n+1)); echo $n > /tmp/across-lock; sleep 1; done; echo DONE >> /tmp/across-lock' > /tmp/job.sh; doas sh -c 'setsid sh -c \"$(cat /tmp/job.sh)\" < /dev/tty1 > /dev/tty1 2>&1 &'"); wait("$ ", password="arise")
 time.sleep(80)
 send("cat /sys/class/tty/tty0/active; ls /run/golem/locked && echo LOCKSHOWN-$((40+2)); for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0 2>/dev/null)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE 'sh|bash|panel' && echo STILL-$((40+2)); a=$(cat /tmp/across-lock); sleep 3; b=$(cat /tmp/across-lock); [ $b -gt $a ] && echo GOING-$((40+2))")
 wait("tty12", timeout=30); wait("LOCKSHOWN-42", timeout=10)
