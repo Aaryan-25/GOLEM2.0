@@ -4,7 +4,7 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 ## What it is
 - Base: Void Linux (glibc version), used only as a parts shop with a strict list.
 - On top: only my own small files, each explained in plain words.
-- The one closed box allowed: NVIDIA's driver, on the Asus only.
+- The one closed box allowed: NVIDIA's driver, on the Asus only (allowed, but not in this version: the NVIDIA card sleeps unused, the Intel graphics run the screen).
 
 ## The idea
 - One pendrive, my whole system: it starts on the Dell and the Asus (it recognises which and loads the right drivers), and inside a friend's Windows as the Golem Key app. Nothing on another computer is touched.
