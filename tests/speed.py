@@ -112,7 +112,8 @@ def opens(kind, cmd, close_key, n=3):
     got = []
     for i in range(n):
         before = len(speed_lines(kind))
-        out = ask(f"t0=$(cut -d' ' -f1 /proc/uptime); {cmd}; echo T0=$t0", timeout=60) or ""
+        sep = " " if cmd.rstrip().endswith("&") else "; "     # ("... &; echo" would be a mistake in the shell: nothing would run)
+        out = ask(f"t0=$(cut -d' ' -f1 /proc/uptime); {cmd}{sep}echo T0=$t0", timeout=60) or ""
         t0 = re.findall(r"T0=([\d.]+)", out)
         end = time.time() + 20; lines = []
         while time.time() < end:
