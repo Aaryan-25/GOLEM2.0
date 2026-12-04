@@ -305,6 +305,9 @@ repo:tests/board.sh	-	kitchen	ours
 repo:tests/decisions.py	-	kitchen	ours
 repo:tests/decisions.txt	-	kitchen	ours
 repo:tests/numbers.py	-	kitchen	ours
+repo:tests/info-check.sh	-	kitchen	ours
+repo:recipe/info/pages.txt	-	kitchen	ours
+repo:.shellcheckrc	-	kitchen	ours
 repo:tests/drive.py	-	kitchen	ours
 repo:tests/key-test.ps1	-	kitchen	ours
 repo:tests/layout.py	-	kitchen	ours

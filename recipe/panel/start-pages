@@ -91,7 +91,7 @@ lab.do)
                  start\ *) /usr/local/bin/lab queue "${act#start }"; ( /usr/local/bin/lab queue go >/dev/null 2>&1 & ); echo "Started (it keeps learning in the background)." ;; esac ;;
 fate.show)     echo "row|Open the Control Panel||fate|It asks your password (it changes the system)." ;;
 fate.do)       echo "EXIT 10" ;;
-memories.show) echo "text|Later||The apps drawer comes later." ;;
+memories.show) echo "text|Not in this version||The apps drawer wasn't built: open programs from GADA's terminal, extensions from TRUE NAME > Extensions." ;;
 slumber.show)
     echo "sure|Sleep||sleep|Enter twice: the laptop sleeps; press a key or the power button to wake it."
     echo "sure|Restart||reboot|Enter twice: restarts GOLEM2.0."

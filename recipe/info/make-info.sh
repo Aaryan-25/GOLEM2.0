@@ -13,10 +13,16 @@ comp() {   # comp ID simple|deep -> that part of components.txt
 }
 which_comp() {
     case "$1" in
-    lantern|live|phone|wifi) echo lantern ;; bluetooth) echo bluetooth ;; truth|running) echo mask ;; map) echo map ;; mods) echo mods ;; exts|echoext) echo extensions ;;
-    set-*) echo settings ;; echochat|echos|brains|echoperm|echorules|diaries|compare|echoact|echousage|echosaves) echo echo ;;
-    lab) echo lab ;; gada) echo gada ;; *) echo "" ;;
+    lantern|live|phone|wifi) echo lantern ;; bluetooth) echo bluetooth ;; truth|running) echo mask ;; map) echo map ;;
+    mods) echo mods ;; exts|echoext) echo extensions ;; set-speed) echo guard ;; set-*) echo settings ;;
+    echochat|echos|brains|echoperm|echorules|diaries|compare|echoact|echousage|echosaves) echo echo ;;
+    lab) echo lab ;; gada) echo gada ;; update|saves|install|password|memories|startup|storage|about|slumber) echo system ;;
+    power|sound|keys|drivers|devices|printing|clock|brightness|battery|keyboard|allkeys) echo laptop ;;
+    face|bw|animations|textsize|nightlight|alert|keylight|looks) echo look ;; *) echo "" ;;
     esac
+}
+hand() {   # hand ID simple|common|note -> the page's hand-written words (info/pages.txt)
+    awk -v id="$1" -v k="$2" '/^=== /{on=($2==id); next} on && index($0, k ": ")==1 {print substr($0, length(k) + 3)}' info/pages.txt
 }
 block() {   # block FILE ID -> the lines of that page's show and do parts
     awk -v id="$2" '
@@ -33,9 +39,8 @@ for SRC in panel/pages panel/start-pages; do
     {
     echo "simple:"
     echo "# $name ($tab)"
-    if [ -n "$c" ]; then comp "$c" simple | head -n 1; else
-        h=$(printf '%s\n' "$b" | grep -oE '(row|ask|sure|secret|txt) +"[^"]*"( +"[^"]*")*' | head -n 1 | grep -oE '"[^"]*"' | tail -n 1 | tr -d '"')
-        echo "${h:-$name: $words.}"; fi
+    hand "$id" simple
+    echo "Most common: $(hand "$id" common)"
     echo "How to use: Up and Down choose a row; Enter does what the row says (each row below, with what it does)."
     printf '%s\n' "$b" | grep -oE '(row|ask|sure|secret|txt) +"[^"]*"( +"[^"]*")*' | while read -r line; do
         lab=$(echo "$line" | grep -oE '"[^"]*"' | head -n 1 | tr -d '"'); help=$(echo "$line" | grep -oE '"[^"]*"' | tail -n 1 | tr -d '"')
@@ -43,6 +48,8 @@ for SRC in panel/pages panel/start-pages; do
         [ -n "$lab" ] && echo "- $lab${help:+: $help}"; done | head -n 25
     echo "Keys: Q and E tabs, Up and Down move, Enter choose, Esc back, F find (pages and Info), I Info$( case "$id" in set-*) echo ", R starting value";; esac)."
     echo "deep:"
+    echo "# In plain words"
+    hand "$id" note
     echo "# $name: how it works, step by step"
     case "$SRC" in
     panel/pages) echo "1. When you open this page, FATE runs \"pages $id show\" as admin (FATE asked your password when it opened) and draws each line it answers as a row." ;;

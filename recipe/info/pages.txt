@@ -1,0 +1,338 @@
+# Every page of FATE and the Start panel, hand-written for its Info (key I): what it's for in plain words
+# (simple), what people do there most (common), and what the rows alone don't say (note, for the deep layer).
+# "stamp:" is the fingerprint of the page's code when this was last checked against it (tests/info-check.sh).
+=== update
+simple: Puts a new version of GOLEM2.0 that you brought (in GOLEMBOX/update or on a USB stick) into the room you're not using; your room stays as it is until the new one starts well.
+common: Look for an update I brought, then Install it with your update key's password.
+note: GOLEM2.0 never fetches updates from the internet. A version is accepted only if it's signed with your own key (doas golem-key new makes it once). After the flash there are no new versions planned: this page is for a version you build or bring yourself.
+stamp: d85edd68c6e9
+=== power
+simple: Restart, switch off, and when the screen dims and locks by itself.
+common: Lock after 5, 10, 15 or 30 minutes; switch off.
+note: The lock only hides the screen behind its own lock screen: everything you left running keeps running (an update, a download, Echo). Your start password opens it.
+stamp: 73f772f0077b
+=== install
+simple: Puts GOLEM2.0 onto a PC's own disk, erasing that disk. Shown only on the virtual test laptop: on your Dell and Asus GOLEM2.0 lives on the pendrive.
+common: Nothing, on your own laptops.
+note: It asks for the word ERASE before touching a disk, and never offers the pendrive or USB drives.
+stamp: 23735f5235e4
+=== password
+simple: Your one password: it opens your locked rooms at every start, your login, admin (doas) and the lock screen.
+common: Change it (type the old one, then the new one twice).
+note: It changes everywhere at once: the login, both system rooms and the data room's second key. If you forget it, nobody can open your rooms, you included: write it down somewhere safe (the Keys book).
+stamp: 58f83b84eec5
+=== running
+simple: Everything running now, biggest first; close what you don't need.
+common: Close a program that's stuck (Enter twice); let a paused one go on.
+note: Programs the Mask paused (changing many of your files) show here too. Ctrl+Alt+Backspace (the rescue key) stops every heavy job at once.
+stamp: e3548fa4665f
+=== startup
+simple: What starts with GOLEM2.0, in order; switch a non-core part off for the next start.
+common: Look at what starts; switch off something you never use.
+note: CORE parts can't be switched off from here: stopping them can stop GOLEM2.0 from starting.
+stamp: 18e132a617c7
+=== storage
+simple: How full the pendrive's rooms are, and what takes the space.
+common: Clean up: removes a finished update's files and everything in /tmp.
+note: Your files live in the data room; GOLEMBOX is the part Windows can see. Old saves are deleted on SPELL > Saves.
+stamp: 70e5614d5206
+=== saves
+simple: Game-like saves: the whole system and your files as they are now, kept in your data room. Loading one brings everything back as it was.
+common: Make a save before something big; load one if something went wrong.
+note: The truth log and the Lantern's records are never rolled back by loading a save, so a save can't hide anything.
+stamp: ebd54fd4c0ff
+=== claude
+simple: Send a report or a question to Claude, or run a task Claude prepared, only when you choose to.
+common: Send a report when something is wrong.
+note: Nothing is sent by itself: the part list goes only when you send it (parts_send). Everything sent goes through the Lantern (lit).
+stamp: d89c12bea4f2
+=== truth
+simple: The truth log: everything the Mask and the Lantern saw, chained so no line can be changed or removed unseen.
+common: Read the newest lines; check the chain.
+note: Each line carries the fingerprint of the line before it; "Check the chain" proves none is missing or changed. It's kept forever, also across saves and updates.
+stamp: 44e8f28a56cb
+=== lantern
+simple: The door to the internet and the USB ports: dark at every start, lit when you choose.
+common: Light it; go dark; allow a waiting USB device; switch your VPN on.
+note: See the Lantern's own Info (the part) for everything it stops: lookups around it, hidden lookup servers, addresses nobody looked up.
+stamp: 1e0a5bd626b4
+=== live
+simple: Every connection open right now: which site, which company and country, which program, how much.
+common: Look again; read the records of past connections.
+note: The company and country come from a list inside GOLEM2.0 (no lookup online).
+stamp: b5c085d6ca04
+=== wifi
+simple: Join a Wi-Fi network (WPA3 or WPA2).
+common: Scan, choose a network, type its password.
+note: The password is typed here or asked by doas wifi: never on a command line, so it never lands in the terminal's history. The Lantern must be lit first.
+stamp: e5a7afe42a4c
+=== phone
+simple: Go online through your phone's internet (USB tethering).
+common: Plug in the phone, turn on USB tethering, Connect.
+note: The phone is a USB device: the Lantern asks your yes for it the first time.
+stamp: 8d221ded470d
+=== bluetooth
+simple: Keyboards, mice and headphones without a cable; off at every start, nothing pairs without your typed yes.
+common: Switch it on, Scan, Pair (type yes); send sound to headphones.
+note: GOLEM2.0 is never pairable or discoverable by itself. No internet goes over Bluetooth.
+stamp: d377543996a9
+=== sound
+simple: Louder, quieter, mute, the microphone, and a test sound.
+common: Louder or quieter (or the Fn keys).
+note: The microphone is off at every start. Plugged-in headphones take the sound by themselves; Bluetooth headphones: WEAVE > Bluetooth.
+stamp: cf1258b77beb
+=== keys
+simple: GOLEM2.0's keys: fixed, so they're always the same; key repeat and the rescue key here.
+common: Make held keys repeat faster or slower.
+note: TRUE NAME > All keys lists every key, including the ones that work anywhere (panic, rescue, Fn keys).
+stamp: afeaecf1efa1
+=== drivers
+simple: Every part inside the laptop and whether it has its driver.
+common: Check why something (Wi-Fi, sound) doesn't work.
+note: GOLEM2.0 carries the drivers for the Dell, the Asus and common parts. A part marked missing stays unused.
+stamp: e4c903113f16
+=== devices
+simple: Screens, cameras, printers and USB drives plugged in now.
+common: See whether a projector or a USB drive was found.
+note: A new USB device waits for your yes (the Lantern) before it shows here.
+stamp: 9a52c4257391
+=== printing
+simple: Print a file on a USB printer or one on your network.
+common: Print a test page; print a PDF.
+note: No print system: the page goes straight to the printer (USB, or a network printer's port 9100). Most printers take PDF or PostScript.
+stamp: a2cbdb388633
+=== clock
+simple: The time and date. The clock never sets itself.
+common: Set it from the internet once (it reads the date GitHub's answer carries), or by hand.
+note: Setting it from the internet needs the Lantern lit and asks GitHub once; by hand: type it like 2026-12-02 21:30.
+stamp: 91708e9a5e7e
+=== brightness
+simple: The screen's light.
+common: Brighter or dimmer (or the Fn keys).
+note: The Fn keys step by brightness_steps; the screen never goes fully dark from them.
+stamp: a8a48db0f4b6
+=== battery
+simple: The battery's charge and health, and charging limits.
+common: Stop charging at 80% to keep the battery healthy.
+note: On the Asus the NVIDIA card shows here too: asleep when not used, so it doesn't drain the battery. On the Dell the charge limit is set in the BIOS.
+stamp: 94ba906c7fc9
+=== keyboard
+simple: Key repeat, and the touchpad on or off.
+common: Switch the touchpad off while typing.
+note: The laptop's own keyboard and touchpad are never cut by the panic key or the Lantern.
+stamp: 23546dc7c404
+=== map
+simple: Programs waiting for your answer, and everything on your map with its room.
+common: Give a waiting program its room (Enter takes the suggested one).
+note: See the map's own Info (the part) for the five rooms.
+stamp: abbcb9ce6c4f
+=== face
+simple: The Golem's face on FATE and the Start panel.
+common: Choose another face.
+note: Faces are black and white, like everything else.
+stamp: b0b8a25d3512
+=== bw
+simple: The black-and-white filter for everything on the screen, text screens included.
+common: Switch it on or off.
+note: The Red alert keeps its dark red unless red_alert says black and white too.
+stamp: 2f6d6478afe7
+=== animations
+simple: How much moves on the screen: auto, full, light or none.
+common: Fewer animations on a slow laptop.
+note: auto picks lighter animations when the processor draws the screen itself.
+stamp: 2824c0297cb7
+=== textsize
+simple: How big the letters are.
+common: Bigger text.
+note: It changes FATE, the Start panel and GADA at once.
+stamp: 6b0690f3b43d
+=== nightlight
+simple: Warmer colours in the evening, text screens included.
+common: Soft or strong night light.
+note: It tints the 16 colours of the text screens too.
+stamp: ba995bb462be
+=== alert
+simple: The Red alert: when it covers the screen and what makes it.
+common: Change when the battery or pendrive alert comes; show a test alert.
+note: Press Space 3 times to dismiss one. It also pulses the keyboard light where there is one.
+stamp: e2bf26e97d6e
+=== keylight
+simple: The keyboard's light (the Asus has one).
+common: Brighter, dimmer, off.
+note: It pulses 3 times on a Red alert.
+stamp: cb8055080972
+=== looks
+simple: Look packs: a start screen, lock screen, animations and sounds made separately, imported from GOLEMBOX/looks.
+common: Import a pack; use it; go back to none.
+note: Colour pictures are refused.
+stamp: be635d00457d
+=== mods
+simple: Mods you added, on or off, with their load order.
+common: Add a mod you dropped in ~/mods, switch it on.
+note: The guards are locked: a mod can't change the Lantern, the Mask, encryption or updates. Safe mode starts with every mod off.
+stamp: 30423521c745
+=== set-look
+simple: Every look setting with its starting value and safe range.
+common: Change a value; R sets it back.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-alerts
+simple: Every Red alert setting with its starting value and safe range.
+common: Change a value; R sets it back.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-power
+simple: Every power setting with its starting value and safe range.
+common: Change idle_dim or idle_lock.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-keys
+simple: Every key setting with its starting value and safe range.
+common: Change key_repeat.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-lantern
+simple: Every Lantern setting with its starting value and safe range.
+common: Change the blocklist or how long a looked-up address stays reachable.
+note: Mods can't change these.
+stamp: a2c07a4a4462
+=== set-mask
+simple: Every Mask setting with its starting value and safe range.
+common: Change how many fast changes pause a program.
+note: Mods can't change these.
+stamp: a2c07a4a4462
+=== set-echo
+simple: Every Echo setting with its starting value and safe range.
+common: Change how creative or how long Echo's answers are.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-lab
+simple: Every Lab setting with its starting value and safe range.
+common: Change the starting steps or seed of new runs.
+note: A run keeps its own settings in its folder.
+stamp: a2c07a4a4462
+=== set-gada
+simple: Every GADA setting with its starting value and safe range.
+common: Change autosave or tab width.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-terminal
+simple: Every terminal setting with its starting value and safe range.
+common: Change history or scrollback size.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== set-speed
+simple: Every setting of the guard that keeps GOLEM2.0 from hanging, with its starting value and safe range.
+common: Change compressed memory or when the memory guard steps in.
+note: Some of these take effect at the next start.
+stamp: a2c07a4a4462
+=== set-mods
+simple: Every mod setting with its starting value and safe range.
+common: Take the safe-mode entries off the boot menu, or put them back.
+note: Out-of-range values are refused.
+stamp: a2c07a4a4462
+=== exts
+simple: Extensions: small add-ons for Echo, GADA, the terminal, FATE and the Start panel, on or off.
+common: Switch one on; copy the examples in.
+note: Each extension runs in a room (Private unless it asks for another); suggested commands run only after your y.
+stamp: 4d9f838a23e0
+=== about
+simple: Which version, room, laptop and how much memory and space.
+common: Check the version and which room you're in.
+note: Updates go into the other room.
+stamp: f2496e0d4720
+=== allkeys
+simple: Every key of GOLEM2.0 in one list.
+common: Look up a key.
+note: The keys under "Anywhere" work even when a program is stuck.
+stamp: 0c58f418dd0f
+=== principles
+simple: The four rules GOLEM2.0 was built by.
+common: Read them.
+note: In the loop, easy words, options, nothing unasked.
+stamp: c91e2f2cdf85
+=== continue
+simple: Back to where you were.
+common: Enter.
+note: The Start panel opens by itself after login on the first screen.
+stamp: 30bcad489c4e
+=== gada
+simple: Open GADA, the editor and terminal.
+common: Open a file; open the terminal full screen.
+note: See GADA's own Info (the part) for every key.
+stamp: be64539f012b
+=== echochat
+simple: Talk with one of your Echos.
+common: Choose an Echo, type, Enter.
+note: Its answer goes into its diary; the Echo works offline in its own room.
+stamp: fdc99b887337
+=== echos
+simple: Your Echos: make, copy, rename, remove.
+common: Make a new Echo; copy one as a new one.
+note: Each Echo is a folder you can read and edit (card, rules, notes, diary).
+stamp: a0bd7f59b0c3
+=== brains
+simple: The brains (GGUF files) your Echos can use.
+common: Add a brain from GOLEMBOX or a USB stick.
+note: Brains are never downloaded by GOLEM2.0: you bring them.
+stamp: 31e9bcafd86f
+=== echoperm
+simple: What each Echo may do: folders it may read, extensions, actions.
+common: Allow an Echo to read a folder.
+note: Every permission is written to the truth log.
+stamp: fc43c2d74810
+=== echorules
+simple: Each Echo's rules: how it should behave and talk.
+common: Add or change a rule.
+note: Rules go into the Echo's recipe, the file its brain reads.
+stamp: f5bb8e20cfdb
+=== diaries
+simple: Each Echo's diary: what you said and what it answered.
+common: Read or clear a diary.
+note: The newest lines go to the brain each time (echo_diary_lines).
+stamp: 064989540270
+=== compare
+simple: Ask two Echos the same thing; both answer side by side.
+common: Type: A B and what to ask.
+note: Slow on the Dell (two answers, one after the other).
+stamp: 36378938704c
+=== echoext
+simple: Extensions an Echo can use.
+common: Give an Echo a tool.
+note: Its suggested commands run only after your y.
+stamp: efe703a362ca
+=== echoact
+simple: What each Echo did and when.
+common: Check what an Echo did.
+note: Also in the truth log.
+stamp: 81c4735d83d0
+=== echousage
+simple: How much memory is free and how many Echos are thinking now.
+common: Check before starting something heavy.
+note: Heavy jobs share what's left after your keys and screens (the guard).
+stamp: d82d8c178e7a
+=== echosaves
+simple: Save an Echo as a snapshot you can go back to, or carry it to the Asus.
+common: Save an Echo before changing its rules or brain.
+note: Carrying goes with the next sync to the Asus (through your own tunnel).
+stamp: c9617d58e3d7
+=== lab
+simple: The Lab: learning how AI brains learn, on your own text.
+common: Install its engine (on the Asus), start a run, watch it learn.
+note: Its engine is a download you start (several GB, fingerprint-checked), only in the Lab's room on the Asus.
+stamp: df42bb03cdee
+=== fate
+simple: Open FATE, the Control Panel (your password first).
+common: Enter.
+note: FATE runs as admin after your password; the Start panel needs none.
+stamp: 8a799d38f145
+=== memories
+simple: Not in this version: the apps drawer (your programs and extensions in one place) wasn't built.
+common: Open your programs from GADA's terminal, extensions from TRUE NAME > Extensions.
+note: It stays a placeholder on purpose: this flash is the final system.
+stamp: d7131f39d434
+=== slumber
+simple: Sleep, restart or switch off (Enter twice each).
+common: Switch off.
+note: Sleep keeps everything as it is; press a key or the power button to wake it.
+stamp: 9bd0ca9bc238
