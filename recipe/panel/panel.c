@@ -27,6 +27,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #include "stb_image.h"                 /* look packs' pictures (grayscale PNG) */
+#include "../speed/speed.h"             /* the stopwatch: open, page and key times (/run/golem/speed.log) */
 
 #define FONT_LATIN "/usr/local/share/golem/GrenzeGotisch-Black.ttf"     /* GOLEM's letters (the Council, 3 Dec) */
 #define FONT_DEVA "/usr/local/share/golem/GolemJaini-Heavy.ttf"       /* Hindi / Sanskrit */
@@ -91,6 +92,7 @@ static char input[128];                     /* typing (a password, a name, a tim
 static int typing, sure_armed = -1, finding;
 static int found[MAXP], nfound;
 static char alert_msg[200]; static int alert_left;
+static Uint64 key_at, page_at;             /* when the key being answered was pressed (the stopwatch) */
 
 static void say(const char *s) { if (nlines < MAXL) snprintf(lines[nlines++], 160, "%s", s); }
 
@@ -469,6 +471,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "panel: drawing with %s, animations: %s, %d pages\n", SDL_GetRendererName(ren), LEVEL_NAME[level], NPAGES);
 
     draw_all(); SDL_RenderPresent(ren);
+    sp_log(start_mode ? "open-start" : "open-fate", sp_now() - sp_born());
     for (int running = 1; running;) {
         SDL_Event e;
         int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 1000) : SDL_PollEvent(&e);   /* Ultra light: draw only when needed */
@@ -479,6 +482,9 @@ int main(int argc, char **argv) {
                 if (finding) { find(); sel_item = 0; }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
                 SDL_Keycode k = e.key.key;
+                if (!key_at) key_at = e.key.timestamp;
+                if (!finding && !typing && alert_left <= 0 && (k == SDLK_Q || k == SDLK_E || ((k == SDLK_UP || k == SDLK_DOWN) && !focus_right)))
+                    page_at = e.key.timestamp;
                 if (alert_left > 0) {                                   /* a red alert takes every key */
                     if (k == SDLK_SPACE && --alert_left == 0) remove("/run/golem/alert");
                 } else if (info_on) {
@@ -528,6 +534,8 @@ int main(int argc, char **argv) {
         draw_all();
         if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }
         SDL_RenderPresent(ren);
+        if (key_at) { sp_log("key", (SDL_GetTicksNS() - key_at) / 1e6); key_at = 0; }
+        if (page_at) { sp_log("page", (SDL_GetTicksNS() - page_at) / 1e6); page_at = 0; }
     }
     SDL_Quit();
     return 0;

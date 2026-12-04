@@ -55,6 +55,7 @@ static void font_load(float size) {
 }
 static FILE *dump;                     /* touch /tmp/gada-dump-now: the texts of one frame, with where, go to /tmp/gada-drawn.txt (for tests) */
 #include "../panel/letters.h"
+#include "../speed/speed.h"            /* the stopwatch: open and key times (/run/golem/speed.log) */
 static int negative;                    /* ink on white (the Negative face) */
 static float light_x, light_y;          /* where the cursor light should go */
 static Uint8 tone(int shade) { return negative ? 255 - shade : shade; }
@@ -584,6 +585,7 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--terminal")) { fullterm = 1; continue; } char p[2100]; if (argv[i][0] == '/') snprintf(p, sizeof p, "%s", argv[i]); else snprintf(p, sizeof p, "%s/%s", cwd, argv[i]); open_file(p); }
     side_load(); hist_load(); SDL_StartTextInput(win);
     fprintf(stderr, "gada: ready (%s)\n", SDL_GetRendererName(ren));
+    Uint64 key_at = 0; int shown = 0;
     for (;;) {
         SDL_Event e; int got = SDL_WaitEventTimeout(&e, 100);
         while (got) {
@@ -600,6 +602,7 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && npanel && e.button.x >= px0 && e.button.x < px0 + pww && e.button.y >= py0 && e.button.y < py0 + phh) {
                 area = A_PANEL; char l[64]; snprintf(l, sizeof l, "click %d %d", (int)(e.button.x - px0), (int)(e.button.y - py0)); panel_note(&panels[curp], l);
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
+                if (!key_at) key_at = e.key.timestamp;
                 SDL_Keycode k = e.key.key; SDL_Keymod m = e.key.mod; int ctrl = m & SDL_KMOD_CTRL, alt = m & SDL_KMOD_ALT, shift = m & SDL_KMOD_SHIFT;
                 Doc *d = cur >= 0 ? &docs[cur] : NULL;
                 if (help_on && (k == SDLK_ESCAPE || k == SDLK_F1)) help_on = 0;
@@ -714,6 +717,8 @@ int main(int argc, char **argv) {
         { static Uint64 tsaved; if (nterm && SDL_GetTicks() - tsaved > 3000) { terms_save(); tsaved = SDL_GetTicks(); } }   /* (tabs' folders kept even after a crash or power cut) */
         if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
         draw(); SDL_RenderPresent(ren);
+        if (!shown) { sp_log("open-gada", sp_now() - sp_born()); shown = 1; }
+        if (key_at) { sp_log("key-gada", (SDL_GetTicksNS() - key_at) / 1e6); key_at = 0; }
         if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }
     }
 }

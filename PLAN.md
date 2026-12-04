@@ -239,7 +239,25 @@ Faster, with numbers:
 Working:
 - ⏳ Test every change; keep the virtual laptop test covering every feature (and each version once they exist); press through every panel page, not only open/switch/close
 
+## SPEED (branch `speed`, from builder ec5151a): never hang, quick as a snap
+⏸️ **Stopped by Aaryan (3 Dec, 18:29) after step 1's first part. Nothing cooked or tested yet; no "before" numbers yet.**
+
+Done so far (only measuring; nothing GOLEM2.0 does has changed):
+- **A stopwatch** (`recipe/speed/speed.h`): the Start panel, FATE and GADA write how long they took into `/run/golem/speed.log`: opening (program start → first picture), page changes (key → first picture after it), every key (key press, by the kernel's own clock → its picture).
+- **The start's own times**: the start script stamps each part into `/run/golem/start-times` (hardware awake, rooms open, the Mask's check, the Lantern, the letterbox, end); the unlock step stamps when the password was asked and when the room opened (`/run/golem-unlock-times`). The boot diary in GOLEMBOX now shows these times and memory use, so the Dell's real numbers arrive with the first flash.
+- **The goal board's speed and stress test** (`tests/speed.py`, a first draft, not yet run): starts the test pendrive again cold like the Dell (4 GB, 2 processors) and measures cold start to the password, opening Start panel / FATE / GADA (3 times each), page changes at Ultra light and Auto, sleep and wake, then a stress test (slow pendrive 8 MB/s, 2 processor eaters, Echo answering, a cage busy, memory filling up) checking keys answer within 0.1 s. Prints PASS / WARN; fails only with GOAL_STRICT=1. **Not yet hooked into test.yml.**
+
+Found while reading (for the next step, nothing changed yet):
+- The boot menu waits **5 s** (`set timeout=5`): half of the 10 s cold-start target. ❓ for Aaryan before changing it (it's something he uses): 1 s, or hidden with Esc to show it.
+- Every page change runs the pages shell script and waits for it; Auto measures the screen (10 heavy frames) at **every** open; the panel draws every frame even when nothing changes (except Ultra light); letters are re-shaped every frame.
+- No compressed memory, no memory guard, no lid handling, `kernel.sysrq=0`; heavy jobs already sit in kernel groups (golem/echo, lab, cages) but with no limits or lower priority.
+
+Next, when Aaryan says go: hook tests/speed.py into test.yml, cook + test for the "before" numbers, then build the plan in the SPEED prompt (guard + compressed memory, priorities, rescue key Ctrl+Alt+Backspace, stuck watch in the Mask, limits; lid sleep, caches, frame pacing, lighter start), then "after" numbers.
+
+New files for MAPPER: `recipe/speed/speed.h` (the stopwatch, built into the panel and GADA), `tests/speed.py` (the goal board's speed and stress test).
+
 ## Waiting on me (Aaryan)
+- SPEED: say "go" to continue; and choose the boot menu wait (now 5 s: 1 s, or hidden with Esc to show). A minute.
 Each chat that needs me adds a line here: which chat, what, how long it takes.
 - 💤 When the proper build is ready (not before): flash it, start the Dell and the Asus from the pendrive once each and go online (the part lists send themselves), then try the Golem Key app in Windows
 - 💤 Make the GitHub token for golem-reports (only needed from the proper build on)

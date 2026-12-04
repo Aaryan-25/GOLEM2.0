@@ -39,6 +39,7 @@ ask() {
     for c in /dev/console /dev/ttyS0; do [ -c $c ] && stty echo < $c 2>/dev/null; done
     cat /tmp/pw.console 2>/dev/null || cat /tmp/pw.ttyS0
 }
+read -r up _ < /proc/uptime; echo "asked $up" >> /run/golem-unlock-times      # (the stopwatch: when the password was asked)
 while :; do
     pw=$(ask)
     printf '%s' "$pw" | cryptsetup open --key-file=- "$dev" golem-root 2>/dev/null && break
@@ -46,4 +47,5 @@ while :; do
 "
 done
 pw=""; rm -f /tmp/pw.*
+read -r up _ < /proc/uptime; echo "opened $up" >> /run/golem-unlock-times
 : > /tmp/golem-unlocked

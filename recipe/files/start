@@ -8,6 +8,11 @@ $bb mountpoint -q /proc || $bb mount -t proc proc /proc
 $bb mountpoint -q /sys  || $bb mount -t sysfs sys /sys
 $bb mountpoint -q /dev  || $bb mount -t devtmpfs dev /dev
 $bb mountpoint -q /run  || $bb mount -t tmpfs run /run
+# The stopwatch (SPEED): how long each part of the start takes (/run/golem/start-times), and the
+# panel's and GADA's open, page and key times (/run/golem/speed.log, written by them as you or admin).
+$bb mkdir -p /run/golem; : >> /run/golem/speed.log; $bb chmod 666 /run/golem/speed.log
+stamp() { echo "$($bb cut -d' ' -f1 /proc/uptime) $1" >> /run/golem/start-times; }
+stamp begin
 
 # Allow saving files on the pendrive.
 $bb mount -o remount,rw /
@@ -20,6 +25,7 @@ $bb hostname golem
 /usr/bin/udevd --daemon
 /usr/bin/udevadm trigger --action=add
 /usr/bin/udevadm settle
+stamp hardware-awake
 
 # The rooms of THIS disk (the one GOLEM2.0 started from), as /run/golem/rooms/start, a, b, box, data.
 # A pendrive and a PC GOLEM2.0 was installed on use the same room names; these links never mix them up.
@@ -131,6 +137,8 @@ else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi
 
+stamp rooms-open
+
 # The Mask's start check: is every system file exactly as cooked (or as the last update left it)?
 # If not, GOLEM2.0 refuses to go on with it: it goes back to the other room (the last good version),
 # once; if that one is changed too, it stays and shows a Red alert.
@@ -157,10 +165,12 @@ elif [ $rc = 1 ]; then
 fi
 $bb umount /run/golem/start-room 2>/dev/null
 /usr/local/bin/mask start-chain >/dev/null 2>&1
+stamp mask-checked
 
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
 /usr/local/bin/lantern boot
+stamp lantern-dark
 # Mods: safe mode (the start menu's safe-mode entry) starts with every mod off; otherwise the mods that
 # are on are applied in their load order (the guards stay locked: golem-mod refuses them).
 grep -q 'golem.safe=1' /proc/cmdline && : > /run/golem/safe-mode
@@ -185,6 +195,8 @@ if [ -e /run/golem/rooms/box ] && { $bb mount -t exfat /run/golem/rooms/box /mnt
         echo "== Version: $($bb cat /etc/golem/version)   Kernel: $($bb uname -r)   Start line: $($bb cat /proc/cmdline)"
         echo "== Laptop: $(/usr/local/bin/laptop)   (card: $($bb basename "$(/usr/local/bin/laptop card)"))"
         echo "== Rooms mounted"; $bb grep -E "^/dev" /proc/mounts
+        echo "== Speed (seconds since the kernel started): $($bb tr '\n' ' ' < /run/golem-unlock-times 2>/dev/null)$($bb tr '\n' ' ' < /run/golem/start-times)"
+        echo "== Memory (MB):"; $bb free -m
         echo "== Hardware-waker running? $($bb pgrep udevd >/dev/null && echo yes || echo NO)"
         echo "== Keyboards and other input devices"; $bb cat /proc/bus/input/devices
         echo "== USB devices"; for d in /sys/bus/usb/devices/*; do
@@ -195,6 +207,8 @@ if [ -e /run/golem/rooms/box ] && { $bb mount -t exfat /run/golem/rooms/box /mnt
     } > /mnt/GOLEM-DIARY.TXT 2>&1
     $bb umount /mnt
 fi
+
+stamp letterbox-written
 
 # Your Control Panel settings that live outside it: key repeat, the text screens' look,
 # the battery's charge limit and the keyboard light (settings.conf; the panel's pages change them).
@@ -210,3 +224,4 @@ vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2
 # The Mask: system files locked (read-only until the next update), the kernel locked down.
 /usr/local/bin/mask lock >/dev/null 2>&1
 /usr/local/bin/mask harden >/dev/null 2>&1
+stamp end
