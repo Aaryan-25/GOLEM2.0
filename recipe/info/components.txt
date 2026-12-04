@@ -309,7 +309,7 @@ If you forget your password, nobody can open your rooms, you included. Keep your
 recipe/tools/update, save, save-pendrive, golem-install, golem-passwd, golem-key, golem-roomheader, recipe/files/start, grub.cfg. Tests: tests/drive.py, part "rooms" (install, saves, password, signed update, the boot menu, safe mode).
 === laptop
 files: recipe/panel/golem-input.c recipe/tools/wifi recipe/tools/laptop recipe/tools/golem-print
-stamp: 3c00abb57df4
+stamp: afc43ce64dd1
 simple:
 The laptop's own things: Wi-Fi, sound, screen light, battery, keyboard and touchpad, printing, the clock, drivers and devices.
 How to use: the WEAVE tab's pages. Terminal: doas wifi "Name" (it asks the password), laptop check.
