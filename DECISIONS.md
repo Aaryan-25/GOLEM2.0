@@ -242,3 +242,6 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **"Trust what I make" narrowed** (replaces part of today's earlier line): only files I save in GADA's editor and my settings are trusted automatically; whatever a program writes from the terminal asks the Mask.
 - **The Auditor keeps its report** as AUDIT.md on its own `audit` branch.
 - **The Finisher's open questions: the Finisher takes its own suggestions**, writes each as 📝 decided by itself, and tells me.
+- 📝 decided by itself (Finisher, 4 Dec 16:15, the Council agreed): **before the first flash**: the Council's items 1–3 (Info 10/10, everything a setting, the goal board complete), the Auditor's must-fix list, the rescue guide, the two "never lose" items (password, signing key), the security guide and the error book; **everything else of the 16:10 list comes as the first updates** (no reflash needed).
+- 📝 decided by itself (Finisher, the Council agreed): **the practice room is the Asus's** (a full GOLEM2.0 in a 2 GB cage); the Dell's 1 GB cages stay as they are.
+- 📝 decided by itself (Finisher, the Council agreed): **Echo as the offline helper lives on the Asus** (the Dell asks it over the tunnel); plain search over every guide, Info page and MAP.md works on both laptops.
