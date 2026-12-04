@@ -739,7 +739,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < ndocs; i++) if (docs[i].dirty && SDL_GetTicks() - docs[i].edited > (Uint64)gseti("gada_autosave_ms", 2000)) { if (save(&docs[i])) strike_at = SDL_GetTicks(); }
         { static Uint64 tsaved; if (nterm && SDL_GetTicks() - tsaved > (Uint64)gseti("gada_terms_save_ms", 3000)) { terms_save(); tsaved = SDL_GetTicks(); } }   /* (tabs' folders kept even after a crash or power cut) */
         if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
-        if (locked) { SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); } else draw();
+        if (locked) { SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); } else draw();  /* fixed: black (the lock hides everything) */
         SDL_RenderPresent(ren);
         if (!shown) { sp_log("open-gada", sp_now() - sp_born()); shown = 1; }
         if (key_at) { sp_log("key-gada", (SDL_GetTicksNS() - key_at) / 1e6); key_at = 0; }

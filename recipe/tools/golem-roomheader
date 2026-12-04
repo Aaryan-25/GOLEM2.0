@@ -8,6 +8,11 @@ bb=/usr/local/bin/busybox
 d=/run/golem/rooms/data
 /usr/bin/cryptsetup isLuks "$d" 2>/dev/null || exit 0
 umask 077; t=/run/golem/data-hdr.img; $bb rm -f "$t"
+# Never while the first start's password (arise, known to everyone) still opens the room: a copy of the header
+# would carry that lock forever. golem-passwd makes the copies once you have your own password.
+if printf 'arise' | /usr/bin/cryptsetup open --test-passphrase --key-file=- "$d" 2>/dev/null; then
+    echo "Not yet: the data room still opens with the first start's password. Change it first: doas golem-passwd"; exit 0
+fi
 /usr/bin/cryptsetup luksHeaderBackup "$d" --header-backup-file "$t" 2>/dev/null || { echo "Couldn't copy the data room's lock header."; exit 1; }
 put() {   # put FOLDER: the copy goes there (only when it changed)
     $bb mkdir -p "$1" || return 1

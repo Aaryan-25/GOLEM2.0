@@ -10,7 +10,7 @@ ask() { case "$1" in Current*) [ -n "$PW_OLD" ] && { printf '%s' "$PW_OLD"; retu
 case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b; other=a ;; *) here=a; other=b ;; esac
 room=/run/golem/rooms/$here
 umask 077; $bb mkdir -p /run/golem; old=/run/golem/pw.old; new=/run/golem/pw.new
-trap '$bb rm -f $old $new /run/golem/pw.hdr' EXIT
+trap '$bb rm -f $old $new /run/golem/pw.hdr /run/golem/pw.seedhdr' EXIT
 
 locked=no; /usr/bin/cryptsetup isLuks "$room" 2>/dev/null && locked=yes
 # golem-passwd check: is the password on standard input right? (the lock screen asks this)
@@ -31,6 +31,20 @@ if [ $locked = yes ]; then
     if /usr/bin/cryptsetup isLuks "/run/golem/rooms/$other" 2>/dev/null; then
         /usr/bin/cryptsetup luksHeaderBackup "$room" --header-backup-file /run/golem/pw.hdr \
           && /usr/bin/cryptsetup luksHeaderRestore -q "/run/golem/rooms/$other" --header-backup-file /run/golem/pw.hdr
+    fi
+    # The Golem Key app's copy of this room (GOLEMBOX/golem-key/seed.img, readable from Windows) still carries the
+    # lock it was copied with (the first start's password): it gets this room's new lock too, so the old password
+    # opens nothing there either.
+    $bb mkdir -p /run/golem/pw-box
+    if [ -e /run/golem/rooms/box ] && $bb mount -t exfat /run/golem/rooms/box /run/golem/pw-box 2>/dev/null; then
+        seed=/run/golem/pw-box/golem-key/seed.img
+        if [ -s "$seed" ] && /usr/bin/cryptsetup luksHeaderBackup "$room" --header-backup-file /run/golem/pw.seedhdr 2>/dev/null; then
+            # fixed: the seed's layout: its room A starts at 257 MB and is 1024 MB (as the first start made it)
+            lo=$(/usr/bin/losetup -f --show -o $((257 * 1048576)) --sizelimit $((1024 * 1048576)) "$seed" 2>/dev/null)
+            [ -n "$lo" ] && /usr/bin/cryptsetup isLuks "$lo" 2>/dev/null && /usr/bin/cryptsetup luksHeaderRestore -q "$lo" --header-backup-file /run/golem/pw.seedhdr
+            [ -n "$lo" ] && /usr/bin/losetup -d "$lo"
+        fi
+        $bb rm -f /run/golem/pw.seedhdr; $bb sync; $bb umount /run/golem/pw-box
     fi
     # Your data room opens with your password too (its second key, beside the room key): same new password.
     data=/run/golem/rooms/data
