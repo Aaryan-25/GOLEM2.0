@@ -12,10 +12,12 @@ for _ in range(50):
         time.sleep(0.2)
 s.settimeout(1)
 seen = ""
+PW = "arise"        # the password now (the rooms part changes it): every doas question on the way is answered with it
 
 def wait(*words, timeout=120, password=None, quiet=False):
     """Read the screen until one of the words shows up. Answers doas/passwd questions on the way."""
     global seen
+    password = password or PW
     end = time.time() + timeout
     while time.time() < end:
         for w in words:                            # (it may already have arrived, with earlier text)
@@ -159,8 +161,8 @@ send("doas wifi list"); wait("The Lantern is dark. Light it first", password="ar
 send("doas wifi 'Cafe Net' 'secret-pw-42'"); wait("Don't put the password on the command line", password="arise"); wait("$ ")
 send("doas env WIFI_TEST=/run/wifi-test.conf WIFI_PW=sec-ret-7 /usr/local/bin/wifi 'Cafe Net'; doas sh -c 'grep -q \"key_mgmt=SAE WPA-PSK\" /run/wifi-test.conf && grep -q ieee80211w=1 /run/wifi-test.conf && grep -q sae_password /run/wifi-test.conf && grep -q ssid=43616665204e6574 /run/wifi-test.conf && [ $(stat -c %a /run/wifi-test.conf) = 600 ] && echo WPA3-$((40+2)); rm -f /run/wifi-test.conf'")
 wait("WPA3-42", timeout=30, password="arise"); wait("$ ")
-send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' > /tmp/hcmds; doas mask map /tmp/hcmds trusted >/dev/null; bash --rcfile /etc/golem/gada-shellrc -i < /tmp/hcmds >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST=/")
-if wait("INHIST=0", "INHIST=", timeout=30, password="arise") != "INHIST=0": fail("a Wi-Fi password stayed in the terminal's history")
+send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' > /tmp/hcmds; doas mask map /tmp/hcmds trusted >/dev/null; bash --rcfile /etc/golem/gada-shellrc -i < /tmp/hcmds >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST$((40+2))=/")
+if wait("INHIST42=0", "INHIST42=", timeout=30, password="arise") != "INHIST42=0": fail("a Wi-Fi password stayed in the terminal's history")
 wait("$ ")
 ok("Wi-Fi: the password is never on the command line or in the history (it asks), and WPA3-only networks can join (SAE)")
 # Bluetooth (THE LAST UPDATE): off at start, no helper running; pairing only with my typed yes; the helpers start
@@ -177,8 +179,8 @@ ok("Bluetooth: off at every start with no helper running; pairing needs it on an
 # The Fn keys (the Auditor's item 10): sound up and down by the real keys; screen light and airplane mode answer.
 send("doas amixer -q set Master 50% unmute; rm -f /run/golem/fn-said 2>/dev/null; true"); wait("$ ", password="arise")
 mon("sendkey volumeup"); time.sleep(1); mon("sendkey volumeup"); time.sleep(2)
-send("cat /run/golem/fn-said; doas sh -c 'amixer get Master' | grep -o '[0-9]*%' | head -n 1 | sed 's/%//; s/^/VOL=/'")
-wait("Sound: louder", timeout=20); r = wait("VOL=", timeout=20, password="arise"); wait("$ ")
+send("cat /run/golem/fn-said; doas sh -c 'amixer get Master' | grep -o '[0-9]*%' | head -n 1 | sed 's/%//; s/^/VOL$((40+2))=/'")
+wait("Sound: louder", timeout=20); r = wait("VOL42=", timeout=20, password="arise"); wait("$ ")
 send("for k in brightnessup brightnessdown airplane airplane; do doas golem-input key $k; done; ls /run/golem/airplane 2>/dev/null || echo PLANE-OFF-$((40+2))")
 wait("Screen light", timeout=30, password="arise"); wait("Airplane mode: on", timeout=20); wait("Airplane mode: off", timeout=20); wait("PLANE-OFF-42", timeout=20); wait("$ ")
 ok("the Fn keys: the sound keys work from the keyboard itself, and screen light and airplane mode answer (no screen light or radios on the virtual laptop: checked on the real ones after the flash)")
@@ -215,10 +217,10 @@ if r != "\n3": fail("not every way around the Lantern's lookups was blocked (" +
 ok("lookups around the Lantern, secret lookups (DNS over HTTPS and TLS) are all stopped")
 # No lookup, no connection (the Auditor's later item: secret-lookup servers nobody listed): an address nobody looked
 # up through the Lantern can't be reached; the same site by its name can.
-send("/usr/sbin/dnsmasq --version | grep -c ' nftset' | sed s/^/NFTSET=/; curl -s -m 5 -o /dev/null https://140.82.112.4/ || echo BARE-STOPPED-$((40+2)); curl -s -m 10 -o /dev/null -w 'NAMED=%{http_code}\\n' https://github.com/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep 'no lookup, no connection' | grep -c 'packets [1-9]' | sed s/^/LOOKFIRST=/")
-if wait("NFTSET=1", "NFTSET=0", timeout=30) != "NFTSET=1": fail("the Lantern's lookup helper can't fill the firewall's looked-up list (dnsmasq without nftset)")
+send("/usr/sbin/dnsmasq --version | grep -c ' nftset' | sed s/^/NFTSET$((40+2))=/; curl -s -m 5 -o /dev/null https://140.82.112.4/ || echo BARE-STOPPED-$((40+2)); curl -s -m 10 -o /dev/null -w 'NAMED=%{http_code}\\n' https://github.com/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep 'no lookup, no connection' | grep -c 'packets [1-9]' | sed s/^/LOOKFIRST$((40+2))=/")
+if wait("NFTSET42=1", "NFTSET42=0", timeout=30) != "NFTSET42=1": fail("the Lantern's lookup helper can't fill the firewall's looked-up list (dnsmasq without nftset)")
 wait("BARE-STOPPED-42", timeout=30); wait("NAMED=200", "NAMED=301", timeout=40)
-if wait("LOOKFIRST=1", "LOOKFIRST=0", "LOOKFIRST=2", timeout=30, password="arise") == "LOOKFIRST=0": fail("an address nobody looked up wasn't stopped by the 'no lookup, no connection' rule")
+if wait("LOOKFIRST42=1", "LOOKFIRST42=0", "LOOKFIRST42=2", timeout=30, password="arise") == "LOOKFIRST42=0": fail("an address nobody looked up wasn't stopped by the 'no lookup, no connection' rule")
 wait("$ ")
 ok("no lookup, no connection: an address nobody looked up (a hidden lookup server) can't be reached; sites by name can")
 
@@ -355,11 +357,11 @@ wait("ASKED-42", timeout=30, password="arise"); wait("Ended", timeout=20); wait(
 ok("ransomware stop: a program changing many of my files fast is paused at once (my own command: it asks), and can be ended")
 # Slow ransomware (the Auditor's later item, done before the flash): scrambling my files a few at a time, well under
 # the fast count, is caught too (random-looking files, by one program, over mask_ransom_slow_minutes).
-send("mkdir -p ~/slow; sh -c 'i=0; while [ $i -lt 40 ]; do head -c 4096 /dev/urandom > ~/slow/$i.txt; sleep 0.4; i=$((i+1)); done' & sleep 25; doas sh -c '/usr/local/bin/mask paused | grep -c \"scram[b]led\" | sed s/^/SCR=/'")
-if wait("SCR=0", "SCR=", timeout=60, password="arise") == "SCR=0": fail("slow ransomware (scrambling a file every 0.4 s) wasn't paused")
+send("mkdir -p ~/slow; sh -c 'i=0; while [ $i -lt 40 ]; do head -c 4096 /dev/urandom > ~/slow/$i.txt; sleep 0.4; i=$((i+1)); done' & sleep 25; doas sh -c '/usr/local/bin/mask paused | grep -c \"scram[b]led\" | sed s/^/SCR$((40+2))=/'")
+if wait("SCR42=0", "SCR42=", timeout=60, password="arise") == "SCR42=0": fail("slow ransomware (scrambling a file every 0.4 s) wasn't paused")
 wait("$ ")
-send("doas sh -c 'for p in $(/usr/local/bin/mask truth 20 | grep -o \"PAUSED [a-z]* (pid [0-9]*\" | grep -o \"[0-9]*$\"); do /usr/local/bin/mask end $p; done; rm -f /run/golem/alert'; ls ~/slow | wc -l | sed s/^/SLOWFILES=/; rm -rf ~/slow")
-r = wait("SLOWFILES=", timeout=30, password="arise"); wait("$ ")
+send("doas sh -c 'for p in $(/usr/local/bin/mask truth 20 | grep -o \"PAUSED [a-z]* (pid [0-9]*\" | grep -o \"[0-9]*$\"); do /usr/local/bin/mask end $p; done; rm -f /run/golem/alert'; ls ~/slow | wc -l | sed s/^/SLOWFILES$((40+2))=/; rm -rf ~/slow")
+r = wait("SLOWFILES42=", timeout=30, password="arise"); wait("$ ")
 ok("slow ransomware: a program scrambling my files a few at a time is paused (and the loop that starts it), and can be ended")
 # The map is the law (the Council, 3 Dec): nothing runs that isn't on the map; a new program is stopped
 # first, then asked about once (with a suggested room); its room is kept; a change asks again.
@@ -395,8 +397,8 @@ send("t=$(date +%s); /home/.rooms/trusted/bin/big echo SLOWRAN-$((40+2)); /home/
 wait("SLOWRAN-42", timeout=60)
 if wait("SLOWSTOP-42", "RAN-42", timeout=60) != "SLOWSTOP-42": fail("a program too slow to check and not on the map ran")
 r = wait("TOOK=", timeout=30); wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"TOO SLOW TO CHECK\" | sed s/^/SLOWLINES=/; /usr/local/bin/golem-setting reset mask_check_ms >/dev/null; rm -f /home/.rooms/trusted/bin/big /home/.rooms/trusted/bin/big2 /run/golem/alert'")
-if wait("SLOWLINES=0", "SLOWLINES=", timeout=30, password="arise") == "SLOWLINES=0": fail("a check past the time limit left no truth-log line")
+send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"TOO SLOW TO CHECK\" | sed s/^/SLOWLINES$((40+2))=/; /usr/local/bin/golem-setting reset mask_check_ms >/dev/null; rm -f /home/.rooms/trusted/bin/big /home/.rooms/trusted/bin/big2 /run/golem/alert'")
+if wait("SLOWLINES42=0", "SLOWLINES42=", timeout=30, password="arise") == "SLOWLINES42=0": fail("a check past the time limit left no truth-log line")
 wait("$ ")
 send("doas sh -c 'p=$(pidof mask-law); kill -STOP $p; t=$(date +%s); /usr/bin/true; echo FREE-$((40+2)) after $(( $(date +%s) - t )) s; sleep 3; [ \"$(pidof mask-law)\" != \"$p\" ] && pidof mask-law >/dev/null && echo NEWMASK-$((40+2)); /usr/local/bin/mask truth 10 | grep -q \"gave no sign of life\" && echo STUCKLOG-$((40+2)); rm -f /run/golem/alert'")
 wait("FREE-42", timeout=60, password="arise"); wait("NEWMASK-42", timeout=30); wait("STUCKLOG-42", timeout=30); wait("$ ")
@@ -417,8 +419,8 @@ send("echo 'echo PIPED-RAN-$((40+2))' | sh; echo 'echo PIPED-RAN-$((40+2))' | ba
 r = wait("PIPED-RAN-42", "hi\r", "RAN-42", timeout=60)
 if r != "RAN-42": fail("a script piped into a shell ran without being on the map")
 wait("PIPE-42", timeout=30); wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"piped into a shell\" | sed s/^/PIPEDLOG=/; rm -f /run/golem/alert'")
-if wait("PIPEDLOG=0", "PIPEDLOG=", timeout=30, password="arise") == "PIPEDLOG=0": fail("a stopped piped script left no truth-log line")
+send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"piped into a shell\" | sed s/^/PIPEDLOG$((40+2))=/; rm -f /run/golem/alert'")
+if wait("PIPEDLOG42=0", "PIPEDLOG42=", timeout=30, password="arise") == "PIPEDLOG42=0": fail("a stopped piped script left no truth-log line")
 wait("$ ")
 ok("a script piped into sh or bash (or fed from a file) is asked about: not on the map, stopped; the same text as a mapped file runs")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
@@ -467,10 +469,10 @@ wait("$ ")
 send("doas sh -c 'mkdir -p /home/.rooms/fake && cp /home/lilgolemwitch/prog /home/.rooms/fake/true && chmod 755 /home/.rooms/fake/true; unshare -m sh -c \"mount --bind /home/.rooms/fake/true /usr/bin/true && /usr/bin/true\"; rm -rf /home/.rooms/fake; echo G5-$((40+2))'")
 if wait("PROG-RAN", "G5-42", timeout=30, password="arise") != "G5-42": fail("a program at a look-alike system path ran")
 wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 80 | grep -c \"program loader started by itself\"' | sed s/^/LOADERLOG=/")
-r = wait("LOADERLOG=0", "LOADERLOG=", timeout=30, password="arise"); wait("$ ")
+send("doas sh -c '/usr/local/bin/mask truth 80 | grep -c \"program loader started by itself\"' | sed s/^/LOADERLOG$((40+2))=/")
+r = wait("LOADERLOG42=0", "LOADERLOG42=", timeout=30, password="arise"); wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
-if r == "LOADERLOG=0": fail("the loader trick left no truth-log line")
+if r == "LOADERLOG42=0": fail("the loader trick left no truth-log line")
 ok("the guard holes are closed: nothing runs from my home, no LD_PRELOAD, no loader trick, no unshare drive, no look-alike system path")
 send("printf 'MZ..' > /tmp/game.txt; echo hello > /tmp/note.txt; doas sh -c '/usr/local/bin/mask door /tmp/game.txt; /usr/local/bin/mask door /tmp/note.txt && echo DOOR-$((40+2))'")
 wait("Stopped at the door: game.txt is a Windows program", timeout=30, password="arise"); wait("DOOR-42", timeout=20); wait("$ ")
@@ -600,8 +602,8 @@ wait("you chose to be asked first", timeout=120, password="arise"); wait("$ ")
 ok("the part list sends by itself, and a switch makes it ask first on a new laptop")
 # No online backer (THE LAST UPDATE, 4 Dec): Tailscale's relays are off for good (direct only, through my own
 # Headscale), its log upload is off, and with the Lantern lit and nothing started, nothing connects anywhere.
-send("/usr/local/bin/asus relays; grep -c 'no-logs-no-support' /usr/local/bin/asus | sed s/^/NOLOGS=/; grep -c 'controlplane.tailscale.com' /usr/local/bin/asus | sed s/^/TSURL=/")
-wait("Relays: off for good", timeout=30); wait("NOLOGS=1", timeout=10); wait("TSURL=0", timeout=10); wait("$ ")
+send("/usr/local/bin/asus relays; grep -c 'no-logs-no-support' /usr/local/bin/asus | sed s/^/NOLOGS$((40+2))=/; grep -c 'controlplane.tailscale.com' /usr/local/bin/asus | sed s/^/TSURL$((40+2))=/")
+wait("Relays: off for good", timeout=30); wait("NOLOGS42=1", timeout=10); wait("TSURL42=0", timeout=10); wait("$ ")
 send("doas sh -c 'wc -l < /home/.lantern/connections.txt 2>/dev/null || echo 0' | sed s/^/BEFORE=/"); wait("BEFORE=", timeout=30, password="arise"); wait("$ ")
 before = re.findall(r"BEFORE=(\d+)", seen)[-1] if re.findall(r"BEFORE=(\d+)", seen) else "0"
 time.sleep(240)       # (a quiet stretch with the Lantern lit: nothing started, so nothing may connect)
@@ -695,8 +697,8 @@ login("arise")
 send("doas sh -c 'mount -t vfat -o ro /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo HIDDEN-$((40+2)); umount /mnt'")
 wait("HIDDEN-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot menu is hidden; it showed by itself after a start that didn't finish, and is hidden again after a good start")
-send("grep -o golem.safe=1 /proc/cmdline; ls /run/golem/safe-mode && echo SAFE-$((40+2)); doas /usr/local/lib/golem/pages mods show | grep -c 'SAFE MODE' | sed s/^/SAFEPAGE=/")
-wait("SAFE-42", timeout=30); wait("SAFEPAGE=1", timeout=30, password="arise"); wait("$ ")
+send("grep -o golem.safe=1 /proc/cmdline; ls /run/golem/safe-mode && echo SAFE-$((40+2)); doas /usr/local/lib/golem/pages mods show | grep -c 'SAFE MODE' | sed s/^/SAFEPAGE$((40+2))=/")
+wait("SAFE-42", timeout=30); wait("SAFEPAGE42=1", timeout=30, password="arise"); wait("$ ")
 send("doas reboot"); wait("ssword:", timeout=30); send("arise"); time.sleep(5)
 login("arise")
 send("ls /run/golem/safe-mode 2>/dev/null || echo NORMAL-$((40+2))"); wait("NORMAL-42", timeout=30); wait("$ ")
@@ -704,10 +706,10 @@ ok("safe mode: picked from the boot menu it starts with every mod off (and says 
 # A missing golem/a.sum (the start room's fingerprint of room A's file list) is a Red alert, never a silent skip.
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum /mnt/golem/a.sum.away; umount /mnt; sync'"); wait("$ ", password="arise")
 send("doas reboot"); wait("ssword:", timeout=30); send("arise"); login("arise")
-send("sleep 35; cat /run/golem/alert; doas sh -c '/usr/local/bin/mask truth 40 | grep -c \"START CHECK COULDN.T RUN\"' | sed s/^/NOSUM=/")
-wait("golem/a.sum) is missing", timeout=90); r = wait("NOSUM=0", "NOSUM=", timeout=60, password="arise"); wait("$ ")
+send("sleep 35; cat /run/golem/alert; doas sh -c '/usr/local/bin/mask truth 40 | grep -c \"START CHECK COULDN.T RUN\"' | sed s/^/NOSUM$((40+2))=/")
+wait("golem/a.sum) is missing", timeout=90); r = wait("NOSUM42=0", "NOSUM42=", timeout=60, password="arise"); wait("$ ")
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum.away /mnt/golem/a.sum; umount /mnt; rm -f /run/golem/alert; sync'"); wait("$ ", password="arise")
-if r == "NOSUM=0": fail("a missing golem/a.sum left no truth-log line")
+if r == "NOSUM42=0": fail("a missing golem/a.sum left no truth-log line")
 ok("a missing golem/a.sum is a Red alert and a truth-log line, not a silent skip")
 
 #@ part fate needs online
@@ -735,8 +737,8 @@ ok("look packs: a grayscale pack is imported and used (the Start panel opens wit
 # Decisions about what GOLEM2.0 is made of: no Xorg; our own toolbox from source (only the tools on its list);
 # bash, coreutils, grep, sed and find kept next to it; settings in /etc/golem/settings.conf.
 TOOLS = len([l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "recipe", "toolbox.txt")).read().split("\n") if l.split("#")[0].strip()])
-send(f"ls /usr/bin/Xorg /usr/libexec/Xorg /usr/lib/xorg 2>/dev/null | wc -l | sed s/^/XORG=/; [ ! -e /usr/bin/busybox ] && [ $(/usr/local/bin/busybox --list | wc -l) -ge {TOOLS} ] && echo TOOLBOX-$((40+2)); for c in bash ls cp grep sed find; do [ -x /usr/bin/$c ] || echo MISSING-$c; done; echo KEPT-$((40+2)); ls /etc/golem/settings.conf >/dev/null 2>&1 && ! ls /etc/golem/panel.conf 2>/dev/null && echo SETFILE-$((40+2))")
-wait("XORG=0", timeout=30); wait("TOOLBOX-42", timeout=10)
+send(f"ls /usr/bin/Xorg /usr/libexec/Xorg /usr/lib/xorg 2>/dev/null | wc -l | sed s/^/XORG$((40+2))=/; [ ! -e /usr/bin/busybox ] && [ $(/usr/local/bin/busybox --list | wc -l) -ge {TOOLS} ] && echo TOOLBOX-$((40+2)); for c in bash ls cp grep sed find; do [ -x /usr/bin/$c ] || echo MISSING-$c; done; echo KEPT-$((40+2)); ls /etc/golem/settings.conf >/dev/null 2>&1 && ! ls /etc/golem/panel.conf 2>/dev/null && echo SETFILE-$((40+2))")
+wait("XORG42=0", timeout=30); wait("TOOLBOX-42", timeout=10)
 if wait("KEPT-42", "MISSING-", timeout=10) != "KEPT-42": fail("an everyday command (bash, coreutils, grep, sed, find) is missing")
 wait("SETFILE-42", timeout=10); wait("$ ")
 ok("no Xorg; our own toolbox built from source with only the listed tools; bash, coreutils, grep, sed and find kept; settings in /etc/golem/settings.conf")
@@ -762,15 +764,15 @@ wait("has no light GOLEM2.0 can reach", timeout=30, password="arise"); wait("$ "
 ok("the keyboard light page: levels where there's a light, and says so plainly where there's none")
 # The ECHO tab: its pages in the Start panel (Chat, Echos, Brains, Permissions, Rules, Diaries, Compare,
 # Extensions, Activity, Usage, Saves and carry, the Lab: 12).
-send("/usr/local/lib/golem/start-pages index | grep -c '^ECHO|' | sed s/^/ECHOPAGES=/")
-wait("ECHOPAGES=12", timeout=30); wait("$ ")
+send("/usr/local/lib/golem/start-pages index | grep -c '^ECHO|' | sed s/^/ECHOPAGES$((40+2))=/")
+wait("ECHOPAGES42=12", timeout=30); wait("$ ")
 ok("the ECHO tab has its 12 pages")
-send("doas /usr/local/lib/golem/pages drivers show | grep -c '✓' | sed s/^/DRIVERS=/")
-r = wait("DRIVERS=0", "DRIVERS=", timeout=30, password="arise"); wait("$ ")
-if r == "DRIVERS=0": fail("the Drivers page didn't list the parts and their drivers")
+send("doas /usr/local/lib/golem/pages drivers show | grep -c '✓' | sed s/^/DRIVERS$((40+2))=/")
+r = wait("DRIVERS42=0", "DRIVERS42=", timeout=30, password="arise"); wait("$ ")
+if r == "DRIVERS42=0": fail("the Drivers page didn't list the parts and their drivers")
 ok("the Drivers page lists every part and its driver (a missing one marked)")
-send("doas sh -c '/usr/local/lib/golem/pages index | grep -c \"|install|\" | sed s/^/INSTALLROW=/; /usr/local/bin/golem-install allowed; grep -q \"allowed || { say\" /usr/local/bin/golem-install && echo REFUSES-$((40+2))'")
-wait("INSTALLROW=1", timeout=30, password="arise"); wait("Install is allowed here (the virtual laptop)", timeout=10); wait("REFUSES-42", timeout=10); wait("$ ")
+send("doas sh -c '/usr/local/lib/golem/pages index | grep -c \"|install|\" | sed s/^/INSTALLROW$((40+2))=/; /usr/local/bin/golem-install allowed; grep -q \"allowed || { say\" /usr/local/bin/golem-install && echo REFUSES-$((40+2))'")
+wait("INSTALLROW42=1", timeout=30, password="arise"); wait("Install is allowed here (the virtual laptop)", timeout=10); wait("REFUSES-42", timeout=10); wait("$ ")
 ok("Install: shown only on the virtual laptop (QEMU); on the real laptops the page is hidden and the tool refuses")
 # The lock (the Auditor's item 2): no key for idle_lock minutes -> the lock screen (text screen 12, no switching
 # away); it only hides the screen: a job running on the first screen (like an update) keeps going across the lock.
@@ -899,14 +901,14 @@ if "this confused me" not in d: print(d[-800:]); fail("C in Info didn't mark 'th
 screen_text("fate-info", prog="panel")
 mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
-send("guide confused | grep -c '|deep' | sed s/^/MARKED=/"); wait("MARKED=1", timeout=30); wait("$ ")
+send("guide confused | grep -c '|deep' | sed s/^/MARKED$((40+2))=/"); wait("MARKED42=1", timeout=30); wait("$ ")
 ok("'this confused me': C in FATE's Info marks the page, and guide confused lists it")
 # The guides (THE LAST UPDATE): on the system, one search over everything, the helper's passages, and a copy in
 # GOLEMBOX readable from Windows (box opens it as a folder).
-send("guide | grep -c '^  ' | sed s/^/GUIDES=/; guide find 'Esc trick' | grep -c rescue | sed s/^/FOUND=/; guide rescue | head -n 1; guide ask 'how do I pair headphones' | grep -c 'from guides/' | sed s/^/PASSAGES=/")
-r = wait("GUIDES=", timeout=30); wait("Rescue guide", timeout=20); wait("$ ")
+send("guide | grep -c '^  ' | sed s/^/GUIDES$((40+2))=/; guide find 'Esc trick' | grep -c rescue | sed s/^/FOUND$((40+2))=/; guide rescue | head -n 1; guide ask 'how do I pair headphones' | grep -c 'from guides/' | sed s/^/PASSAGES$((40+2))=/")
+r = wait("GUIDES42=", timeout=30); wait("Rescue guide", timeout=20); wait("$ ")
 send("doas box open; ls ~/GOLEMBOX/guides/rescue.md ~/GOLEMBOX/guides/flashing.md && echo BOXGUIDES-$((40+2)); doas box close; ls ~/GOLEMBOX 2>/dev/null || echo CLOSED-$((40+2))")
-wait("GOLEMBOX is open", timeout=30, password="arise"); wait("BOXGUIDES-42", timeout=20); wait("GOLEMBOX is closed", timeout=20); wait("CLOSED-42", timeout=20); wait("$ ")
+wait("GOLEMBOX is open", timeout=30); wait("BOXGUIDES-42", timeout=20); wait("GOLEMBOX is closed", timeout=30); wait("CLOSED-42", timeout=20); wait("$ ")
 ok("the guides: on the system (guide, one search over guides and Info, the helper's passages) and in GOLEMBOX (box opens it as a folder)")
 # The practice room (the Asus's): its disk is a fresh copy of GOLEM2.0 from GOLEMBOX; on a laptop with too little
 # memory it says so instead of starting. (Starting it, a computer inside a computer, is checked on the Asus.)
@@ -921,9 +923,9 @@ ok("the practice room: made from GOLEMBOX's copy of GOLEM2.0, reset and removed;
 send("grep -q '^.sh  *sh %f' /etc/golem/gada-run.txt && echo RUNLIST-$((40+2))"); wait("RUNLIST-42", timeout=20); wait("$ ")
 send("printf 'echo TRY > /tmp/try.out; ls ~ > /tmp/try.home\\n' > ~/t1.sh; rm -f /tmp/try.out; doas -n /usr/local/bin/gada /home/lilgolemwitch/t1.sh 2>/tmp/gt5.log & sleep 7"); wait("$ ", timeout=30)
 mon("sendkey shift-f5"); time.sleep(3)
-send("printf 'p\\n' > /tmp/gada-type-now; sleep 3; printf 'arise\\n' > /tmp/gada-type-now; sleep 8; cat /tmp/try.out; grep -c . /tmp/try.home | sed s/^/HOMEFILES=/")
-wait("TRY", timeout=60); r = wait("HOMEFILES=1", "HOMEFILES=", timeout=20); wait("$ ")
-if r != "HOMEFILES=1": fail("Shift+F5 / try ran the file outside its Private room (it saw my files)")
+send("printf 'p\\n' > /tmp/gada-type-now; sleep 3; printf 'arise\\n' > /tmp/gada-type-now; sleep 8; cat /tmp/try.out; grep -c . /tmp/try.home | sed s/^/HOMEFILES$((40+2))=/")
+wait("TRY", timeout=60); r = wait("HOMEFILES42=1", "HOMEFILES42=", timeout=20); wait("$ ")
+if r != "HOMEFILES42=1": fail("Shift+F5 / try ran the file outside its Private room (it saw my files)")
 mon("sendkey ctrl-q"); time.sleep(2)
 send("printf '' > ~/pasted.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/pasted.sh 2>/tmp/gt6.log & sleep 7; printf 'echo 1\\necho 2\\necho 3\\necho 4\\necho 5\\necho 6\\necho 7\\n' > /tmp/gada-paste-now; sleep 2"); wait("$ ", timeout=30)
 mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
@@ -964,12 +966,13 @@ wait("again:"); send("golemtest")
 if wait("Password changed", "Nothing changed", "didn't", timeout=120) != "Password changed":
     fail("changing the password (login and lock) failed")
 wait("$ ")
+PW = "golemtest"
 ok("password changed to a test one, for the login and the lock on the rooms (to check update keeps it)")
 # (the Auditor's item 3) The data room's second key is my password: it opens without the room key file; and its
 # lock header has copies outside room A (start room, GOLEMBOX) that open it with my password too.
-send("doas sh -c 'd=/run/golem/rooms/data; printf golemtest | cryptsetup open --test-passphrase --key-file=- $d && echo PWOPENS-$((40+2)); printf wrong | cryptsetup open --test-passphrase --key-file=- $d || echo WRONGNO-$((40+2)); mkdir -p /mnt/s /mnt/b; mount -t vfat -o ro /run/golem/rooms/start /mnt/s; mount -t exfat -o ro /run/golem/rooms/box /mnt/b; for h in /mnt/s/golem/data-room-header.img /mnt/b/rescue/data-room-header.img; do printf golemtest | cryptsetup open --test-passphrase --header $h --key-file=- $d && echo HDROPENS; done | grep -c HDROPENS | sed s/^/HDRCOPIES=/; umount /mnt/s /mnt/b'")
+send("doas sh -c 'd=/run/golem/rooms/data; printf golemtest | cryptsetup open --test-passphrase --key-file=- $d && echo PWOPENS-$((40+2)); printf wrong | cryptsetup open --test-passphrase --key-file=- $d || echo WRONGNO-$((40+2)); mkdir -p /mnt/s /mnt/b; mount -t vfat -o ro /run/golem/rooms/start /mnt/s; mount -t exfat -o ro /run/golem/rooms/box /mnt/b; for h in /mnt/s/golem/data-room-header.img /mnt/b/rescue/data-room-header.img; do printf golemtest | cryptsetup open --test-passphrase --header $h --key-file=- $d && echo HDROPENS; done | grep -c HDROPENS | sed s/^/HDRCOPIES$((40+2))=/; umount /mnt/s /mnt/b'")
 wait("PWOPENS-42", timeout=120, password="golemtest"); wait("WRONGNO-42", timeout=60)
-if wait("HDRCOPIES=2", "HDRCOPIES=", timeout=120) != "HDRCOPIES=2": fail("the data room's lock header copies (start room and GOLEMBOX) are missing or don't open with my password")
+if wait("HDRCOPIES42=2", "HDRCOPIES42=", timeout=120) != "HDRCOPIES42=2": fail("the data room's lock header copies (start room and GOLEMBOX) are missing or don't open with my password")
 wait("$ ")
 ok("the data room opens with my password alone (no room key file), and its lock header has two copies outside room A")
 
@@ -1017,8 +1020,8 @@ ok("settings live in /etc/golem/settings.conf and the update kept them (text siz
 send("cat ~/save-marker || { ls -la /home /home/.saves; cat /run/golem/restore-errors.txt; }"); r = wait("before", "after", "No such", timeout=30); wait("$ ")
 if r != "before": fail("the loaded save didn't bring the file back as it was")
 ok("the loaded save brought your files back as they were (a file changed after saving came back)")
-send("doas sh -c '/usr/local/bin/mask truth 400 | grep -c -e after-the-save-marker -e \"loaded the save\" | sed s/^/KEPT=/; /usr/local/bin/mask verify | tail -n 1'")
-if wait("KEPT=2", "KEPT=", timeout=30, password=os.environ.get("PW", "golemtest")) != "KEPT=2": fail("loading a save rolled the truth log back (a line written after the save is gone)")
+send("doas sh -c '/usr/local/bin/mask truth 400 | grep -c -e after-the-save-marker -e \"loaded the save\" | sed s/^/KEPT$((40+2))=/; /usr/local/bin/mask verify | tail -n 1'")
+if wait("KEPT42=2", "KEPT42=", timeout=30, password=os.environ.get("PW", "golemtest")) != "KEPT42=2": fail("loading a save rolled the truth log back (a line written after the save is gone)")
 wait("The truth log is whole", timeout=60); wait("$ ")
 ok("loading a save never rolls the truth log back: what happened after the save is still there, and the chain is whole")
 
