@@ -242,3 +242,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **"Trust what I make" narrowed** (replaces part of today's earlier line): only files I save in GADA's editor and my settings are trusted automatically; whatever a program writes from the terminal asks the Mask.
 - **The Auditor keeps its report** as AUDIT.md on its own `audit` branch.
 - **The Finisher's open questions: the Finisher takes its own suggestions**, writes each as 📝 decided by itself, and tells me.
+- **The first flash is the last update** (18:59): only tests after this. All documentation before the flash (including a flashing guide); Bluetooth in (off at start, pairing asks me); no online backer: no update checks, no Tailscale relays, nothing phones home; `doas update` only for a signed file I bring myself; everything planned for "after" is done now or written in the Developer guide as known limits.
