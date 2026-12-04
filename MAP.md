@@ -157,6 +157,11 @@ Everything else on the system comes from Void's parts (see /etc/golem/parts-rece
 
 ## The machine part (the Mask reads this)
 ```golem-map
+/bin	link:usr/bin	trusted	void:base-files
+/lib	link:usr/lib	trusted	void:base-files
+/lib32	link:usr/lib32	trusted	void:base-files
+/lib64	link:usr/lib	trusted	void:base-files
+/sbin	link:usr/bin	trusted	void:base-files
 /usr/*	-	auto	cook
 /etc/*	-	auto	cook
 /boot/*	-	auto	cook

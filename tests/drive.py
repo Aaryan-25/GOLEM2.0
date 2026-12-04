@@ -620,6 +620,8 @@ wait("phonetic dark-red SET-42", timeout=20); wait("$ ")
 ok("Hindi typing is phonetic (namaste: नमस्ते), InScript a setting; the Red alert is dark red, black and white a setting")
 
 # GADA hosts extension panels: the Markdown preview beside the code (EXTEND tab, Enter), and an Echo.
+send("doas sh -c 'cd /usr/local/bin; golem-ext examples >/dev/null 2>&1; golem-ext on markdown-preview >/dev/null 2>&1; echo EXT-$((40+2))'")   # (on in this part too: parts run alone)
+wait("EXT-42", timeout=60, password="arise"); wait("$ ")
 send("printf '# Hello golem\\n- one rune\\n' > ~/t.md; doas -n /usr/local/bin/gada /home/lilgolemwitch/t.md 2>/tmp/gp.log & sleep 7"); wait("$ ", timeout=30)
 mon("sendkey ctrl-5"); time.sleep(1); mon("sendkey down"); time.sleep(0.3); mon("sendkey down"); time.sleep(0.3); mon("sendkey ret"); time.sleep(5)
 screen_text("gada-panel", sparse=True); d = drawn("gada")

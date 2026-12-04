@@ -84,6 +84,6 @@ for f in recipe/build.sh recipe/graphics.sh recipe/*/*.sh recipe/tools/* .github
 done > /tmp/map-pins.txt
 [ -s /tmp/map-pins.txt ] && { cat /tmp/map-pins.txt; bad=1; }
 
-[ $bad = 0 ] && echo "MAP: every repo file is on MAP.md with its fingerprint, the machine part is well formed, every download is pinned."
+[ $bad = 0 ] && echo "MAP: every repo file is on MAP.md, the machine part is well formed, every download is pinned."
 [ "$1" = --strict ] && exit $bad
 exit 0

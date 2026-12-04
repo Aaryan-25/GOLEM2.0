@@ -28,6 +28,7 @@ lines.append('send("doas sh -c \'/usr/local/bin/mask truth 100000 | grep \\"NOT 
 pw = "golemtest" if part in ("rooms", "all") else "arise"      # (the rooms part changes the password)
 lines.append('if wait("MAPOK-42", "MAPBAD-42", timeout=60, password="' + pw + '") != "MAPOK-42": fail("the map law stopped something GOLEM2.0 needs (see above)")')
 lines.append('wait("$ "); ok("the map law stopped nothing GOLEM2.0 needs")')
+lines.append('send("sync; echo SYNCED-$((40+2))"); wait("SYNCED-42", timeout=60); wait("$ ")')   # (the diary reaches the letterbox before the laptop is switched off)
 lines.append(f'print("PASS: the {part} part works")')
 code = compile("\n".join(lines), os.path.join(here, "drive.py"), "exec")
 exec(code, {"__name__": "__main__"})

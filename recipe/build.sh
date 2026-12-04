@@ -213,7 +213,7 @@ for name in init getty login sh passwd reboot poweroff; do
 done
 # bash (GADA's terminal shell) built from GNU's source, the same version as Void's (5.3), only so it asks the
 # Mask before running a script file it's given ("bash file"), like the toolbox's sh (the Council, 4 Dec).
-BASH_V=bash-5.3; BASH_SUM=PIN_ME
+BASH_V=bash-5.3; BASH_SUM=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba
 curl -sSfL --retry 3 -o /tmp/$BASH_V.tar.gz https://ftp.gnu.org/gnu/bash/$BASH_V.tar.gz
 got=$(sha256sum /tmp/$BASH_V.tar.gz | cut -d' ' -f1)
 if [ "$BASH_SUM" = PIN_ME ]; then echo "NOT PINNED YET: $BASH_V.tar.gz has fingerprint $got (put it in build.sh)"
@@ -345,7 +345,7 @@ SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 # MAP.md goes in as the Mask's built-in map (/usr/local/share/golem/MAP.md). Only reports for now.
 grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"     # (the boot menu, for step 6)
 [ -s /MAP.md ] || { echo "MAP.md wasn't handed to the kitchen (cook.yml)"; exit 1; }
-sh map/make-map.sh "$ROOT" "$OUT" /MAP.md /tmp/owners.txt /tmp/key /tmp/BOOTX64.EFI
+MAP_STRICT=1 sh map/make-map.sh "$ROOT" "$OUT" /MAP.md /tmp/owners.txt /tmp/key /tmp/BOOTX64.EFI
 # The Mask's start check: the fingerprint of every system file (/usr), and the fingerprint of that list,
 # kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
 mkdir -p "$ROOT/usr/local/lib/golem"
