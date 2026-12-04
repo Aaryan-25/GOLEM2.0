@@ -630,6 +630,9 @@ send("doas /usr/local/lib/golem/pages drivers show | grep -c '✓' | sed s/^/DRI
 r = wait("DRIVERS=0", "DRIVERS=", timeout=30, password="arise"); wait("$ ")
 if r == "DRIVERS=0": fail("the Drivers page didn't list the parts and their drivers")
 ok("the Drivers page lists every part and its driver (a missing one marked)")
+send("doas sh -c '/usr/local/lib/golem/pages index | grep -c \"|install|\" | sed s/^/INSTALLROW=/; /usr/local/bin/golem-install allowed; grep -q \"allowed || { say\" /usr/local/bin/golem-install && echo REFUSES-$((40+2))'")
+wait("INSTALLROW=1", timeout=30, password="arise"); wait("Install is allowed here (the virtual laptop)", timeout=10); wait("REFUSES-42", timeout=10); wait("$ ")
+ok("Install: shown only on the virtual laptop (QEMU); on the real laptops the page is hidden and the tool refuses")
 # The lock: no key for idle_lock minutes -> the text screens' session ends, and the login asks again.
 send("doas sh -c '/usr/local/bin/golem-setting set idle_lock 1 >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
 time.sleep(80)

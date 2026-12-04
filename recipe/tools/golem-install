@@ -6,7 +6,7 @@
 # The PC gets the same rooms as the pendrive: start (boot menu), room A (this system, so your password
 # and settings come along), room B (for updates), and the data room (a copy of your files).
 # The letterbox (GOLEMBOX) stays on the pendrive. Afterwards, pick the PC's disk in its boot menu (F12).
-# For now this is tried only on the virtual laptop (PLAN 1.5).
+# Only on the virtual laptop (PLAN 1.5; the Auditor, 4 Dec): hidden and refused on real laptops.
 bb=/usr/local/bin/busybox
 mine=$($bb readlink -f /run/golem/rooms/start); mine=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${mine##*/}/..")")
 say() { echo "$*"; }
@@ -21,9 +21,13 @@ disks() {
         echo "/dev/$n|$gb GB|$($bb cat "$b/device/model" 2>/dev/null | $bb tr -s ' ')"
     done
 }
+# Only on the virtual laptop (the Auditor, 4 Dec): on the Dell and the Asus GOLEM2.0 lives on the pendrive, so
+# Install is hidden there and refuses to run (a laptop whose maker says QEMU is GitHub's virtual laptop).
+allowed() { $bb grep -qi qemu /sys/class/dmi/id/sys_vendor 2>/dev/null; }
 case "$1" in
+    allowed) allowed && echo "Install is allowed here (the virtual laptop)." || { echo "Install isn't offered on this laptop: GOLEM2.0 lives on the pendrive."; exit 1; }; exit 0 ;;
     disks) disks; exit 0 ;;
-    to) ;;
+    to) allowed || { say "Nothing done: Install is only for the virtual laptop. On this laptop GOLEM2.0 lives on the pendrive."; exit 1; } ;;
     *) say "Use: golem-install disks | golem-install to /dev/X ERASE"; exit 1 ;;
 esac
 dev=$2
