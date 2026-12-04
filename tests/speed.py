@@ -48,7 +48,8 @@ def mon(cmd):
 def ask(cmd, timeout=60):
     """Runs a command on the text port and returns what it printed (between two markers)."""
     global seen
-    seen = ""; send(f"echo B''EGIN; {cmd}; echo E''ND-$((40+2))")
+    sep = " " if cmd.rstrip().endswith("&") else "; "      # (a command started in the background already ends with &)
+    seen = ""; send(f"echo B''EGIN; {cmd}{sep}echo E''ND-$((40+2))")
     if wait("BEGIN", timeout=timeout, quiet=True) is None: return None
     out = ""; end = time.time() + timeout
     while "END-42" not in out and time.time() < end:
@@ -208,7 +209,7 @@ mon("block_set_io_throttle pen 0 0 0 0 0 0")
 # ---- Must-haves for the first flash (failures, not warnings): it never hung, and the guards are in place --
 musts = []
 musts.append(("keys and the text port still answered under full load (nothing hung)", ok_port and answered))
-sw = ask("cat /run/golem/guard.log; cat /sys/fs/cgroup/cgroup.subtree_control /sys/fs/cgroup/golem/cgroup.subtree_control; cat /proc/swaps; /usr/local/bin/golem-guard status; cat /sys/fs/cgroup/golem/echo/cpu.weight /sys/fs/cgroup/golem/cages/memory.max", timeout=60) or ""
+sw = ask("cat /run/golem/guard.log /proc/swaps; doas sh -c 'cat /sys/fs/cgroup/golem/cgroup.subtree_control; /usr/local/bin/golem-guard status'", timeout=60) or ""   # (the kernel groups are admin-only)
 print(sw)
 musts.append(("compressed memory (zram) is on", "zram0" in sw))
 musts.append(("heavy jobs have a small share and a memory limit", re.search(r"echo\s+\(heavy\)\s+using \d+ MB, limit \d+ MB, share 10", sw) is not None))
@@ -217,7 +218,7 @@ print(f"INFO: the memory guard stepped in {re.findall(r'\d+', tl)[-1:] or ['?']}
 # The rescue key: Ctrl+Alt+Backspace stops every heavy job at once.
 ask("doas sh -c '/usr/local/bin/cage new test2 >/dev/null 2>&1; /usr/local/bin/cage run test2 \"while :; do :; done\" >/dev/null 2>&1 &'; sleep 6", timeout=90)
 mon("sendkey ctrl-alt-backspace"); time.sleep(4)
-rk = ask("cat /sys/fs/cgroup/golem/cages/cgroup.procs | wc -l; doas /usr/local/bin/mask truth 30 | grep -c 'rescue key'", timeout=60) or ""
+rk = ask("doas cat /sys/fs/cgroup/golem/cages/cgroup.procs | wc -l; doas /usr/local/bin/mask truth 30 | grep -c 'rescue key'", timeout=60) or ""
 n = re.findall(r"\d+", rk)
 musts.append(("the rescue key (Ctrl+Alt+Backspace) stopped every heavy job", len(n) >= 2 and n[-2] == "0" and int(n[-1]) >= 1))
 # A laptop without a security chip (this second start has none): it still starts, with the normal start check.
