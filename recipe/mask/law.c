@@ -202,20 +202,21 @@ static int real_system_file(int fd, const char *path) {
 }
 /* The program loader (ld-linux) may start only as the helper the kernel brings in for a program it has just
  * been asked about; started by itself ("ld-linux.so PROGRAM") it would run PROGRAM without asking. */
-static struct { pid_t pid; long at; } recent[64]; static int nrecent;   /* fixed: a list size (memory, not a choice) */
+static struct { pid_t pid; long at; } recent[1024]; static int nrecent;   /* fixed: a list size (memory, not a choice) */
 static int loader(const char *path) { const char *b = strrchr(path, '/'); return b && !strncmp(b + 1, "ld-linux", 8); }  /* fixed: the length of "ld-linux" */
-static int just_started(pid_t pid) {      /* was this process asked about its program a moment ago? (then the loader is its helper) */
+static int just_started(pid_t pid) {      /* was this process's program just let start? (then the loader is its helper) */
     long t = now_ms();
-    for (int i = 0; i < 64; i++) if (recent[i].pid == pid && t - recent[i].at < 2000) { recent[i].pid = 0; return 1; }  /* fixed: the loader comes right after its program (2 s is plenty); 64: the list's size */
+    for (int i = 0; i < 1024; i++) if (recent[i].pid == pid && t - recent[i].at < 10000) { recent[i].pid = 0; return 1; }  /* fixed: the loader comes right after its program was let start (10 s even on a busy start); 1024: the list's size */
     return 0;
 }
 /* kind: 'x' a program or script to run, 's' a file a shell reads with "." or "source". */
 static int decide(pid_t pid, int fd, const char *path, char kind) {
     if (kind == 'x' && loader(path)) {
-        if (!just_started(pid) || !real_system_file(fd, path)) { say("LOADER", path, "-", "-"); return FAN_DENY; }
+        if (!just_started(pid) || !real_system_file(fd, path)) {
+            char ex[64], who[PATH_MAX] = "-"; snprintf(ex, sizeof ex, "/proc/%d/exe", pid); ssize_t k = readlink(ex, who, sizeof who - 1); if (k > 0) who[k] = 0;  /* fixed: a list or buffer size (memory, not a choice) */
+            say("LOADER", path, "-", who); return FAN_DENY; }
         return FAN_ALLOW;
     }
-    if (kind == 'x') { recent[nrecent % 64].pid = pid; recent[nrecent % 64].at = now_ms(); nrecent++; }  /* fixed: the list's size */
     if (real_system_file(fd, path)) return FAN_ALLOW;           /* a system file, on the built-in map, really that file */
     int piped = !strncmp(path, "/memfd:golem-piped-script", 25);  /* fixed: the length of the word it compares or skips */
     if (kind == 's' && admin_only(fd, path)) return FAN_ALLOW;  /* an admin-only settings file (on the map by rule) */
@@ -309,6 +310,8 @@ int main(void) {
                 char p[64], path[PATH_MAX] = "?"; snprintf(p, sizeof p, "/proc/self/fd/%d", m->fd);
                 ssize_t k = readlink(p, path, sizeof path - 1); if (k > 0) path[k] = 0;
                 struct fanotify_response r = { m->fd, m->pid == self ? FAN_ALLOW : decide(m->pid, m->fd, path, 'x') };
+                if (r.response == FAN_ALLOW && m->pid != self && !loader(path)) {   /* a program let start: its loader may follow */
+                    recent[nrecent % 1024].pid = m->pid; recent[nrecent % 1024].at = now_ms(); nrecent++; }  /* fixed: the list's size */
                 if (write(fan, &r, sizeof r) < 0) perror("mask-law: answer");
                 close(m->fd);
             }

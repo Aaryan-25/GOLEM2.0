@@ -35,10 +35,13 @@ SUMS=/usr/local/lib/golem/system.sha256
 $bb mkdir -p "$M" 2>/dev/null; $bb chmod 700 "$M" 2>/dev/null
 
 fp() { printf '%s' "$1" | $bb sha256sum | $bb cut -d' ' -f1; }
-log() {   # log WHO WHAT
+log() {   # log WHO WHAT (one writer at a time, so two lines written at once can't both claim the same line before)
+    $bb mkdir -p /run/golem; i=0; while ! $bb mkdir /run/golem/truth.lock 2>/dev/null; do
+        i=$((i + 1)); [ $i -gt 50 ] && break; $bb sleep 0.1; done   # fixed: at most 5 s; a lock left by a writer that died is taken over
     last=$($bb tail -n 1 "$LOG" 2>/dev/null)
     prev=$([ -n "$last" ] && fp "$last" || echo 0000000000000000000000000000000000000000000000000000000000000000)
     echo "$($bb date '+%F %T') | $1 | $(echo "$2" | $bb tr '|\n' '/ ') | prev=$prev" >> "$LOG"
+    /usr/bin/rmdir /run/golem/truth.lock 2>/dev/null
 }
 alert() { /usr/local/bin/golem-watch alert "$1" >/dev/null 2>&1 & }
 
