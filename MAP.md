@@ -177,8 +177,6 @@ repo:.gitignore	-	kitchen	ours
 repo:CHAT-PROMPTS.md	-	kitchen	ours
 repo:CHATS.md	-	kitchen	ours
 repo:DECISIONS.md	-	kitchen	ours
-repo:DECISIONS.md	-	kitchen	ours
-repo:DECISIONS.md	-	kitchen	ours
 repo:IDEAS.md	-	kitchen	ours
 repo:MAP.md	-	kitchen	ours
 repo:PLAN.md	-	kitchen	ours
@@ -208,6 +206,7 @@ repo:recipe/files/gada-shellrc	-	kitchen	ours
 repo:recipe/files/gada-spells-example.txt	-	kitchen	ours
 repo:recipe/files/github.conf	-	kitchen	ours
 repo:recipe/files/grub.cfg	-	kitchen	ours
+repo:recipe/files/grubenv.sh	-	kitchen	ours
 repo:recipe/files/inittab	-	kitchen	ours
 repo:recipe/files/issue	-	kitchen	ours
 repo:recipe/files/lantern-dnsmasq.conf	-	kitchen	ours
