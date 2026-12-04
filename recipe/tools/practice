@@ -19,12 +19,13 @@ mem=$(get practice_memory_mb 2048)
 $bb mkdir -p "$P"; $bb chmod 700 "$P"
 running() { for p in /proc/[0-9]*; do $bb tr '\0' ' ' < "$p/cmdline" 2>/dev/null | $bb grep -q "golem.practice=1" && return 0; done; return 1; }
 make_disk() {
-    $bb mkdir -p /run/golem/practice-box
-    $bb mount -t exfat -o ro /run/golem/rooms/box /run/golem/practice-box 2>/dev/null || { echo "GOLEMBOX couldn't be opened."; return 1; }
-    s=/run/golem/practice-box/golem-key/seed.img
-    if [ ! -s "$s" ]; then $bb umount /run/golem/practice-box; echo "There's no copy of GOLEM2.0 in GOLEMBOX yet (the first start makes it)."; return 1; fi
+    b=/run/golem/practice-box; mine=1
+    for o in /home/*/GOLEMBOX; do $bb mountpoint -q "$o" 2>/dev/null && { b=$o; mine=0; }; done   # (already open: use it)
+    if [ $mine = 1 ]; then $bb mkdir -p $b; $bb mount -t exfat -o ro /run/golem/rooms/box $b 2>/dev/null || { echo "GOLEMBOX couldn't be opened."; return 1; }; fi
+    s=$b/golem-key/seed.img
+    if [ ! -s "$s" ]; then [ $mine = 1 ] && $bb umount $b; echo "There's no copy of GOLEM2.0 in GOLEMBOX yet (the first start makes it)."; return 1; fi
     echo "Making the practice room's disk from the copy of GOLEM2.0 in GOLEMBOX (a few minutes)..."
-    $bb cp "$s" "$P/disk.img.new"; ok=$?; $bb umount /run/golem/practice-box
+    $bb cp "$s" "$P/disk.img.new"; ok=$?; [ $mine = 1 ] && $bb umount $b
     [ $ok = 0 ] || { $bb rm -f "$P/disk.img.new"; echo "Copying failed (is there enough space? SPELL > Storage)."; return 1; }
     $bb dd if=/dev/zero of="$P/disk.img.new" bs=1M count=0 seek="$(get practice_disk_mb 4096)" 2>/dev/null   # (room for its own data room)
     /usr/bin/mv "$P/disk.img.new" "$P/disk.img"

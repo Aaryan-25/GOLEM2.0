@@ -102,9 +102,9 @@ if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
             $bb mkdir -p /run/box /run/boxfiles
             if [ -s $FS/golem/first-start ]; then        # (a first start cut off: the files come back from the staging copy)
                 read -r soff ssize ssum < $FS/golem/first-start
-                got=$($bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
+                got=$(/usr/bin/dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
                 if [ "$got" = "$ssum" ]; then
-                    $bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb tar -xf - -C /run/boxfiles
+                    /usr/bin/dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb tar -xf - -C /run/boxfiles
                     echo "GOLEM2.0: the last first start was cut off; going on from where it stopped."
                     echo "the letterbox's files came back from the staging copy" > /run/golem/first-start-resumed
                 fi
@@ -116,10 +116,11 @@ if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
                 ssize=$(( $($bb wc -c < /run/box.tar) / 1048576 + 1 ))                 # fixed: bytes in a MB (a unit)
                 soff=$(( total / 2048 - ssize - 64 ))                                     # fixed: 2048 sectors in a MB (a unit), 64 MB kept clear of the pendrive's last bytes (the backup partition table)
                 if [ $soff -gt $(( start / 2048 + size + 1024 )) ]; then                  # fixed: at least 1 GB past the new letterbox's end
-                    $bb dd if=/run/box.tar of="$disk" bs=1M seek="$soff" conv=notrunc,fsync 2>/dev/null
-                    ssum=$($bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
-                    $bb mkdir -p $FS/golem; echo "$soff $ssize $ssum" > $FS/golem/first-start.new && /usr/bin/mv $FS/golem/first-start.new $FS/golem/first-start; $bb sync
-                    echo "<2>golem: letterbox files kept safe" > /dev/kmsg     # (the test cuts the power right here)
+                    /usr/bin/dd if=/run/box.tar of="$disk" bs=1M seek="$soff" conv=notrunc,fsync 2>/dev/null
+                    ssum=$(/usr/bin/dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
+                    /usr/bin/dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb tar -tf - >/dev/null 2>&1 && \
+                    $bb mkdir -p $FS/golem && echo "$soff $ssize $ssum" > $FS/golem/first-start.new && /usr/bin/mv $FS/golem/first-start.new $FS/golem/first-start; $bb sync
+                    [ -s $FS/golem/first-start ] && echo "<2>golem: letterbox files kept safe" > /dev/kmsg     # (the test cuts the power right here)
                 fi
                 $bb rm -f /run/box.tar
             fi
@@ -158,13 +159,16 @@ if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
 fi
 # The data room made, locked and formatted, each only if not done yet (so a cut-off first start just goes on).
 # Locked with the room key (below), so it opens by itself once your password opened the system.
+has_ext4() {   # has_ext4 DEVICE: does it hold a filesystem already? (ext4's own mark, 2 bytes at 1080: never format over one)
+    [ "$(/usr/bin/dd if="$1" bs=1 skip=1080 count=2 2>/dev/null | /usr/bin/od -An -tx1 | $bb tr -d ' \n')" = 53ef ]   # fixed: where ext4 keeps its mark, and the mark itself
+}
 if [ -e /run/golem/rooms/data ]; then
-    if ! /usr/bin/cryptsetup isLuks /run/golem/rooms/data 2>/dev/null && [ -z "$($bb blkid /run/golem/rooms/data 2>/dev/null)" ]; then
+    if ! /usr/bin/cryptsetup isLuks /run/golem/rooms/data 2>/dev/null && ! has_ext4 /run/golem/rooms/data; then
         lockroom /run/golem/rooms/data      # (empty and never locked: nothing on it to lose)
     fi
     [ -e /dev/mapper/golem-data ] || /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data 2>/dev/null
-    [ -e /dev/mapper/golem-data ] && [ -z "$($bb blkid /dev/mapper/golem-data 2>/dev/null)" ] \
-        && /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/mapper/golem-data
+    [ -e /dev/mapper/golem-data ] && ! has_ext4 /dev/mapper/golem-data \
+        && /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/mapper/golem-data < /dev/null
     [ -e /dev/mapper/golem-data ] && $bb rm -f $FS/golem/first-start      # the first start is done: no more staging copy
 fi
 $bb umount $FS 2>/dev/null; $bb sync

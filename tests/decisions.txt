@@ -207,3 +207,4 @@ Documentation so I'm never stuck, before the first flash: a  | test: every guide
 Documentation also gets: a Security guide (what's protected  | test: every guide is there and works
 More documentation: before the first flash, an Error book, a | test: every guide is there and works
 21 guides in recipe/docs (Start here, Flashing, Rescue, First | test: every guide is there and works; the guides: on the system; 'this confused me'; the practice room
+doas report and doas task (5 Dec, 00:18): left to the Finis | rule

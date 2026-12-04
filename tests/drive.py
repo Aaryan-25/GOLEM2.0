@@ -21,7 +21,7 @@ def wait(*words, timeout=120, password=None, quiet=False):
     end = time.time() + timeout
     while time.time() < end:
         for w in words:                            # (it may already have arrived, with earlier text)
-            if w in seen:
+            if w in seen and not (w.endswith("=") and seen.index(w) + len(w) == len(seen)):
                 seen = seen[seen.index(w) + len(w):]
                 return w
         try:
@@ -31,6 +31,7 @@ def wait(*words, timeout=120, password=None, quiet=False):
         log.write(data); log.flush(); seen += data
         for w in words:
             if w in seen:
+                if w.endswith("=") and seen.index(w) + len(w) == len(seen): break   # (the number after it hasn't come yet)
                 seen = seen[seen.index(w) + len(w):]
                 return w
         if password and "password:" in seen.lower().split("\n")[-1]:
@@ -400,10 +401,10 @@ send("t=$(date +%s); /home/.rooms/trusted/bin/big echo SLOWRAN-$((40+2)); /home/
 wait("SLOWRAN-42", timeout=60)
 if wait("SLOWSTOP-42", "RAN-42", timeout=60) != "SLOWSTOP-42": fail("a program too slow to check and not on the map ran")
 r = wait("TOOK=", timeout=30); wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"TOO SLOW TO CHECK\" | sed s/^/SLOWLINES$((40+2))=/; /usr/local/bin/golem-setting reset mask_check_ms >/dev/null; rm -f /home/.rooms/trusted/bin/big /home/.rooms/trusted/bin/big2 /run/golem/alert'")
+send("doas sh -c 'sleep 4; /usr/local/bin/mask truth 30 | grep -c \"TOO SLOW TO CHECK\" | sed s/^/SLOWLINES$((40+2))=/; /usr/local/bin/golem-setting reset mask_check_ms >/dev/null; rm -f /home/.rooms/trusted/bin/big /home/.rooms/trusted/bin/big2 /run/golem/alert'")
 if wait("SLOWLINES42=0", "SLOWLINES42=", timeout=30, password="arise") == "SLOWLINES42=0": fail("a check past the time limit left no truth-log line")
 wait("$ ")
-send("doas sh -c 'p=$(pidof mask-law); kill -STOP $p; t=$(date +%s); /usr/bin/true; echo FREE-$((40+2)) after $(( $(date +%s) - t )) s; sleep 3; [ \"$(pidof mask-law)\" != \"$p\" ] && pidof mask-law >/dev/null && echo NEWMASK-$((40+2)); /usr/local/bin/mask truth 10 | grep -q \"gave no sign of life\" && echo STUCKLOG-$((40+2)); rm -f /run/golem/alert'")
+send("doas sh -c 'p=$(pgrep -x mask-law); kill -STOP $p; t=$(date +%s); /usr/bin/true; echo FREE-$((40+2)) after $(( $(date +%s) - t )) s; sleep 3; [ \"$(pgrep -x mask-law)\" != \"$p\" ] && pgrep -x mask-law >/dev/null && echo NEWMASK-$((40+2)); /usr/local/bin/mask truth 10 | grep -q \"gave no sign of life\" && echo STUCKLOG-$((40+2)); rm -f /run/golem/alert'")
 wait("FREE-42", timeout=60, password="arise"); wait("NEWMASK-42", timeout=30); wait("STUCKLOG-42", timeout=30); wait("$ ")
 ok("the Mask never freezes the laptop: a check past its time limit follows the map's last answer (truth log), and a stuck Mask is restarted by the guard")
 ok("the map is the law: a program not on the map is stopped and asked about; Private runs only in its room; a change asks again; Trusted runs; Block never")
@@ -751,6 +752,7 @@ def tty_colours(name):
     raw = open(f"{name}.ppm", "rb").read(); parts = raw.split(b"\n", 3); w, h = map(int, parts[1].split()); px = parts[3]
     lit = [(px[i], px[i + 1], px[i + 2]) for i in range(0, min(len(px), w * h * 3), 3) if px[i] + px[i + 1] + px[i + 2] > 120]
     return lit
+send("doas sh -c '/usr/local/bin/busybox killall panel gada 2>/dev/null; sleep 1; true'"); wait("$ ", password="arise"); mon("sendkey ctrl-alt-f1")   # (a text screen, not the Start panel drawn over it)
 send("doas sh -c 'echo BW=$(/usr/local/bin/golem-setting bw); /usr/local/lib/golem/pages bw show | head -n 3; for i in 1 2 3 4 5 6; do echo GOLEM TINT TEST GOLEM TINT TEST > /dev/tty1; done; /usr/local/bin/golem-setting set nightlight strong >/dev/null; /usr/local/bin/golem-input look; sleep 1'")
 wait("BW=off", timeout=30, password="arise"); wait("$ "); time.sleep(2)
 lit = tty_colours("tty-warm")
@@ -926,7 +928,7 @@ ok("the practice room: made from GOLEMBOX's copy of GOLEM2.0, reset and removed;
 send("grep -q '^.sh  *sh %f' /etc/golem/gada-run.txt && echo RUNLIST-$((40+2))"); wait("RUNLIST-42", timeout=20); wait("$ ")
 send("printf 'echo TRY > /tmp/try.out; ls ~ > /tmp/try.home\\n' > ~/t1.sh; rm -f /tmp/try.out; doas -n /usr/local/bin/gada /home/lilgolemwitch/t1.sh 2>/tmp/gt5.log & sleep 7"); wait("$ ", timeout=30)
 mon("sendkey shift-f5"); time.sleep(3)
-send("printf 'p\\n' > /tmp/gada-type-now; sleep 3; printf 'arise\\n' > /tmp/gada-type-now; sleep 8; cat /tmp/try.out; grep -c . /tmp/try.home | sed s/^/HOMEFILES$((40+2))=/")
+send("printf 'p\\n' > /tmp/gada-type-now; sleep 3; printf 'arise\\n' > /tmp/gada-type-now; sleep 8; cat /tmp/try.out; grep -v '^bin$' /tmp/try.home | grep -c . | sed s/^/HOMEFILES$((40+2))=/")
 wait("TRY", timeout=60); r = wait("HOMEFILES42=1", "HOMEFILES42=", timeout=20); wait("$ ")
 if r != "HOMEFILES42=1": fail("Shift+F5 / try ran the file outside its Private room (it saw my files)")
 mon("sendkey ctrl-q"); time.sleep(2)

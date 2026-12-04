@@ -27,7 +27,7 @@ passages() {   # passages WORDS: the best paragraphs for these words, from every
         function score(  s, i, t) { if (para == "") return; t = tolower(para); s = 0
             for (i = 1; i <= n; i++) if (length(w[i]) > 2 && index(t, w[i])) s++
             if (s > 0) { sub("^/usr/local/share/golem/", "", src); printf "%d\t--- from %s:\037%s\n", s, src, para } }' "$D"/*.md "$I"/*.txt 2>/dev/null |
-        $bb sort -t "$(printf '\t')" -k1,1 -rn | /usr/bin/head -n 5 | $bb cut -f2- | $bb tr '\037' '\n'   # fixed: the five best passages (enough to answer, short enough for a small brain)
+        /usr/bin/sort -t "$(printf '\t')" -k1,1 -rn | /usr/bin/head -n 5 | $bb cut -f2- | $bb tr '\037' '\n'   # fixed: the five best passages (enough to answer, short enough for a small brain)
 }
 case "$1" in
 "")  echo "GOLEM2.0's guides (guide NAME reads one; guide find WORDS searches them all):"

@@ -14,7 +14,7 @@ open)  $bb mountpoint -q "$d" && { echo "GOLEMBOX is already open: ~/GOLEMBOX"; 
        $bb mount -t exfat -o "uid=$(/usr/bin/id -u "$me"),gid=$(/usr/bin/id -g "$me"),noexec,nosuid,nodev" /run/golem/rooms/box "$d" \
            || { echo "GOLEMBOX couldn't be opened."; exit 1; }
        /usr/local/bin/mask log box "GOLEMBOX opened (by $me)" >/dev/null 2>&1; echo "GOLEMBOX is open: ~/GOLEMBOX" ;;
-close) $bb sync; $bb mountpoint -q "$d" && $bb umount "$d" && /usr/bin/rmdir "$d" 2>/dev/null
+close) $bb sync; if $bb mountpoint -q "$d"; then $bb umount "$d" 2>/dev/null || { $bb sleep 1; $bb umount "$d"; } || { echo "GOLEMBOX is busy (a program is using a file in it): close that first."; exit 1; }; fi; /usr/bin/rmdir "$d" 2>/dev/null
        /usr/local/bin/mask log box "GOLEMBOX closed" >/dev/null 2>&1; echo "GOLEMBOX is closed." ;;
 "")    $bb mountpoint -q "$d" && echo "GOLEMBOX: open (~/GOLEMBOX)" || echo "GOLEMBOX: closed (doas box open)" ;;
 *)     echo "use: doas box [open|close]"; exit 1 ;;

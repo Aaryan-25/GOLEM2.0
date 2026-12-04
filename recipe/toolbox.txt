@@ -11,7 +11,6 @@ poweroff      # switch off
 sh            # the command line
 
 # Disks and the system
-blkid         # tells whether a room is empty or already holds something (the first start, made safe to repeat)
 mount
 umount
 mountpoint
