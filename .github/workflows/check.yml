@@ -142,6 +142,7 @@ jobs:
     needs: [plan, parts, board]
     if: github.ref_name == 'main' && inputs.publish == 'yes' && needs.plan.outputs.all == 'true' && needs.parts.result == 'success' && needs.board.result == 'success'
     runs-on: ubuntu-latest
+    permissions: { contents: write, id-token: write, attestations: write, actions: read }   # (signing: GitHub's own signature of where each file was made)
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -160,6 +161,27 @@ jobs:
           { echo "Version $v"; echo
             if [ -n "$prev" ]; then git log --pretty='- %s' "$prev..$sha"; else git log --pretty='- %s' "$sha"; fi; } > out/changes.txt
           cat out/changes.txt
+          # The flash file's fingerprints (the Flashing guide checks the download against the first one, on Windows):
+          (cd out && sha256sum golem2.img.xz > golem2.img.xz.sha256 && xz -dc golem2.img.xz | sha256sum | sed 's/-$/golem2.img/' > golem2.img.sha256)
+          cat out/golem2.img.xz.sha256 out/golem2.img.sha256
+          { echo; echo "Flash file fingerprint (SHA-256 of golem2.img.xz): $(cut -d' ' -f1 out/golem2.img.xz.sha256)"
+            echo "Signed by GitHub for this repository's own Check (gh attestation verify golem2.img.xz -R ${{ github.repository }})."; } >> out/changes.txt
+          echo "$sha" > out/made-from.txt
+      - name: Sign every published file (GitHub's signature of exactly where and how each was made)
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-path: |
+            out/golem2.img.xz
+            out/system.img.xz
+            out/system.img.sha256
+            out/echo-pack.tar.xz
+            out/gada-pack.tar.xz
+      - name: Publish (only signed files)
+        run: |
+          v=$(cat out/version.txt); sha=$(cat out/made-from.txt)
+          for f in golem2.img.xz system.img.xz echo-pack.tar.xz gada-pack.tar.xz; do
+            gh attestation verify "out/$f" -R "${{ github.repository }}" >/dev/null || { echo "FAIL: $f isn't signed"; exit 1; }; done
+          echo "Every file's signature checked."
           gh release create "$v" --target "$sha" --title "GOLEM2.0 $v (tested)" --notes-file out/changes.txt \
-            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt \
+            out/golem2.img.xz out/golem2.img.xz.sha256 out/golem2.img.sha256 out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt \
             out/echo-pack.tar.xz out/echo-pack.sha256 out/gada-pack.tar.xz out/gada-pack.sha256
