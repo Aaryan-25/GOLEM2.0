@@ -39,7 +39,7 @@ jobs:
     env: { GH_TOKEN: "${{ github.token }}", PART: "${{ inputs.part }}" }
     steps:
       - name: Get the test files from the repo (with history, for the change notes)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
 
       - name: Find the newest successful cook, and whether a tested version exists yet
@@ -62,7 +62,7 @@ jobs:
           if gh release view --json tagName >/dev/null 2>&1; then echo "first=0"; else echo "first=1"; fi >> "$GITHUB_OUTPUT"
 
       - name: Download that cook's files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: golem2-pendrive
           path: out
@@ -153,6 +153,8 @@ jobs:
         run: |
           mkdir -p out/brains
           curl -sSfL --retry 3 -o out/brains/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+          # (pinned by its fingerprint: stop if Hugging Face hands over a different file)
+          echo "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d  out/brains/tiny.gguf" | sha256sum -c -
           sha256sum out/brains/tiny.gguf | cut -d' ' -f1 > out/brains/tiny.sha256; cat out/brains/tiny.sha256
 
       - name: Start GOLEM2.0 and use it like a person
@@ -210,7 +212,7 @@ jobs:
 
       - name: Keep what the virtual laptop showed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: virtual-laptop-test-${{ inputs.part }}-${{ inputs.screen }}
           path: |
@@ -220,7 +222,7 @@ jobs:
 
       - name: Hand this part's screen pictures to check.yml (it puts every part's on the screens branch at once)
         if: always() && inputs.called
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: "screens-${{ inputs.part }}-${{ inputs.screen }}", path: screens, if-no-files-found: ignore }
 
       - name: Put this run's screen pictures on the "screens" branch, for the Council (older runs' are deleted)
@@ -239,7 +241,7 @@ jobs:
 
       - name: Hand the Golem Key app to the Windows test
         if: inputs.part == 'all' || inputs.with_key
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: key-app, path: key-app, compression-level: 1 }
 
   # The Golem Key app on GitHub's Windows computer (PLAN 1.2d): GOLEM-KEY.cmd's script, run for real
@@ -250,13 +252,13 @@ jobs:
     if: inputs.part == 'all' || inputs.with_key
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { name: key-app, path: key-app }
       - name: Run the Golem Key app like a person would, and check it
         shell: pwsh
         run: ./tests/key-test.ps1 -App key-app
       - name: Keep what it showed
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: key-app-test, path: key-app/golem-key/serial.log, if-no-files-found: ignore }

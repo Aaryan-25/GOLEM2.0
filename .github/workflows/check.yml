@@ -30,8 +30,9 @@ jobs:
       cook: ${{ steps.cook.outputs.run }}
       matrix: ${{ steps.parts.outputs.matrix }}
       all: ${{ steps.parts.outputs.all }}
+      n: ${{ steps.parts.outputs.n }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
       - name: Is there a cook of this same recipe already?
         id: cook
@@ -77,15 +78,16 @@ jobs:
           cat matrix.json
           echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
           echo "all=$all" >> "$GITHUB_OUTPUT"
+          echo "n=$(python3 -c 'import json;print(len(json.load(open("matrix.json"))["include"]))')" >> "$GITHUB_OUTPUT"
 
   cook:
     needs: plan
-    if: needs.plan.outputs.cook == '' && needs.plan.outputs.matrix != '{"include": []}'
+    if: needs.plan.outputs.cook == '' && needs.plan.outputs.n != '0'
     uses: ./.github/workflows/cook.yml
 
   parts:
     needs: [plan, cook]
-    if: always() && needs.plan.result == 'success' && needs.cook.result != 'failure' && needs.cook.result != 'cancelled' && needs.plan.outputs.matrix != '{"include": []}'
+    if: always() && needs.plan.result == 'success' && needs.cook.result != 'failure' && needs.cook.result != 'cancelled' && needs.plan.outputs.n != '0'
     strategy:
       fail-fast: false          # (one part failing doesn't stop the others: every result is known at once)
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -99,7 +101,7 @@ jobs:
   board:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Its checkers (shellcheck is already here)
         run: |
           sudo apt-get install -yq shfmt cppcheck >/dev/null
@@ -112,8 +114,8 @@ jobs:
     if: always() && needs.parts.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { pattern: "screens-*", path: got }
       - name: The goal board's layout check, at both screen sizes (warnings for now)
         run: python3 tests/layout.py $(ls got/*/*.drawn.txt 2>/dev/null) || true
@@ -140,9 +142,9 @@ jobs:
     runs-on: ubuntu-latest
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: golem2-pendrive
           path: out

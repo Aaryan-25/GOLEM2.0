@@ -186,6 +186,9 @@ echo "Hardware name list: $B -> $(mb "$ROOT/etc/udev") MB" | tee -a "$OUT/parts-
 # 4. The parts shop's own records (/var/db/xbps): GOLEM2.0 has no parts shop (it updates as a whole room),
 #    so these are never read. The same list is kept outside, in parts-received.txt.
 echo "Parts-shop records: $(mb "$ROOT/var/db/xbps") MB, removed" | tee -a "$OUT/parts-received.txt"
+# (Before they go: which Void part brought each file, for the map. Kitchen only.)
+for p in $(xbps-query -r "$ROOT" -l | awk '{print $2}'); do n=$(xbps-uhelper getpkgname "$p")
+    xbps-query -r "$ROOT" -f "$n" | sed "s| -> .*||; s|$|\t$n|"; done > /tmp/owners.txt
 rm -rf "${ROOT:?}"/var/db/xbps "${ROOT:?}"/var/cache/xbps
 echo "Size after making it light: $(du -xsh "$ROOT" | cut -f1)" | tee -a "$OUT/parts-received.txt"
 echo "The 25 heaviest folders:" | tee -a "$OUT/parts-received.txt"
@@ -318,6 +321,11 @@ echo "-- Check the password 'arise' against the stored one:"
 SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 [ "$(openssl passwd -6 -salt "$SALT" arise)" = "$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2)" ] && echo "password matches" || echo "PASSWORD DOES NOT MATCH"
 
+# The map (MAP.md's machine part): every file the cook made, its fingerprint, room and source; the filled
+# MAP.md goes in as the Mask's built-in map (/usr/local/share/golem/MAP.md). Only reports for now.
+grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"     # (the boot menu, for step 6)
+[ -s /MAP.md ] || { echo "MAP.md wasn't handed to the kitchen (cook.yml)"; exit 1; }
+sh map/make-map.sh "$ROOT" "$OUT" /MAP.md /tmp/owners.txt /tmp/key /tmp/BOOTX64.EFI
 # The Mask's start check: the fingerprint of every system file (/usr), and the fingerprint of that list,
 # kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
 mkdir -p "$ROOT/usr/local/lib/golem"
@@ -332,7 +340,6 @@ sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum
 echo "System files fingerprinted: $(wc -l < "$ROOT/usr/local/lib/golem/system.sha256")"
 echo "== Step 6: make the start room (256 MB): the boot menu, and each room's kernel and starter pack"
 # (The rooms are locked with your password, so what starts them must sit outside the lock, here.)
-grub-mkstandalone -O x86_64-efi -o /tmp/BOOTX64.EFI "boot/grub/grub.cfg=files/grub.cfg"
 mkfs.vfat -F 32 -s 1 -C -n GOLEMSTART /tmp/start.img 262144
 mmd   -i /tmp/start.img ::/EFI ::/EFI/BOOT ::/golem ::/golem/a ::/golem/b
 mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
