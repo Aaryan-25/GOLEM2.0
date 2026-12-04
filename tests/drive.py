@@ -155,6 +155,22 @@ if wait("The Lantern is lit", "The Lantern is dark", password="arise") != "The L
     fail("the Lantern wasn't dark at the start")
 wait("DARK-42", timeout=30); wait("$ ")
 send("doas wifi list"); wait("The Lantern is dark. Light it first", password="arise"); wait("$ ")
+# Wi-Fi passwords never on the command line or in the terminal's history; WPA3 networks join too (the Auditor's item 10).
+send("doas wifi 'Cafe Net' 'secret-pw-42'"); wait("Don't put the password on the command line", password="arise"); wait("$ ")
+send("doas env WIFI_TEST=/run/wifi-test.conf WIFI_PW=sec-ret-7 /usr/local/bin/wifi 'Cafe Net'; doas sh -c 'grep -q \"key_mgmt=SAE WPA-PSK\" /run/wifi-test.conf && grep -q ieee80211w=1 /run/wifi-test.conf && grep -q sae_password /run/wifi-test.conf && grep -q ssid=43616665204e6574 /run/wifi-test.conf && [ $(stat -c %a /run/wifi-test.conf) = 600 ] && echo WPA3-$((40+2)); rm -f /run/wifi-test.conf'")
+wait("WPA3-42", timeout=30, password="arise"); wait("$ ")
+send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' | bash --rcfile /etc/golem/gada-shellrc -i >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST=/")
+if wait("INHIST=0", "INHIST=", timeout=30) != "INHIST=0": fail("a Wi-Fi password stayed in the terminal's history")
+wait("$ ")
+ok("Wi-Fi: the password is never on the command line or in the history (it asks), and WPA3-only networks can join (SAE)")
+# The Fn keys (the Auditor's item 10): sound up and down by the real keys; screen light and airplane mode answer.
+send("doas amixer -q set Master 50% unmute; rm -f /run/golem/fn-said 2>/dev/null; true"); wait("$ ", password="arise")
+mon("sendkey volumeup"); time.sleep(1); mon("sendkey volumeup"); time.sleep(2)
+send("cat /run/golem/fn-said; doas sh -c 'amixer get Master' | grep -o '[0-9]*%' | head -n 1 | sed 's/%//; s/^/VOL=/'")
+wait("Sound: louder", timeout=20); r = wait("VOL=", timeout=20, password="arise"); wait("$ ")
+send("for k in brightnessup brightnessdown airplane airplane; do doas golem-input key $k; done; ls /run/golem/airplane 2>/dev/null || echo PLANE-OFF-$((40+2))")
+wait("Screen light", timeout=30, password="arise"); wait("Airplane mode: on", timeout=20); wait("Airplane mode: off", timeout=20); wait("PLANE-OFF-42", timeout=20); wait("$ ")
+ok("the Fn keys: the sound keys work from the keyboard itself, and screen light and airplane mode answer (no screen light or radios on the virtual laptop: checked on the real ones after the flash)")
 ok("the Lantern is dark at the start: nothing goes out, and Wi-Fi waits until it's lit")
 
 send(NET + " || echo NO-$((40+2))-NET")

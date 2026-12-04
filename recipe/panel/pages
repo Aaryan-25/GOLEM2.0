@@ -304,7 +304,7 @@ wifi.do)
                 else /usr/local/bin/wifi && : > /run/golem/net-on; fi ;;
         scan) /usr/local/bin/wifi list | $bb tail -n +2 > /run/golem/wifi-seen; echo "$($bb grep -c . /run/golem/wifi-seen) networks found." ;;
         off) /usr/local/bin/wifi off ;;
-        join\ *) /usr/local/bin/wifi "${act#join }" "$in" ;;
+        join\ *) WIFI_PW="$in" /usr/local/bin/wifi "${act#join }" ;;
     esac ;;
 
 phone.show)

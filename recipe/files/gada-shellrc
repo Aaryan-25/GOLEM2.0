@@ -10,6 +10,7 @@
 mkdir -p ~/.config/gada ~/.local/share/gada 2>/dev/null
 HISTFILE=~/.bash_history; HISTSIZE=$(sed -n 's/^terminal_history=//p' /etc/golem/settings.conf 2>/dev/null); HISTSIZE=${HISTSIZE:-10000}
 HISTFILESIZE=$HISTSIZE; shopt -s histappend checkwinsize
+HISTIGNORE='*wifi *'      # (a Wi-Fi line never stays in the history, even one typed with a password by mistake)
 __gada_t0=; __gada_armed=
 trap '[ -n "$__gada_armed" ] && { __gada_t0=${EPOCHREALTIME/./}; __gada_armed=; }' DEBUG
 __gada_piece() {

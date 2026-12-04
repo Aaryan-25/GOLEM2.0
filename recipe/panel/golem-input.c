@@ -11,6 +11,8 @@
  *                                  Ctrl+Alt+Backspace: the rescue key (golem-guard rescue: every heavy job
  *                                  stopped, stuck screens ended); it works even when the screen is stuck.
  *   golem-input repeat slow|normal|fast    how soon and how fast a held key repeats (every keyboard)
+ *   golem-input key NAME           what an Fn key does (brightnessup/down, volumeup/down, mute, airplane);
+ *                                  the keys themselves work anywhere (idle watches them)
  *   golem-input look               the black-and-white filter and night light on the text screens
  *                                  (their 16 colours), from settings.conf
  *   golem-input boot               repeat + look from the settings (the start script runs this)
@@ -167,10 +169,62 @@ static int someone_logged_in(void) {     /* a shell on a text screen */
     if (d) closedir(d);
     return yes;
 }
+/* The Fn keys (the Auditor's item 10): screen light, sound and airplane mode, on every laptop, with no
+   desktop to catch them. Steps from the settings (brightness_steps, sound_step). Airplane mode switches every
+   radio (Wi-Fi, Bluetooth) off, or all back on. */
+static void find_light(void) {
+    DIR *d = opendir("/sys/class/backlight"); struct dirent *e;
+    while (d && (e = readdir(d))) if (e->d_name[0] != '.') snprintf(light, sizeof light, "/sys/class/backlight/%s", e->d_name);
+    if (d) closedir(d);
+}
+static int read_num(const char *p) { FILE *f = fopen(p, "r"); int v = -1; if (f) { if (fscanf(f, "%d", &v) != 1) v = -1; fclose(f); } return v; }
+static void run_quiet(char *const argv[]) {
+    pid_t p = fork();
+    if (p == 0) { int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 1); dup2(n, 2); } execv(argv[0], argv); _exit(1); }
+}
+static void fn_key(int code, char *said, size_t n) {
+    char v[16];
+    if (code == KEY_BRIGHTNESSUP || code == KEY_BRIGHTNESSDOWN) {
+        if (!*light) { snprintf(said, n, "Screen light: this screen has no light control"); return; }
+        char p[400]; snprintf(p, sizeof p, "%s/max_brightness", light); int max = read_num(p);
+        snprintf(p, sizeof p, "%s/brightness", light); int now = read_num(p);
+        setting("brightness_steps", v, sizeof v, "10"); int steps = atoi(v) > 0 ? atoi(v) : 1;
+        int step = max / steps > 0 ? max / steps : 1;
+        now += code == KEY_BRIGHTNESSUP ? step : -step;
+        if (now > max) now = max;
+        if (now < step) now = step;                       /* (never fully dark: the screen stays readable) */
+        FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%d", now); fclose(f); }
+        saved = -1;                                         /* (an undim mustn't undo it) */
+        snprintf(said, n, "Screen light: %d of %d", now, max);
+    } else if (code == KEY_VOLUMEUP || code == KEY_VOLUMEDOWN || code == KEY_MUTE) {
+        setting("sound_step", v, sizeof v, "5"); char amt[24]; snprintf(amt, sizeof amt, "%d%%%c", atoi(v), code == KEY_VOLUMEUP ? '+' : '-');
+        char *up[] = { "/usr/bin/amixer", "-q", "set", "Master", amt, "unmute", 0 };
+        char *dn[] = { "/usr/bin/amixer", "-q", "set", "Master", amt, 0 };
+        char *mu[] = { "/usr/bin/amixer", "-q", "set", "Master", "toggle", 0 };
+        run_quiet(code == KEY_MUTE ? mu : code == KEY_VOLUMEUP ? up : dn);
+        snprintf(said, n, "Sound: %s", code == KEY_MUTE ? "mute on/off" : code == KEY_VOLUMEUP ? "louder" : "quieter");
+    } else if (code == KEY_RFKILL || code == KEY_WLAN) {
+        DIR *d = opendir("/sys/class/rfkill"); struct dirent *e; int any_on = 0, radios = 0; char p[300];
+        while (d && (e = readdir(d))) if (e->d_name[0] != '.') { snprintf(p, sizeof p, "/sys/class/rfkill/%s/soft", e->d_name); if (read_num(p) == 0) any_on = 1; }
+        if (d) rewinddir(d);
+        while (d && (e = readdir(d))) if (e->d_name[0] != '.') {
+            snprintf(p, sizeof p, "/sys/class/rfkill/%s/soft", e->d_name);
+            FILE *f = fopen(p, "w"); if (f) { fputs(any_on ? "1" : "0", f); fclose(f); radios++; }
+        }
+        if (d) closedir(d);
+        int fd = open("/run/golem/airplane", any_on ? (O_WRONLY | O_CREAT | O_TRUNC) : O_RDONLY, 0644); if (fd >= 0) close(fd);
+        if (!any_on) unlink("/run/golem/airplane");
+        snprintf(said, n, "Airplane mode: %s (%d radios)", any_on ? "on, every radio off" : "off, radios back on", radios);
+    } else said[0] = 0;
+}
 /* The panic key: Ctrl+Alt+Esc (held Ctrl and Alt, any side, then Esc). */
 static int ctrl, alt, rescue_on = 1;
 static void panic_key(const struct input_event *ev) {
     if (ev->type != EV_KEY) return;
+    if (ev->value) {
+        char said[120]; fn_key(ev->code, said, sizeof said);
+        if (*said) { FILE *f = fopen("/run/golem/fn-said", "w"); if (f) { fprintf(f, "%s\n", said); fclose(f); } }
+    }
     if (ev->code == KEY_LEFTCTRL || ev->code == KEY_RIGHTCTRL) ctrl = ev->value != 0;
     else if (ev->code == KEY_LEFTALT || ev->code == KEY_RIGHTALT) alt = ev->value != 0;
     else if (ev->code == KEY_ESC && ev->value == 1 && ctrl && alt) {
@@ -190,9 +244,7 @@ static void idle(void) {
     mlockall(MCL_CURRENT | MCL_FUTURE); setpriority(PRIO_PROCESS, 0, -15);   /* (my keys answer even under full load) */
     signal(SIGHUP, on_hup);
     signal(SIGCHLD, SIG_IGN);                  /* the panic key's helper cleans up after itself */
-    DIR *d = opendir("/sys/class/backlight"); struct dirent *e;
-    while (d && (e = readdir(d))) if (e->d_name[0] != '.') snprintf(light, sizeof light, "/sys/class/backlight/%s", e->d_name);
-    if (d) closedir(d);
+    find_light();
     int dim = 0, lock = 0; time_t last = time(NULL), rescan = 0; int dimmed = 0;
     for (;;) {
         if (reload) { reload = 0; dim = minutes("idle_dim", "2"); lock = minutes("idle_lock", "5");
@@ -219,7 +271,15 @@ int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "idle")) idle();
     else if (argc > 2 && !strcmp(argv[1], "repeat")) repeat(argv[2]);
     else if (argc > 1 && !strcmp(argv[1], "look")) look();
+    else if (argc > 2 && !strcmp(argv[1], "key")) {      /* golem-input key brightnessup|brightnessdown|volumeup|volumedown|mute|airplane */
+        static const struct { const char *n; int c; } k[] = { {"brightnessup", KEY_BRIGHTNESSUP}, {"brightnessdown", KEY_BRIGHTNESSDOWN},
+            {"volumeup", KEY_VOLUMEUP}, {"volumedown", KEY_VOLUMEDOWN}, {"mute", KEY_MUTE}, {"airplane", KEY_RFKILL}, {0, 0} };
+        find_light(); char said[120] = "";
+        for (int i = 0; k[i].n; i++) if (!strcmp(argv[2], k[i].n)) fn_key(k[i].c, said, sizeof said);
+        if (!*said) { fprintf(stderr, "use: golem-input key brightnessup|brightnessdown|volumeup|volumedown|mute|airplane\n"); return 1; }
+        printf("%s\n", said); wait(NULL);
+    }
     else if (argc > 1 && !strcmp(argv[1], "boot")) { char r[16]; setting("key_repeat", r, sizeof r, "normal"); repeat(r); look(); }
-    else { fprintf(stderr, "use: golem-input idle | repeat slow|normal|fast | look | boot\n"); return 1; }
+    else { fprintf(stderr, "use: golem-input idle | repeat slow|normal|fast | look | boot | key NAME\n"); return 1; }
     return 0;
 }

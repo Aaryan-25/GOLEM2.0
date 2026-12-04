@@ -34,7 +34,7 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 | Type | Does |
 |---|---|
 | `doas panel` | the Control Panel (Q/E tabs, arrows, Enter, Esc, F to find anything) |
-| `doas wifi list` / `doas wifi "Name" "Password"` / `doas wifi off` | Wi-Fi |
+| `doas wifi list` / `doas wifi "Name"` (it asks the password; WPA3 and WPA2) / `doas wifi off` | Wi-Fi (the Fn airplane key switches every radio off) |
 | `doas phone` | online through the phone's USB cable (USB tethering) |
 | `doas update` | newest tested version (into the other room; asks first) |
 | `doas report` / `doas task` | send a report to Claude / run Claude's task (shown first, then y) |
