@@ -894,9 +894,25 @@ mon("sendkey i"); time.sleep(2); d = drawn("panel")
 if "Info: simple" not in d: print(d[-1500:]); fail("Info (I) didn't open in FATE")
 mon("sendkey tab"); time.sleep(1); d = drawn("panel")
 if "Info: deep" not in d or "how it works" not in d.lower(): print(d[-1500:]); fail("Info's deep layer didn't show")
+mon("sendkey c"); time.sleep(1); d = drawn("panel")
+if "this confused me" not in d: print(d[-800:]); fail("C in Info didn't mark 'this confused me'")
 screen_text("fate-info", prog="panel")
 mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
+send("guide confused | grep -c '|deep' | sed s/^/MARKED=/"); wait("MARKED=1", timeout=30); wait("$ ")
+ok("'this confused me': C in FATE's Info marks the page, and guide confused lists it")
+# The guides (THE LAST UPDATE): on the system, one search over everything, the helper's passages, and a copy in
+# GOLEMBOX readable from Windows (box opens it as a folder).
+send("guide | grep -c '^  ' | sed s/^/GUIDES=/; guide find 'Esc trick' | grep -c rescue | sed s/^/FOUND=/; guide rescue | head -n 1; guide ask 'how do I pair headphones' | grep -c 'from guides/' | sed s/^/PASSAGES=/")
+r = wait("GUIDES=", timeout=30); wait("Rescue guide", timeout=20); wait("$ ")
+send("doas box open; ls ~/GOLEMBOX/guides/rescue.md ~/GOLEMBOX/guides/flashing.md && echo BOXGUIDES-$((40+2)); doas box close; ls ~/GOLEMBOX 2>/dev/null || echo CLOSED-$((40+2))")
+wait("GOLEMBOX is open", timeout=30, password="arise"); wait("BOXGUIDES-42", timeout=20); wait("GOLEMBOX is closed", timeout=20); wait("CLOSED-42", timeout=20); wait("$ ")
+ok("the guides: on the system (guide, one search over guides and Info, the helper's passages) and in GOLEMBOX (box opens it as a folder)")
+# The practice room (the Asus's): its disk is a fresh copy of GOLEM2.0 from GOLEMBOX; on a laptop with too little
+# memory it says so instead of starting. (Starting it, a computer inside a computer, is checked on the Asus.)
+send("doas practice reset; doas practice; doas practice start; doas practice remove")
+wait("The practice room is new again", timeout=600, password="arise"); wait("made (", timeout=30); wait("It's the Asus's", timeout=30); wait("Removed.", timeout=30); wait("$ ")
+ok("the practice room: made from GOLEMBOX's copy of GOLEM2.0, reset and removed; on a small laptop it says it's the Asus's")
 
 
 # GADA's F5 runs a file the way /etc/golem/gada-run.txt says (.sh: sh); Shift+F5 asks where to run it (the
