@@ -149,7 +149,7 @@ Letters, details: code in GADA stays in Cutive Mono (equal w | rule
 Sand drifts stay with Grenze Gotisch: letters crumble to san | test: tabs switch with sand
 Our own "Golem Grimoire" Devanagari, now, in the proper buil | rule
 Hindi/Sanskrit: Jaini, thickened (finalised; replaces making | rule
-GOLEM2.0 must never hang, and be quick as a snap: memory gua | ?
+GOLEM2.0 must never hang, and be quick as a snap: memory gua | test: keys and the text port still answered under full load; the rescue key (Ctrl+Alt+Backspace) stopped every heavy job
 The map is the law, permanently: the Mask runs nothing that | later
 the Asus tunnel uses no relays (no company servers); sync bo | test: the Asus cloud: my own Headscale
 the Mask's start check fingerprints every file in /usr; the | test: a system file changed without an update was caught at the start

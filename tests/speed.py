@@ -55,6 +55,7 @@ def ask(cmd, timeout=60):
         try: d = s.recv(4096).decode(errors="replace")
         except socket.timeout: continue
         log.write(d); log.flush(); out += d
+        if "password:" in out.split("\n")[-1].lower(): out += "\n"; send(PW)     # (doas asks: answer it)
     if "END-42" not in out: return None
     seen = out[out.index("END-42") + 6:]
     wait("$ ", timeout=10, quiet=True)
@@ -210,14 +211,18 @@ sw = ask("cat /proc/swaps; /usr/local/bin/golem-guard status; cat /sys/fs/cgroup
 print(sw)
 musts.append(("compressed memory (zram) is on", "zram0" in sw))
 musts.append(("heavy jobs have a small share and a memory limit", re.search(r"echo\s+\(heavy\)\s+using \d+ MB, limit \d+ MB, share 10", sw) is not None))
-tl = ask("doas -n /usr/local/bin/mask truth 400 2>/dev/null | grep -c 'guard |.*stopped' || true", timeout=60) or ""
+tl = ask("doas /usr/local/bin/mask truth 400 2>/dev/null | grep -c 'guard |.*stopped' || true", timeout=60) or ""
 print(f"INFO: the memory guard stepped in {re.findall(r'\d+', tl)[-1:] or ['?']} time(s) during the stress")
 # The rescue key: Ctrl+Alt+Backspace stops every heavy job at once.
 ask("doas sh -c '/usr/local/bin/cage new test2 >/dev/null 2>&1; /usr/local/bin/cage run test2 \"while :; do :; done\" >/dev/null 2>&1 &'; sleep 6", timeout=90)
 mon("sendkey ctrl-alt-backspace"); time.sleep(4)
-rk = ask("cat /sys/fs/cgroup/golem/cages/cgroup.procs | wc -l; doas -n /usr/local/bin/mask truth 30 | grep -c 'rescue key'", timeout=60) or ""
+rk = ask("cat /sys/fs/cgroup/golem/cages/cgroup.procs | wc -l; doas /usr/local/bin/mask truth 30 | grep -c 'rescue key'", timeout=60) or ""
 n = re.findall(r"\d+", rk)
 musts.append(("the rescue key (Ctrl+Alt+Backspace) stopped every heavy job", len(n) >= 2 and n[-2] == "0" and int(n[-1]) >= 1))
+# A laptop without a security chip (this second start has none): it still starts, with the normal start check.
+nc = ask("ls /sys/class/tpm 2>/dev/null | wc -l; grep -c mask-checked /run/golem/start-times", timeout=60) or ""
+n = re.findall(r"\d+", nc)
+musts.append(("a laptop without a security chip still starts (the normal start check only)", len(n) >= 2 and n[-2] == "0" and int(n[-1]) >= 1))
 print("\n==== MUST-HAVES (the first flash) ====")
 for what, good in musts: print(f"  {'OK' if good else 'FAIL'}  {what}")
 

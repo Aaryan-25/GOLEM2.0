@@ -686,6 +686,12 @@ wait("Key password:", timeout=30); send("keytest123"); wait("The same again:", t
 wait("Your update key is made", timeout=60); wait("$ ")
 send("doas golem-key backup && ls ~/golem-update-key.BACKUP && echo KEY-$((40+2))"); wait("KEY-42", timeout=30, password="golemtest"); wait("$ ")
 ok("my own update key: made with its own password, and a backup copy to keep")
+# Signed updates, only my key (the first flash's safety check): another key's signature is refused, a wrong
+# key password signs nothing, and my key's signature is accepted.
+send("doas sh -c 'cd /tmp && echo v9 > u.txt && openssl genpkey -algorithm ed25519 -out other.key 2>/dev/null && openssl pkeyutl -sign -rawin -inkey other.key -in u.txt -out u.txt.sig && { /usr/local/bin/golem-key verify u.txt || echo OTHER-REFUSED-$((40+2)); }; GK_PASS=wrongpass1 /usr/local/bin/golem-key sign u.txt; GK_PASS=keytest123 /usr/local/bin/golem-key sign u.txt >/dev/null && /usr/local/bin/golem-key verify u.txt && echo MINE-$((40+2))'")
+wait("NOT signed by my key", timeout=30, password="golemtest"); wait("OTHER-REFUSED-42", timeout=10)
+wait("Not signed (wrong key password?)", timeout=30); wait("Signed by my key.", timeout=30); wait("MINE-42", timeout=10); wait("$ ")
+ok("signed updates: only my key's signature is accepted (another key's is refused; a wrong key password signs nothing)")
 send("doas update from http://10.0.2.2:8000 again")
 wait("Type y", timeout=120, password="golemtest"); send("y")
 r = wait("Key password (to sign):", "Done.", "Update stopped", timeout=900)
@@ -695,6 +701,10 @@ if r != "Done.":
 wait("$ "); ok("update wrote this version into room B, locked with the same password")
 
 send("doas reboot"); wait("ssword:", timeout=30); send("golemtest")
+# A wrong password at the start opens nothing and just asks again (the first flash's safety check: never locked out).
+wait("your password:", timeout=400); send("not-my-password")
+if wait("wrong password", "login:", timeout=240) != "wrong password": fail("a wrong password opened the rooms (or wasn't refused)")
+ok("a wrong password at the start is refused, opens nothing, and it asks again")
 login("golemtest"); ok("restarted and logged in with the KEPT password")
 
 send("grep -o 'golem.room=[ab]' /proc/cmdline"); r = wait("golem.room=b", "golem.room=a", timeout=30)

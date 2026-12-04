@@ -237,7 +237,9 @@ repo:recipe/laptops/any.txt	-	kitchen	ours
 repo:recipe/laptops/asus-tuf-fx506lh.txt	-	kitchen	ours
 repo:recipe/laptops/dell-latitude-3180.txt	-	kitchen	ours
 repo:recipe/map/make-map.sh	-	kitchen	ours
+repo:recipe/mask/ask-mask.h	-	kitchen	ours
 repo:recipe/mask/law.c	-	kitchen	ours
+repo:recipe/mask/patch-runner.sh	-	kitchen	ours
 repo:recipe/mask/watch.c	-	kitchen	ours
 repo:recipe/panel/golem-input.c	-	kitchen	ours
 repo:recipe/panel/golem-watch	-	kitchen	ours
@@ -247,6 +249,7 @@ repo:recipe/panel/panel.c	-	kitchen	ours
 repo:recipe/panel/start-pages	-	kitchen	ours
 repo:recipe/parts.txt	-	kitchen	ours
 repo:recipe/settings/settings.txt	-	kitchen	ours
+repo:recipe/speed/guard.c	-	kitchen	ours
 repo:recipe/speed/speed.h	-	kitchen	ours
 repo:recipe/toolbox-settings.txt	-	kitchen	ours
 repo:recipe/toolbox.txt	-	kitchen	ours
