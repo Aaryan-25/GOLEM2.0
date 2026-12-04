@@ -38,9 +38,11 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 | `doas phone` | online through the phone's USB cable (USB tethering) |
 | `doas update` | newest tested version (into the other room; asks first) |
 | `doas report` / `doas task` | send a report to Claude / run Claude's task (shown first, then y) |
-| `doas passwd lilgolemwitch` | change my password (the first one is `arise`) |
+| `doas golem-passwd` | change my password, for the login and the lock on every room at once (the first one is `arise`). **Forgotten = my files are gone for good**: keep it written down somewhere safe |
+| `doas golem-key new` | make my own update key (once, before the first update): it asks a key password twice; the key is kept, locked, in the data room (`/home/.golem/keys`). `doas golem-key backup` puts a still-locked copy in my home folder (`golem-update-key.BACKUP`): copy it off the laptop. **Lost key = no more updates** |
 | `doas reboot` / `doas poweroff` | restart / switch off |
-| `doas save list` / `make NAME` / `load NAME` / `delete NAME` | game-like saves (only in the Golem Key app) |
+| `doas save list` / `make NAME` / `load NAME` / `delete NAME` | game-like saves: on the pendrive they're kept in the locked data room (`/home/.saves`); in the Golem Key app, in the app's own locked disk. Loading one brings the system and my files back on the next start |
+| `try FILE` | run a file from outside safely: it asks Private, Online or Cage (GADA: Shift+F5) |
 
 To give GOLEM2.0 my GitHub token: save it as `github-token.txt` in the **GOLEMBOX** drive (from Windows). It's moved somewhere safe on the next start.
 
