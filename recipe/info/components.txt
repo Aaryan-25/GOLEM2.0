@@ -63,7 +63,7 @@ Only keyboards, mice and headphones are meant for it. Headphones' microphones (c
 recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/panel/pages (bluetooth). Tests: tests/drive.py "Bluetooth: off at every start".
 === mask
 files: recipe/tools/mask recipe/mask/law.c recipe/mask/watch.c recipe/mask/ask-mask.h recipe/files/start
-stamp: d340bea05902
+stamp: 5a6a077f3c3a
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
 How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block; Enter takes the suggested one). SPELL > Truth log shows everything it saw. SPELL > Running lists paused programs.
@@ -94,7 +94,7 @@ What you type at a keyboard isn't asked about (you typed it). A program the kern
 recipe/tools/mask, recipe/mask/law.c, recipe/mask/watch.c, recipe/mask/ask-mask.h (the shells' question), recipe/files/start (the start check). Tests: tests/drive.py, part "mask" (the map law, the script gap, piped scripts, ransomware fast and slow, the guard holes, never freezing).
 === map
 files: recipe/mask/law.c recipe/tools/mask
-stamp: 168477d34733
+stamp: b5295ed81044
 simple:
 The map: every program GOLEM2.0 may run, by its fingerprint, and its room. Something new is stopped and waits here for one answer.
 How to use: on a waiting program, choose Trusted, Online, Private, Cage or Block (Enter takes the suggested one).
@@ -189,13 +189,13 @@ On the Dell a small brain answers slowly; the Asus is the better home (the offli
 # Code and tests
 recipe/tools/echoes, recipe/echo/, recipe/tools/golem-pack. Tests: tests/drive.py, part "lab" (Echo with a tiny brain).
 === lab
-files: recipe/tools/lab recipe/lab/tiny.py recipe/lab/lora.py recipe/lab/teach.py recipe/lab/mix.py recipe/lab/merge.py recipe/lab/fit.py
-stamp: e5e2af646452
+files: recipe/tools/practice recipe/tools/lab recipe/lab/tiny.py recipe/lab/lora.py recipe/lab/teach.py recipe/lab/mix.py recipe/lab/merge.py recipe/lab/fit.py
+stamp: b3f80d449cd1
 simple:
 The Lab: for learning and experimenting with how AI brains learn. Its engine (Python and PyTorch) lives only in the Lab's room on the Asus.
 How to use: lab methods, lab new RUN METHOD DATA, lab fit RUN, lab start RUN, lab show / curve / samples / compare; lab echo RUN NAME makes an Echo from a run.
 Keys: none of its own (Ctrl+Alt+Backspace stops it with every heavy job).
-Most common: a tiny brain from scratch on your own text; feedback from your thumbs.
+Most common: a tiny brain from scratch on your own text; feedback from your thumbs. The practice room (doas practice start) is a whole copy of GOLEM2.0 to learn on, beside the Lab on the Asus.
 deep:
 # How it works
 Each run is a folder with every setting written down (settings.txt) and its results (curve.csv, samples.txt, results.txt). The same seed, data and settings give the same result. Methods: from-scratch, lora, qlora, feedback, teacher, mix, notes, squeeze ("lab methods" says when each fails).
@@ -281,11 +281,11 @@ A program you wanted was stopped: memory was almost gone; close something heavy 
 # Code and tests
 recipe/speed/guard.c, recipe/panel/golem-input.c. Tests: tests/speed.py (full memory, full processor, the rescue key, a start with no security chip).
 === system
-files: recipe/tools/update recipe/tools/save recipe/tools/save-pendrive recipe/tools/golem-install recipe/tools/golem-passwd recipe/tools/golem-key recipe/tools/golem-roomheader recipe/files/grub.cfg recipe/files/grubenv.sh
-stamp: fa6938836abc
+files: recipe/tools/box recipe/tools/guide recipe/tools/update recipe/tools/save recipe/tools/save-pendrive recipe/tools/golem-install recipe/tools/golem-passwd recipe/tools/golem-key recipe/tools/golem-roomheader recipe/files/grub.cfg recipe/files/grubenv.sh
+stamp: a783aa97b4fc
 simple:
 GOLEM2.0 lives in rooms on the pendrive: a start room, two system rooms (A and B: one in use, one for the next version), GOLEMBOX (readable from Windows) and your data room (your files). Every room but GOLEMBOX is locked with your password.
-How to use: SPELL > Update (a version you bring in GOLEMBOX/update), SPELL > Saves, SPELL > Password. Terminal: doas update, doas save make NAME, doas golem-passwd.
+How to use: SPELL > Update (a version you bring in GOLEMBOX/update), SPELL > Saves, SPELL > Password. Terminal: doas update, doas save make NAME, doas golem-passwd, doas box open (GOLEMBOX as ~/GOLEMBOX), guide (every guide).
 Keys: hold Esc while it starts for the hidden boot menu (rooms A and B, safe mode).
 Most common: make a save before changing something big.
 deep:
@@ -378,7 +378,7 @@ An extension says nothing: its working part isn't on the map, or it runs in Priv
 recipe/tools/golem-ext, golem-ext-run, recipe/extensions/. Tests: tests/drive.py "extensions".
 === settings
 files: recipe/tools/golem-setting recipe/settings/settings.txt
-stamp: 7092039afb95
+stamp: f9551004dd63
 simple:
 Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
 How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. Terminal: golem-setting.
@@ -401,11 +401,11 @@ A few settings take effect at the next start (said in their line).
 recipe/settings/settings.txt, recipe/tools/golem-setting. Tests: tests/drive.py "settings: every number with its safe range".
 === look
 files: recipe/panel/panel.c recipe/tools/golem-look
-stamp: 94336766fcc4
+stamp: a374d7291156
 simple:
 How GOLEM2.0 looks: black and white with dark red for Red alerts, the face, animations, text size, night light, the keyboard light, look packs.
 How to use: the MIMIC tab's pages.
-Keys: on FATE, I shows a page's Info.
+Keys: on FATE, I shows a page's Info; in it, Tab goes deep and C marks "this confused me" (guide confused lists them).
 Most common: bigger text; night light in the evening.
 deep:
 # How it works

@@ -20,7 +20,7 @@ for l in open("tests/decisions.txt"):
         links.append((plain(k), how.strip()))
 import os
 TEST_FILES = ("tests/drive.py", "tests/key-test.ps1", ".github/workflows/test.yml", "tests/speed.py", "tests/part.py",
-              "tests/map-check.sh", "tests/numbers.py", "tests/info-check.sh", "tests/board.sh")
+              "tests/map-check.sh", "tests/numbers.py", "tests/info-check.sh", "tests/board.sh", "tests/docs-check.py")
 tests = "".join(open(f).read() for f in TEST_FILES if os.path.exists(f))
 
 counts = {"test": 0, "rule": 0, "later": 0, "replaced": 0, "?": 0, "none": 0}

@@ -1,0 +1,21 @@
+#!/usr/local/bin/sh
+# box: GOLEMBOX, the part of the pendrive Windows can read, opened as a folder in your home.
+# Use (as admin):
+#   doas box open      GOLEMBOX appears as ~/GOLEMBOX (copy files in and out; nothing in it can run)
+#   doas box close     closed again (do this before unplugging, or before using the pendrive in Windows)
+#   doas box           open or closed
+# Files you copy out of GOLEMBOX count as "copied" for the Mask: anything you try to run from them is asked about.
+bb=/usr/local/bin/busybox
+me=${DOAS_USER:-lilgolemwitch}; d=/home/$me/GOLEMBOX
+case "$1" in
+open)  $bb mountpoint -q "$d" && { echo "GOLEMBOX is already open: ~/GOLEMBOX"; exit 0; }
+       [ -e /run/golem/rooms/box ] || { echo "No GOLEMBOX on this pendrive."; exit 1; }
+       $bb mkdir -p "$d"; $bb chown "$me" "$d"
+       $bb mount -t exfat -o "uid=$(/usr/bin/id -u "$me"),gid=$(/usr/bin/id -g "$me"),noexec,nosuid,nodev" /run/golem/rooms/box "$d" \
+           || { echo "GOLEMBOX couldn't be opened."; exit 1; }
+       /usr/local/bin/mask log box "GOLEMBOX opened (by $me)" >/dev/null 2>&1; echo "GOLEMBOX is open: ~/GOLEMBOX" ;;
+close) $bb sync; $bb mountpoint -q "$d" && $bb umount "$d" && /usr/bin/rmdir "$d" 2>/dev/null
+       /usr/local/bin/mask log box "GOLEMBOX closed" >/dev/null 2>&1; echo "GOLEMBOX is closed." ;;
+"")    $bb mountpoint -q "$d" && echo "GOLEMBOX: open (~/GOLEMBOX)" || echo "GOLEMBOX: closed (doas box open)" ;;
+*)     echo "use: doas box [open|close]"; exit 1 ;;
+esac

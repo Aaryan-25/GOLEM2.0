@@ -33,7 +33,7 @@ make_disk() {
 case "$1" in
 start)
     total=$($bb awk '/MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
-    [ "$total" -ge $((mem * 3)) ] || { echo "The practice room needs ${mem} MB for itself; this laptop has ${total} MB in all. It's the Asus's (the learning corner's exercises also work in a cage here)."; exit 1; }
+    [ "$total" -ge $((mem * 3)) ] || { echo "The practice room needs ${mem} MB for itself; this laptop has ${total} MB in all. It's the Asus's (the learning corner's exercises also work in a cage here)."; exit 1; }   # fixed: the laptop keeps at least twice the practice room's memory for itself
     running && { echo "It's already running."; exit 1; }
     [ -s "$P/disk.img" ] || make_disk || exit 1
     accel=tcg; [ -w /dev/kvm ] && accel=kvm
@@ -52,7 +52,7 @@ remove)
     running && { echo "Switch it off first (poweroff inside it)."; exit 1; }
     $bb rm -f "$P/disk.img"; /usr/local/bin/mask log practice "practice room removed" >/dev/null 2>&1; echo "Removed." ;;
 ""|status)
-    if [ -s "$P/disk.img" ]; then echo "The practice room: made ($($bb du -m "$P/disk.img" | $bb cut -f1) MB used)$(running && echo ', running now')."
+    if [ -s "$P/disk.img" ]; then echo "The practice room: made ($(/usr/bin/du -m "$P/disk.img" | $bb cut -f1) MB used)$(running && echo ', running now')."
     else echo "The practice room: not made yet (doas practice start makes it)."; fi
     echo "Its exercises: the learning corner (guide learning)." ;;
 *) echo "use: doas practice [start|reset|remove]"; exit 1 ;;

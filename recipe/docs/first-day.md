@@ -1,0 +1,31 @@
+# First day
+Where am I: GOLEM2.0's guides > First day. Back: [Start here](start.md). Words: [Glossary](glossary.md).
+
+## Contents
+- [The first start](#the-first-start)
+- [The first ten minutes](#the-first-ten-minutes)
+- [The first hour](#the-first-hour)
+- [What GOLEM2.0 does by itself, and what it never does](#what-golem20-does-by-itself-and-what-it-never-does)
+
+## The first start
+1. Start from the pendrive ([Flashing guide](flashing.md), step 6). The first start takes a minute or two longer.
+2. The login: user `lilgolemwitch`, password `arise`.
+3. The Start panel opens by itself: CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER. Choose with the arrows and Enter.
+
+## The first ten minutes
+1. **Your own password.** FATE (asks the password) > SPELL > Password. Type `arise`, then your new password twice. It changes the start, the login, admin and every locked room at once. Write it down somewhere safe: **forgotten means your files are gone for good**.
+2. **Your update key.** In a terminal (Start panel > GADA, or Ctrl+Alt+T): `doas golem-key new`, then `doas golem-key backup`. Keep the backup and its password safe ([Backup and restore](backup.md)).
+3. **Go online, if you want.** WEAVE > Lantern > Light it. Then WEAVE > Wi-Fi > Scan, pick your network, type its password.
+4. **The lock.** SPELL > Power > Lock after: 5 minutes is the start. The lock only hides the screen; everything keeps running.
+
+## The first hour
+- **Make a save**: SPELL > Saves > Make a save. Now you can always come back to this moment.
+- **Look around FATE**: Q and E change tabs; I on any page shows its Info (Tab: deeper); F finds anything.
+- **Write something in GADA**: Start panel > GADA. Ctrl+S saves. A script you save there is yours: it runs (F5).
+- **Try a program from the internet safely**: `try FILE` asks where to run it: Private (no internet, none of your files), Online, or a Cage.
+- **Read the keys**: TRUE NAME > All keys, or the [Keys book](keys.md).
+- **Echo** (best on the Asus): ECHO > Brains: install the engine (it's in GOLEMBOX/packs), add a brain file you brought, make an Echo ([Echo and Lab guide](echo-and-lab.md)).
+
+## What GOLEM2.0 does by itself, and what it never does
+By itself: it starts dark (no internet), keeps Bluetooth off, asks before any new USB device, stops anything not on the map and asks you, dims and locks the screen, keeps the truth log.
+Never: it never goes online unless you light the Lantern, never fetches updates or anything else from the internet by itself, never sends anything you didn't send, never runs a program that isn't on the map. The [Privacy guide](privacy.md) lists exactly what can ever leave the laptop.

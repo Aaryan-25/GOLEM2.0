@@ -1,0 +1,27 @@
+# Porting guide
+Where am I: GOLEM2.0's guides > Porting guide. Back: [Start here](start.md). Words: [Glossary](glossary.md).
+
+## Contents
+- [Will it start on another laptop?](#will-it-start-on-another-laptop)
+- [Checking a new laptop](#checking-a-new-laptop)
+- [Adding a laptop card](#adding-a-laptop-card)
+- [What can't move](#what-cant-move)
+
+## Will it start on another laptop?
+Usually: any x86-64 laptop with UEFI, Secure Boot off and a USB port. GOLEM2.0 carries drivers for the Dell, the Asus and common parts (Intel and Realtek networking, Intel graphics, USB keyboards, mice and storage). It won't start on Apple-chip Macs. The Golem Key app is the other way: GOLEM2.0 inside that laptop's Windows, no restart ([Golem Key guide](golem-key.md)).
+
+## Checking a new laptop
+1. Start from the pendrive (its boot menu key: often F12, F11, F8 or Esc).
+2. `laptop` says which laptop it thinks this is (or "another laptop").
+3. WEAVE > Drivers lists every part and whether its driver loaded.
+4. `doas report parts` sends the list of parts to your own GitHub, only if you want help with it.
+
+## Adding a laptop card
+A laptop card (recipe/laptops/NAME.txt) says what a laptop needs: how to recognise it, its drivers and firmware. The cook stops if anything a card names is missing, so every card's laptop just works.
+1. Copy recipe/laptops/dell-latitude-3180.txt to a new name.
+2. Change `name:`, how it's recognised, `driver:` and `firmware:` lines (WEAVE > Drivers on that laptop shows what it needs).
+3. Cook, test and bring the new version in ([Developer guide](developer.md)).
+
+## What can't move
+- A missing driver can't be fetched: this version never downloads drivers.
+- NVIDIA graphics has no driver in this version.

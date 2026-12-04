@@ -37,6 +37,10 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/golem-look | Look packs: checks a pack (grayscale PNG, image strips with timing, short WAV) and imports it into /home/.looks (MIMIC > Import look) |
 | tools/golem-passwd | Changes your password everywhere: the login, the rooms' lock and the data room's second key (SPELL > Password uses it) |
 | tools/golem-roomheader | Copies the data room's lock header to the start room and GOLEMBOX (opens with your password if the room's own is damaged) |
+| tools/box | GOLEMBOX as a folder in my home (doas box open / close), to swap files with Windows |
+| tools/guide | Every guide, one search over every guide, Info page and MAP.md, the offline helper (guide ask) |
+| tools/practice | The practice room: a whole copy of GOLEM2.0 in a pretend computer, to learn on (the Asus) |
+| docs/ | The guides (Start here, Flashing, Rescue, Handbook, Developer...); also in GOLEMBOX/guides and /usr/local/share/golem/guides |
 | tools/bt | Bluetooth: off at every start; keyboards, mice, headphones; nothing pairs without your typed yes (WEAVE > Bluetooth) |
 | tools/try | `try FILE`: asks Private, Online or Cage, then runs a file there (GADA's Shift+F5 uses it) |
 | tools/golem-pack | Brings Echo's engine or GADA's helpers from GOLEMBOX/packs (fingerprint-checked; no internet needed) |
@@ -120,7 +124,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-roomheader, try, golem-pack, bt, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-roomheader, try, golem-pack, bt, box, guide, practice, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -282,6 +286,33 @@ repo:recipe/tools/golem-passwd	-	kitchen	ours
 repo:recipe/tools/golem-print	-	kitchen	ours
 repo:recipe/tools/golem-roomheader	-	kitchen	ours
 repo:recipe/tools/try	-	kitchen	ours
+repo:recipe/tools/box	-	kitchen	ours
+repo:recipe/tools/guide	-	kitchen	ours
+repo:recipe/tools/practice	-	kitchen	ours
+repo:tests/docs-check.sh	-	kitchen	ours
+repo:tests/docs-check.py	-	kitchen	ours
+repo:recipe/docs/make-settings.sh	-	kitchen	ours
+repo:recipe/docs/backup.md	-	kitchen	ours
+repo:recipe/docs/developer.md	-	kitchen	ours
+repo:recipe/docs/echo-and-lab.md	-	kitchen	ours
+repo:recipe/docs/errors.md	-	kitchen	ours
+repo:recipe/docs/extensions-and-mods.md	-	kitchen	ours
+repo:recipe/docs/faq.md	-	kitchen	ours
+repo:recipe/docs/first-day.md	-	kitchen	ours
+repo:recipe/docs/flashing.md	-	kitchen	ours
+repo:recipe/docs/glossary.md	-	kitchen	ours
+repo:recipe/docs/golem-key.md	-	kitchen	ours
+repo:recipe/docs/handbook.md	-	kitchen	ours
+repo:recipe/docs/keys.md	-	kitchen	ours
+repo:recipe/docs/laptops.md	-	kitchen	ours
+repo:recipe/docs/learning.md	-	kitchen	ours
+repo:recipe/docs/porting.md	-	kitchen	ours
+repo:recipe/docs/privacy.md	-	kitchen	ours
+repo:recipe/docs/rescue.md	-	kitchen	ours
+repo:recipe/docs/security.md	-	kitchen	ours
+repo:recipe/docs/settings.md	-	kitchen	ours
+repo:recipe/docs/start.md	-	kitchen	ours
+repo:recipe/docs/truth-log.md	-	kitchen	ours
 repo:recipe/tools/bt	-	kitchen	ours
 repo:recipe/files/bt-dbus.conf	-	kitchen	ours
 repo:recipe/tools/golem-pack	-	kitchen	ours

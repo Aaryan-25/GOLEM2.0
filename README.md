@@ -7,12 +7,14 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 - The one closed box allowed: NVIDIA's driver, on the Asus only.
 
 ## The idea
-- GOLEM2.0 runs on any device I use. I can start it from the pendrive on any computer just for a while (nothing on that computer is touched), or install it as that computer's own system. Raspberry Pi gets its own flavour later.
-- Three flavours: **golem-dell** and **golem-asus** (installed on my laptops), and **Golem Key** (a pendrive for friends' laptops: mainly an app that runs inside their Windows, plus an installable part).
-- It's tied to my GitHub: updates come from there (`doas update`, only tested versions), and Claude reaches my laptops only through GitHub (reports and tasks), never directly.
-- The Asus is my own cloud for big data. When it's off, new data waits on the pendrive and moves to the Asus once it's on.
-- The pendrive stays minimal; heavy stuff lives on other hardware.
+- One pendrive, my whole system: it starts on the Dell and the Asus (it recognises which and loads the right drivers), and inside a friend's Windows as the Golem Key app. Nothing on another computer is touched.
+- Dark by default: no internet until I light the Lantern, no new USB device or Bluetooth pairing without my yes, nothing runs that isn't on the map.
+- No online backer: GOLEM2.0 never fetches updates or anything else by itself and never phones home. A new version is only a file I bring, signed with my own key.
+- The Asus is my own cloud for big things (direct, through my own Headscale).
 - Won't start on Apple-chip Macs.
+
+## The guides
+Everything about using, rescuing and changing GOLEM2.0 is in **[recipe/docs/start.md](recipe/docs/start.md)** (also in GOLEMBOX/guides on the pendrive, and `guide` on the system). Flashing it: [recipe/docs/flashing.md](recipe/docs/flashing.md). When it won't start: [recipe/docs/rescue.md](recipe/docs/rescue.md).
 
 ## Rules
 1. I'm kept in the loop for every single thing.
@@ -36,7 +38,11 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 | `doas panel` | the Control Panel (Q/E tabs, arrows, Enter, Esc, F to find anything) |
 | `doas wifi list` / `doas wifi "Name"` (it asks the password; WPA3 and WPA2) / `doas wifi off` | Wi-Fi (the Fn airplane key switches every radio off) |
 | `doas phone` | online through the phone's USB cable (USB tethering) |
-| `doas update` | newest tested version (into the other room; asks first) |
+| `doas update` | a new version I brought (in GOLEMBOX/update or on a USB stick), signed with my key; it goes into the other room |
+| `doas bt` / `doas bt on` / `doas bt pair ADDRESS` | Bluetooth: off at every start; pairing only after my typed yes |
+| `doas box open` / `doas box close` | GOLEMBOX as a folder (~/GOLEMBOX), to swap files with Windows |
+| `guide` / `guide find WORDS` / `guide rescue` | every guide, one search over everything |
+| `doas practice start` | the practice room (the Asus): a copy of GOLEM2.0 to learn on |
 | `doas report` / `doas task` | send a report to Claude / run Claude's task (shown first, then y) |
 | `doas golem-passwd` | change my password, for the login and the lock on every room at once (the first one is `arise`). **Forgotten = my files are gone for good**: keep it written down somewhere safe |
 | `doas golem-key new` | make my own update key (once, before the first update): it asks a key password twice; the key is kept, locked, in the data room (`/home/.golem/keys`). `doas golem-key backup` puts a still-locked copy in my home folder (`golem-update-key.BACKUP`): copy it off the laptop. **Lost key = no more updates** |
