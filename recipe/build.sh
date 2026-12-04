@@ -241,9 +241,9 @@ cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd "$ROOT/usr/local/bin/"
+cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd tools/golem-roomheader "$ROOT/usr/local/bin/"
 cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look "$ROOT/usr/local/bin/"
-for t in update save laptop golem-install start golem-passwd golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
+for t in update save laptop golem-install start golem-passwd golem-roomheader golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"

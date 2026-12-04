@@ -35,7 +35,10 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/save-pendrive | Game-like saves on the pendrive or an installed PC: a copy of the system room + your files, in /home/.saves (locked); loading goes through the other room and brings your files back on the next start |
 | tools/golem-print | Printing without a print system: USB printers, or a network printer on port 9100 (WEAVE > Printing) |
 | tools/golem-look | Look packs: checks a pack (grayscale PNG, image strips with timing, short WAV) and imports it into /home/.looks (MIMIC > Import look) |
-| tools/golem-passwd | Changes your password everywhere: the login and the rooms' lock (SPELL > Password uses it) |
+| tools/golem-passwd | Changes your password everywhere: the login, the rooms' lock and the data room's second key (SPELL > Password uses it) |
+| tools/golem-roomheader | Copies the data room's lock header to the start room and GOLEMBOX (opens with your password if the room's own is damaged) |
+| tools/try | `try FILE`: asks Private, Online or Cage, then runs a file there (GADA's Shift+F5 uses it) |
+| tools/golem-pack | Brings Echo's engine or GADA's helpers from GOLEMBOX/packs (fingerprint-checked; no internet needed) |
 | files/grub.cfg | The boot menu: uses the disk it was started from (pendrive or a PC it was installed on), starts room A or B by their own IDs (golem/room.cfg in the start room decides which) |
 | files/dracut.conf | Settings for the starter pack (works on any PC; can read USB pendrives). Used only while cooking: dracut and this file are taken off the finished system |
 | files/inittab | What happens at startup: start script, login screen, text-port login (only if the computer has one), the panel's helpers (golem-input idle, golem-watch), Ctrl+Alt+Del, safe shutdown |
@@ -115,7 +118,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-roomheader, try, golem-pack, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -275,6 +278,9 @@ repo:recipe/tools/golem-look	-	kitchen	ours
 repo:recipe/tools/golem-mod	-	kitchen	ours
 repo:recipe/tools/golem-passwd	-	kitchen	ours
 repo:recipe/tools/golem-print	-	kitchen	ours
+repo:recipe/tools/golem-roomheader	-	kitchen	ours
+repo:recipe/tools/try	-	kitchen	ours
+repo:recipe/tools/golem-pack	-	kitchen	ours
 repo:recipe/tools/golem-setting	-	kitchen	ours
 repo:recipe/tools/lab	-	kitchen	ours
 repo:recipe/tools/lantern	-	kitchen	ours
@@ -294,6 +300,7 @@ repo:recipe/unlock/module-setup.sh	-	kitchen	ours
 repo:tests/board.sh	-	kitchen	ours
 repo:tests/decisions.py	-	kitchen	ours
 repo:tests/decisions.txt	-	kitchen	ours
+repo:tests/numbers.py	-	kitchen	ours
 repo:tests/drive.py	-	kitchen	ours
 repo:tests/key-test.ps1	-	kitchen	ours
 repo:tests/layout.py	-	kitchen	ours

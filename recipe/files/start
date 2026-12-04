@@ -56,10 +56,16 @@ if [ ! -s "$KEY" ] && /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev
     printf 'arise' | /usr/bin/cryptsetup luksAddKey --key-file=- --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
         "/run/golem/rooms/$here" "$KEY" 2>/dev/null
 fi
-lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the room key
+lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the room key, and with your password too
     # fixed: the first lock uses a quick key setting (the password is changed at once to the strong one, argon2id)
+    # fixed: a small lock header (16 kB notes, 2 MB of locks: room for 8), so its copy fits in the start room
     /usr/bin/cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
-        --key-file "$KEY" "$1" 2>/dev/null
+        --luks2-metadata-size 16k --luks2-keyslots-size 2m --key-file "$KEY" "$1" 2>/dev/null || return 1
+    # The second key (the Auditor's item 3): your password. If the room key in room A is ever lost, your
+    # password still opens your files. (The first start's password; golem-passwd changes it with the others.)
+    ( umask 077; printf 'arise' > /run/golem/pw.first )
+    /usr/bin/cryptsetup luksAddKey -q --key-file "$KEY" --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$1" /run/golem/pw.first 2>/dev/null  # fixed: the quick first key setting, as above
+    $bb rm -f /run/golem/pw.first
 }
 
 # Your data room: your own files live here (at /home), and updates never touch it.
@@ -249,4 +255,6 @@ vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2
 $bb mkdir -p /run/golem/start-room && $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room 2>/dev/null && {
     [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && $bb sh /etc/golem/grubenv.sh 0 "$(/usr/local/bin/golem-setting mods_safe_key)" > /run/golem/start-room/golem/grubenv
     $bb umount /run/golem/start-room; }
+# The data room's lock header, copied outside the system rooms (the start room and GOLEMBOX; only when it changed).
+/usr/local/bin/golem-roomheader >/dev/null 2>&1
 stamp end

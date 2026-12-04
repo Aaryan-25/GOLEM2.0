@@ -1,0 +1,26 @@
+#!/usr/local/bin/sh
+# golem-roomheader: a copy of the data room's lock header (the part of the room that holds its locks),
+# kept outside the system rooms: in the start room (golem/data-room-header.img) and in GOLEMBOX
+# (rescue/data-room-header.img). If the data room's own header is ever damaged, this copy and your
+# password open it again (the Rescue guide says how). Without your password the copy opens nothing.
+# Made on the first start and again after every password change (golem-passwd). Use: doas golem-roomheader
+bb=/usr/local/bin/busybox
+d=/run/golem/rooms/data
+/usr/bin/cryptsetup isLuks "$d" 2>/dev/null || exit 0
+umask 077; t=/run/golem/data-hdr.img; $bb rm -f "$t"
+/usr/bin/cryptsetup luksHeaderBackup "$d" --header-backup-file "$t" 2>/dev/null || { echo "Couldn't copy the data room's lock header."; exit 1; }
+put() {   # put FOLDER: the copy goes there (only when it changed)
+    $bb mkdir -p "$1" || return 1
+    $bb cmp -s "$t" "$1/data-room-header.img" && return 0
+    $bb cp "$t" "$1/data-room-header.img.new" && $bb mv "$1/data-room-header.img.new" "$1/data-room-header.img"
+}
+n=0
+$bb mkdir -p /run/golem/hdr-start /run/golem/hdr-box
+if $bb mount -t vfat /run/golem/rooms/start /run/golem/hdr-start 2>/dev/null; then
+    put /run/golem/hdr-start/golem && n=$((n+1)); $bb umount /run/golem/hdr-start
+fi
+if [ -e /run/golem/rooms/box ] && $bb mount -t exfat /run/golem/rooms/box /run/golem/hdr-box 2>/dev/null; then
+    put /run/golem/hdr-box/rescue && n=$((n+1)); $bb umount /run/golem/hdr-box
+fi
+$bb rm -f "$t"; $bb sync
+echo "The data room's lock header is copied to $n places outside the system rooms (the start room and GOLEMBOX)."

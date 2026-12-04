@@ -857,6 +857,13 @@ if wait("Password changed", "Nothing changed", "didn't", timeout=120) != "Passwo
     fail("changing the password (login and lock) failed")
 wait("$ ")
 ok("password changed to a test one, for the login and the lock on the rooms (to check update keeps it)")
+# (the Auditor's item 3) The data room's second key is my password: it opens without the room key file; and its
+# lock header has copies outside room A (start room, GOLEMBOX) that open it with my password too.
+send("doas sh -c 'd=/run/golem/rooms/data; printf golemtest | cryptsetup open --test-passphrase --key-file=- $d && echo PWOPENS-$((40+2)); printf wrong | cryptsetup open --test-passphrase --key-file=- $d || echo WRONGNO-$((40+2)); mkdir -p /mnt/s /mnt/b; mount -t vfat -o ro /run/golem/rooms/start /mnt/s; mount -t exfat -o ro /run/golem/rooms/box /mnt/b; for h in /mnt/s/golem/data-room-header.img /mnt/b/rescue/data-room-header.img; do printf golemtest | cryptsetup open --test-passphrase --header $h --key-file=- $d && echo HDROPENS; done | grep -c HDROPENS | sed s/^/HDRCOPIES=/; umount /mnt/s /mnt/b'")
+wait("PWOPENS-42", timeout=120, password="golemtest"); wait("WRONGNO-42", timeout=60)
+if wait("HDRCOPIES=2", "HDRCOPIES=", timeout=120) != "HDRCOPIES=2": fail("the data room's lock header copies (start room and GOLEMBOX) are missing or don't open with my password")
+wait("$ ")
+ok("the data room opens with my password alone (no room key file), and its lock header has two copies outside room A")
 
 # The update installs THIS cook, brought the way Aaryan brings it: its files put in GOLEMBOX/update (here the test
 # computer copies them in, as Windows would), so it's tested before publishing. No online backer: an address is refused.

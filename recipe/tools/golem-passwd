@@ -24,13 +24,23 @@ ask "New password: " > $new
 [ "$(ask "Type it again: ")" = "$($bb cat $new)" ] || { echo "They don't match. Nothing changed."; exit 1; }
 
 if [ $locked = yes ]; then
-    # fixed: the lock's strength: argon2id with 256 MB of memory
+    # fixed: the lock's strength: argon2id with 256 MB of memory (here and for the data room below)
     /usr/bin/cryptsetup luksChangeKey -q --key-file $old --pbkdf argon2id --pbkdf-memory 262144 "$room" $new \
         || { echo "Couldn't change the lock. Nothing changed."; exit 1; }
     # The other room has the same lock (updates copy it), so it gets the new password too.
     if /usr/bin/cryptsetup isLuks "/run/golem/rooms/$other" 2>/dev/null; then
         /usr/bin/cryptsetup luksHeaderBackup "$room" --header-backup-file /run/golem/pw.hdr \
           && /usr/bin/cryptsetup luksHeaderRestore -q "/run/golem/rooms/$other" --header-backup-file /run/golem/pw.hdr
+    fi
+    # Your data room opens with your password too (its second key, beside the room key): same new password.
+    data=/run/golem/rooms/data
+    if /usr/bin/cryptsetup isLuks "$data" 2>/dev/null; then
+        if /usr/bin/cryptsetup open --test-passphrase --key-file $old "$data" 2>/dev/null; then
+            /usr/bin/cryptsetup luksChangeKey -q --key-file $old --pbkdf argon2id --pbkdf-memory 262144 "$data" $new  # fixed: argon2id with 256 MB, as above
+        else
+            /usr/bin/cryptsetup luksAddKey -q --key-file /etc/golem/rooms.key --pbkdf argon2id --pbkdf-memory 262144 "$data" $new  # fixed: argon2id with 256 MB, as above
+        fi || echo "(The data room's second key didn't change: run this again.)"
+        /usr/local/bin/golem-roomheader >/dev/null 2>&1
     fi
 fi
 { $bb cat $new; echo; $bb cat $new; echo; } | $bb passwd lilgolemwitch >/dev/null 2>&1 \
