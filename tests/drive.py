@@ -575,6 +575,14 @@ login("arise")
 send("doas sh -c 'mount -t vfat -o ro /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo HIDDEN-$((40+2)); umount /mnt'")
 wait("HIDDEN-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot menu is hidden; it showed by itself after a start that didn't finish, and is hidden again after a good start")
+# A missing golem/a.sum (the start room's fingerprint of room A's file list) is a Red alert, never a silent skip.
+send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum /mnt/golem/a.sum.away; umount /mnt; sync'"); wait("$ ", password="arise")
+send("doas reboot"); wait("ssword:", timeout=30); send("arise"); login("arise")
+send("sleep 35; cat /run/golem/alert; doas sh -c '/usr/local/bin/mask truth 40 | grep -c \"START CHECK COULDN.T RUN\"' | sed s/^/NOSUM=/")
+wait("golem/a.sum) is missing", timeout=90); r = wait("NOSUM=0", "NOSUM=", timeout=60, password="arise"); wait("$ ")
+send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum.away /mnt/golem/a.sum; umount /mnt; rm -f /run/golem/alert; sync'"); wait("$ ", password="arise")
+if r == "NOSUM=0": fail("a missing golem/a.sum left no truth-log line")
+ok("a missing golem/a.sum is a Red alert and a truth-log line, not a silent skip")
 
 #@ part fate needs online
 # FATE's bits (proper build): sound, printing, look packs.

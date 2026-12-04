@@ -165,7 +165,12 @@ elif [ $rc = 1 ]; then
         echo "GOLEM2.0: system files in room $here changed without an update. Going back to room $other..."
         $bb sleep 3; $bb reboot -f  # fixed: 3 seconds to read the message before the restart
     fi
-    : > /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
+    echo "System files changed without an update, in both rooms. Look at the truth log (SPELL > Truth log)." > /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
+else
+    # rc 2: the start room has no fingerprint for this room's file list (golem/a.sum or b.sum is missing):
+    # the start check couldn't run. Never a silent skip (the Auditor, 4 Dec): a truth-log line and a Red alert.
+    /usr/local/bin/mask log mask "START CHECK COULDN'T RUN in room $here: $(echo "$out" | $bb tr '\n' ' ')"
+    echo "The start check couldn't run: room $here's fingerprint (golem/$here.sum) is missing from the start room. Don't trust this start; see the Rescue guide." > /run/golem/check-failed
 fi
 $bb umount /run/golem/start-room 2>/dev/null
 /usr/local/bin/mask start-chain >/dev/null 2>&1
