@@ -248,6 +248,16 @@ stamp mask-checked
 # Never hang (the Council, 3 Dec): compressed memory, my keys and screens first, heavy jobs last, hard
 # limits for every room and cage (golem-guard setup; golem-guard watch keeps the memory guard running).
 /usr/local/bin/golem-guard setup >> /run/golem/guard.log 2>&1
+# The Asus's NVIDIA card (the Auditor's later item, done before the flash): with no driver for it yet (it comes with
+# Echo), it would stay awake and drain the battery. Let the kernel put it (and its sound part) to sleep when idle;
+# its slot then cuts its power (D3cold). Nothing else of the laptop is touched.
+for d in /sys/bus/pci/devices/*; do
+    [ "$($bb cat "$d/vendor" 2>/dev/null)" = 0x10de ] || continue      # fixed: NVIDIA's own maker number (PCI)
+    [ -e "$d/driver" ] && continue                                     # (with its driver, the driver decides)
+    echo auto > "$d/power/control" 2>/dev/null; [ -f "$d/d3cold_allowed" ] && echo 1 > "$d/d3cold_allowed"
+    up=$($bb readlink -f "$d/.."); [ -f "$up/power/control" ] && echo auto > "$up/power/control" 2>/dev/null
+    echo "$($bb basename "$d"): asleep when idle" >> /run/golem/nvidia-power
+done
 stamp lantern-dark
 # Mods: safe mode (the start menu's safe-mode entry) starts with every mod off; otherwise the mods that
 # are on are applied in their load order (the guards stay locked: golem-mod refuses them).

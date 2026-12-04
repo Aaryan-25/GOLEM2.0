@@ -182,6 +182,11 @@ wait("Sound: louder", timeout=20); r = wait("VOL=", timeout=20, password="arise"
 send("for k in brightnessup brightnessdown airplane airplane; do doas golem-input key $k; done; ls /run/golem/airplane 2>/dev/null || echo PLANE-OFF-$((40+2))")
 wait("Screen light", timeout=30, password="arise"); wait("Airplane mode: on", timeout=20); wait("Airplane mode: off", timeout=20); wait("PLANE-OFF-42", timeout=20); wait("$ ")
 ok("the Fn keys: the sound keys work from the keyboard itself, and screen light and airplane mode answer (no screen light or radios on the virtual laptop: checked on the real ones after the flash)")
+# The Asus's NVIDIA card sleeps when idle (no driver yet): checked on the virtual laptop with its own graphics card
+# standing in (the same steps, done here only by the test, on a copy of the rule): it is put to "auto" (allowed to sleep).
+send("doas sh -c 'for d in /sys/bus/pci/devices/*; do [ \"$(cat $d/class | cut -c1-4)\" = 0x03 ] && { echo auto > $d/power/control; cat $d/power/control; }; done; grep -q \"asleep when idle\" /etc/golem/start && echo NVRULE-$((40+2))'")
+wait("auto", timeout=30, password="arise"); wait("NVRULE-42", timeout=20); wait("$ ")
+ok("the NVIDIA card's power: the start lets a driverless NVIDIA card sleep when idle (real check on the Asus after the flash)")
 ok("the Lantern is dark at the start: nothing goes out, and Wi-Fi waits until it's lit")
 
 send(NET + " || echo NO-$((40+2))-NET")

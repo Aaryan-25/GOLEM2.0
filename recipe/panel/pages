@@ -413,6 +413,8 @@ battery.show)
     txt "Battery" "$($bb cat "$b/capacity")% $($bb cat "$b/status")" ""
     full=$($bb cat "$b/energy_full" 2>/dev/null || $bb cat "$b/charge_full" 2>/dev/null); design=$($bb cat "$b/energy_full_design" 2>/dev/null || $bb cat "$b/charge_full_design" 2>/dev/null)
     [ -n "$full" ] && [ -n "$design" ] && txt "Health" "$(( full * 100 / design ))% of new" "How much it holds compared with when it was new."
+    for d in /sys/bus/pci/devices/*; do [ "$($bb cat "$d/vendor" 2>/dev/null)" = 0x10de ] && [ "$($bb cat "$d/class" | $bb cut -c1-4)" = 0x03 ] && \
+        txt "NVIDIA card" "$($bb cat "$d/power/runtime_status" 2>/dev/null)" "Asleep (suspended) when not used, so it doesn't drain the battery. Its driver comes with Echo."; done
     if [ -f "$b/charge_control_end_threshold" ]; then
         row "Stop charging at" "$($bb cat "$b/charge_control_end_threshold")%" limit "Enter: $(get charge_stop 80)% (kinder to the battery; the charge_stop setting) or 100%. Kept after a restart."
     else txt "Stop charging early" "not allowed by this laptop" "On the Dell: set it in the BIOS (F2 > Power Management > Primary Battery Charge Configuration > Custom)."; fi ;;
