@@ -314,7 +314,7 @@ stamp: d82d8c178e7a
 === echosaves
 simple: Save an Echo as a snapshot you can go back to, or carry it to the Asus.
 common: Save an Echo before changing its rules or brain.
-note: Carrying goes with the next sync to the Asus (through your own tunnel).
+note: Carry an Echo to GOLEMBOX or to the Asus (echoes carry NAME box, or asus).
 stamp: c9617d58e3d7
 === lab
 simple: The Lab: learning how AI brains learn, on your own text.

@@ -32,7 +32,8 @@ Without a helper, `guide ask` shows the passages themselves.
 ## What an Echo can and can't do
 - It can't reach the internet, can't see your files (unless you allow a folder, read only), can't run commands unless you allow "suggest" (then each one waits for your y).
 - Extensions give it tools, each asked first and logged.
-- `echoes allow NAME folder DIR` / `commands suggest` / `commands none`.
+- `doas echoes allow NAME folder DIR` (a folder it may read), `doas echoes allow NAME commands suggest` (or `none`).
+- `doas echoes save NAME` takes a snapshot; `doas echoes carry NAME box` (or `asus`) takes it elsewhere.
 
 ## The Lab
 The Lab is for learning how brains learn, on your own text. Its engine (Python and PyTorch) is a download you start, several GB, fingerprint-checked, and lives only in the Lab's room on the Asus.
