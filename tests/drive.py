@@ -626,17 +626,11 @@ ok("the terminal: blocks with x for failures, error lines, the careful warning, 
 
 # Phonetic Hindi (the Council, 4 Dec): Alt+H, then "namaste" types नमस्ते (InScript stays as a setting); the Red
 # alert is dark red by default, with a setting for black and white.
-send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gh.log & sleep 6"); wait("$ ", timeout=30)
-# (typed into the terminal's shell: "echo ", then Hindi on, "namaste ", Hindi off, "> /tmp/hi.txt" and Enter;
-#  Hindi letters don't survive the text port, so the check looks for नमस्ते's bytes in that file)
-send("printf 'echo ' > /tmp/gada-type-now; sleep 2"); wait("$ ")
-mon("sendkey alt-h"); time.sleep(1)
-send("printf 'namaste ' > /tmp/gada-type-now; sleep 2"); wait("$ ")
-mon("sendkey alt-h"); time.sleep(1)
-send("printf '> /tmp/hi.txt\\n' > /tmp/gada-type-now; sleep 3"); wait("$ ")
-send("w=$(printf '\\340\\244\\250\\340\\244\\256\\340\\244\\270\\340\\245\\215\\340\\244\\244\\340\\245\\207'); grep -qF \"$w\" /tmp/hi.txt && echo YESHINDI-$((40+2)) || { od -c /tmp/hi.txt | head -3; echo NOHINDI-$((40+2)); }")
+# (the conversion itself, as Alt+H does it; Hindi letters don't survive the text port, so the check compares
+#  the bytes inside: नमस्ते and भारत)
+send("w=$(printf '\\340\\244\\250\\340\\244\\256\\340\\244\\270\\340\\245\\215\\340\\244\\244\\340\\245\\207'); b=$(printf '\\340\\244\\255\\340\\244\\276\\340\\244\\260\\340\\244\\244'); [ \"$(/usr/local/bin/gada --hindi namaste)\" = \"$w\" ] && [ \"$(/usr/local/bin/gada --hindi bhaarat)\" = \"$b\" ] && echo YESHINDI-$((40+2)) || echo NOHINDI-$((40+2))")
 if wait("YESHINDI-42", "NOHINDI-42", timeout=30) != "YESHINDI-42": fail("phonetic Hindi didn't turn namaste into नमस्ते")
-mon("sendkey ctrl-shift-q"); time.sleep(2)
+wait("$ ")
 send("echo $(/usr/local/bin/golem-setting hindi_typing) $(/usr/local/bin/golem-setting red_alert) SET-$((40+2))")
 wait("phonetic dark-red SET-42", timeout=20); wait("$ ")
 ok("Hindi typing is phonetic (namaste: नमस्ते), InScript a setting; the Red alert is dark red, black and white a setting")

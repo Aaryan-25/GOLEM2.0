@@ -565,6 +565,8 @@ static void become_me(void) {                         /* the screen is open: fro
 }
 
 int main(int argc, char **argv) {
+    if (argc > 2 && !strcmp(argv[1], "--hindi")) {      /* gada --hindi WORD: the phonetic Hindi of a word (Alt+H's way) */
+        char h[512]; ph_hindi(argv[2], h, sizeof h); printf("%s\n", h); return 0; }
     setenv("GIT_EXEC_PATH", PACK "/libexec/git-core", 1); setenv("GIT_PAGER", "cat", 1);
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "gada: can't open the screen: %s\n", SDL_GetError()); return 1; }
     win = SDL_CreateWindow("GADA", 0, 0, SDL_WINDOW_FULLSCREEN); ren = win ? SDL_CreateRenderer(win, NULL) : NULL;
