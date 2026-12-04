@@ -208,3 +208,4 @@ Documentation also gets: a Security guide (what's protected  | test: every guide
 More documentation: before the first flash, an Error book, a | test: every guide is there and works
 21 guides in recipe/docs (Start here, Flashing, Rescue, First | test: every guide is there and works; the guides: on the system; 'this confused me'; the practice room
 doas report and doas task (5 Dec, 00:18): left to the Finis | rule
+the guards can't be switched off on SPELL > Startup (mask-la | test: the Startup page can't switch the guards off; slow ransomware: a program scrambling my files; Alt+F2 ... Alt+F6: a login on each text screen
