@@ -961,7 +961,7 @@ if wait("/dev/vda|", "$ ", timeout=30, password="arise") != "/dev/vda|":
 wait("$ ")
 send("doas golem-install to /dev/vda NO"); wait("Nothing done", timeout=30, password="arise"); wait("$ ")
 send("doas golem-install to /dev/vda ERASE")
-if wait("Installed.", "failed", "Couldn't", "didn't", timeout=900, password="arise") != "Installed.":
+if wait("Installed.", "Copying the system failed", "Couldn't make", "Couldn't copy", timeout=900, password="arise") != "Installed.":
     fail("installing onto the PC's disk failed")
 wait("$ ")
 ok("installed onto the PC's own disk (only after the word ERASE)")
