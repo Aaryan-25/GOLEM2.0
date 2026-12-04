@@ -681,12 +681,21 @@ ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORI
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo GOOD-$((40+2)); sh /etc/golem/grubenv.sh 1 > /mnt/golem/grubenv; umount /mnt; sync'")
 wait("GOOD-42", timeout=30, password="arise"); wait("$ ")
 send("doas reboot"); wait("ssword:", timeout=30); send("arise"); time.sleep(6)
-menu = screen_text("boot-menu"); time.sleep(3); menu += screen_text("boot-menu2")
+menu = screen_text("boot-menu"); mon("sendkey down"); time.sleep(3); menu += screen_text("boot-menu2")   # (a key stops the menu's countdown)
 if "room A" not in menu and "room B" not in menu and "pick a room" not in menu: print(menu[-800:]); fail("the boot menu didn't show by itself after a start that didn't finish")
+# (the Auditor's later item: safe mode tested) From the menu: two down from the room it was going to start = that
+# room's safe mode (every mod off).
+mon("sendkey down"); time.sleep(0.5); mon("sendkey ret")
 login("arise")
 send("doas sh -c 'mount -t vfat -o ro /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo HIDDEN-$((40+2)); umount /mnt'")
 wait("HIDDEN-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot menu is hidden; it showed by itself after a start that didn't finish, and is hidden again after a good start")
+send("grep -o golem.safe=1 /proc/cmdline; ls /run/golem/safe-mode && echo SAFE-$((40+2)); doas /usr/local/lib/golem/pages mods show | grep -c 'SAFE MODE' | sed s/^/SAFEPAGE=/")
+wait("SAFE-42", timeout=30); wait("SAFEPAGE=1", timeout=30, password="arise"); wait("$ ")
+send("doas reboot"); wait("ssword:", timeout=30); send("arise"); time.sleep(5)
+login("arise")
+send("ls /run/golem/safe-mode 2>/dev/null || echo NORMAL-$((40+2))"); wait("NORMAL-42", timeout=30); wait("$ ")
+ok("safe mode: picked from the boot menu it starts with every mod off (and says so); the next start is normal again")
 # A missing golem/a.sum (the start room's fingerprint of room A's file list) is a Red alert, never a silent skip.
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum /mnt/golem/a.sum.away; umount /mnt; sync'"); wait("$ ", password="arise")
 send("doas reboot"); wait("ssword:", timeout=30); send("arise"); login("arise")
