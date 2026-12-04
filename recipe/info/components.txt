@@ -9,7 +9,7 @@ files: recipe/tools/lantern recipe/lantern/where.c recipe/files/lantern-dnsmasq.
 stamp: a176c487aa08
 simple:
 The Lantern is GOLEM2.0's only door to the outside: the internet and the USB ports. It is dark at every start (nothing in, nothing out) until you light it.
-How to use: WEAVE > Lantern: Light it, Go dark, the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.
+How to use: WEAVE > Lantern: Enter on "The Lantern" lights it or makes it dark; the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.
 Keys: Ctrl+Alt+Esc anywhere is the panic key: dark at once, every USB device cut (never the laptop's own keyboard and touchpad), Bluetooth off.
 Most common: light it to go online; allow a new USB device when the Red alert asks; switch your VPN on.
 deep:
@@ -143,7 +143,7 @@ files: recipe/tools/cage recipe/cage/build-cage.sh recipe/cage/cage-init
 stamp: 84acda9057dc
 simple:
 A cage is a whole pretend computer (our own small QEMU) with a tiny Linux inside, for dangerous things: nothing of yours inside, no internet unless opened, reset to clean with one command.
-How to use: cage new NAME, cage put NAME FILE, cage run NAME, cage net NAME on|off, cage reset NAME, cage remove NAME.
+How to use: (each with doas first) cage new NAME, cage put NAME FILE, cage start NAME, cage run NAME 'COMMAND', cage net NAME on|off, cage reset NAME, cage remove NAME.
 Keys: none of its own.
 Most common: put a download in a cage and run it there.
 deep:
@@ -166,7 +166,7 @@ files: recipe/tools/echoes recipe/echo/feed.c recipe/echo/avatar.c recipe/tools/
 stamp: c4e8ec247dcf
 simple:
 Echo: your own AIs, offline. Each Echo is a card: who it is, its brain, its language, rules, notes, diary, remembered list, extensions and permissions.
-How to use: the Start panel's ECHO tab (Chat, Echos, Brains, Permissions, Rules, Diaries, Compare, Extensions, Activity, Usage, Saves and carry, the Lab). Terminal: echoes.
+How to use: the Start panel's ECHO tab (Chat, Echos, Brains, Permissions, Rules, Diaries, Compare, Extensions, Activity, Usage, Saves and carry, the Lab). Terminal: doas echoes (it lists every command).
 Keys: Ctrl+Alt+End is the STOP key: every Echo stops at once.
 Most common: install the engine (from GOLEMBOX/packs, no internet needed), add a brain, make an Echo, chat.
 deep:
@@ -193,7 +193,7 @@ files: recipe/tools/practice recipe/tools/lab recipe/lab/tiny.py recipe/lab/lora
 stamp: 7ea534e285ba
 simple:
 The Lab: for learning and experimenting with how AI brains learn. Its engine (Python and PyTorch) lives only in the Lab's room on the Asus.
-How to use: lab methods, lab new RUN METHOD DATA, lab fit RUN, lab start RUN, lab show / curve / samples / compare; lab echo RUN NAME makes an Echo from a run.
+How to use: (each with doas first) lab methods, lab new RUN METHOD DATA, lab fit RUN, lab start RUN, lab show / curve / samples / compare; lab echo RUN NAME makes an Echo from a run.
 Keys: none of its own (Ctrl+Alt+Backspace stops it with every heavy job).
 Most common: a tiny brain from scratch on your own text; feedback from your thumbs. The practice room (doas practice start) is a whole copy of GOLEM2.0 to learn on, beside the Lab on the Asus.
 deep:
@@ -358,7 +358,7 @@ files: recipe/tools/golem-ext recipe/tools/golem-ext-run
 stamp: cdaa7279a44d
 simple:
 One extension system for all of GOLEM2.0: a folder with a plain-words card and a working part, plugging into Echo, GADA, the terminal, FATE and the Start panel (and, only to read, the Lantern and the Mask).
-How to use: TRUE NAME > Extensions, or golem-ext; the guide: golem-ext guide.
+How to use: TRUE NAME > Extensions, or golem-ext (doas golem-ext on NAME switches one on); the guide: golem-ext guide.
 Keys: Enter switches one on or off.
 Most common: switch on the clock or calculator example.
 deep:

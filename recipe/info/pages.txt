@@ -267,18 +267,18 @@ common: Choose an Echo, type, Enter.
 note: Its answer goes into its diary; the Echo works offline in its own room.
 stamp: aa2455961714
 === echos
-simple: Your Echos: make, copy, rename, remove.
-common: Make a new Echo; copy one as a new one.
+simple: Your Echos: make a new one, and see each one's card.
+common: Make a new Echo (a name and a brain from the shelf). To copy one: doas echoes copy NAME NEW in a terminal.
 note: Each Echo is a folder you can read and edit (card, rules, notes, diary).
 stamp: a0bd7f59b0c3
 === brains
 simple: The brains (GGUF files) your Echos can use.
 common: Add a brain from GOLEMBOX or a USB stick.
-note: Brains are never downloaded by GOLEM2.0: you bring them.
+note: GOLEM2.0 never downloads a brain by itself: you bring it as a file, or start a download yourself with the Lantern lit (doas echoes brain add).
 stamp: e07cfc81b537
 === echoperm
-simple: What each Echo may do: folders it may read, extensions, actions.
-common: Allow an Echo to read a folder.
+simple: What each Echo may do: the folders it may read, the sites it may reach, the commands it may suggest.
+common: Allow an Echo to read a folder: the page shows the command (doas echoes allow NAME folder DIR).
 note: Every permission is written to the truth log.
 stamp: fc43c2d74810
 === echorules
@@ -298,7 +298,7 @@ note: Slow on the Dell (two answers, one after the other).
 stamp: 36378938704c
 === echoext
 simple: Extensions an Echo can use.
-common: Give an Echo a tool.
+common: Give an Echo a tool: doas echoes ext on EXTENSION ECHO in a terminal.
 note: Its suggested commands run only after your y.
 stamp: efe703a362ca
 === echoact
