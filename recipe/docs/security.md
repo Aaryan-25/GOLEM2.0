@@ -34,6 +34,8 @@ Said plainly:
 - **Typed commands.** What you type at a keyboard isn't asked about.
 - **A few seconds** if the Mask itself is ever stuck and restarted: programs started in those seconds weren't checked (the truth log says so).
 - **The Windows side** of the Golem Key app: Windows sees GOLEMBOX.
+- **The first minutes with the first password.** Until you change `arise`, anyone with the pendrive could open it. GOLEMBOX's copies (the Golem Key app's seed, the data room's header copy) get your new lock when you change it; change it at once.
+- **A USB keyboard already plugged in at the start** counts as the laptop's own (never cut by the panic key).
 
 ## How the pieces fit together
 - **The Lantern** is the only door to the outside (internet, USB, Bluetooth). See the [Handbook](handbook.md).

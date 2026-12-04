@@ -63,7 +63,7 @@ Only keyboards, mice and headphones are meant for it. Headphones' microphones (c
 recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/panel/pages (bluetooth). Tests: tests/drive.py "Bluetooth: off at every start".
 === mask
 files: recipe/tools/mask recipe/mask/law.c recipe/mask/watch.c recipe/mask/ask-mask.h recipe/files/start
-stamp: 5a6a077f3c3a
+stamp: e912f68d372e
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
 How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block; Enter takes the suggested one). SPELL > Truth log shows everything it saw. SPELL > Running lists paused programs.
@@ -213,7 +213,7 @@ Its real NVIDIA test is on the Asus after the flash (the NVIDIA driver comes wit
 recipe/tools/lab, recipe/lab/*.py. Tests: .github/workflows/test.yml (the Lab's trainer on the test computer), tests/drive.py part "lab".
 === gada
 files: recipe/gada/gada.c recipe/gada/termui.h recipe/files/gada-run.txt
-stamp: 82f86cc2f323
+stamp: 20f4fd46094f
 simple:
 GADA: the editor and terminal. One screen: the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code, the drawer (the terminal), the bottom line, and panels for extensions or an Echo.
 How to use: the Start panel's GADA tab. F1 shows every key; Ctrl+Shift+P is the command palette.
@@ -282,7 +282,7 @@ A program you wanted was stopped: memory was almost gone; close something heavy 
 recipe/speed/guard.c, recipe/panel/golem-input.c. Tests: tests/speed.py (full memory, full processor, the rescue key, a start with no security chip).
 === system
 files: recipe/tools/box recipe/tools/guide recipe/tools/update recipe/tools/save recipe/tools/save-pendrive recipe/tools/golem-install recipe/tools/golem-passwd recipe/tools/golem-key recipe/tools/golem-roomheader recipe/files/grub.cfg recipe/files/grubenv.sh
-stamp: a783aa97b4fc
+stamp: b581901dc203
 simple:
 GOLEM2.0 lives in rooms on the pendrive: a start room, two system rooms (A and B: one in use, one for the next version), GOLEMBOX (readable from Windows) and your data room (your files). Every room but GOLEMBOX is locked with your password.
 How to use: SPELL > Update (a version you bring in GOLEMBOX/update), SPELL > Saves, SPELL > Password. Terminal: doas update, doas save make NAME, doas golem-passwd, doas box open (GOLEMBOX as ~/GOLEMBOX), guide (every guide).

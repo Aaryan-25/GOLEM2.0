@@ -317,5 +317,5 @@ $bb mkdir -p /run/golem/start-room && $bb mount -t vfat /run/golem/rooms/start /
     [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && $bb sh /etc/golem/grubenv.sh 0 "$(/usr/local/bin/golem-setting mods_safe_key)" > /run/golem/start-room/golem/grubenv
     $bb umount /run/golem/start-room; }
 # The data room's lock header, copied outside the system rooms (the start room and GOLEMBOX; only when it changed).
-/usr/local/bin/golem-roomheader >/dev/null 2>&1
+/usr/local/bin/golem-roomheader >/dev/null 2>&1 &     # (in the background: it may test a strong lock, a second)
 stamp end
