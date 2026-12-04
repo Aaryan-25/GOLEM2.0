@@ -216,3 +216,10 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - 📝 decided by itself (Builder, 3 Dec evening bundle): extensions in /home/.golem/extensions, run by golem-ext-run in their room (no password: only what I switched on); Echo's panel talks through echo-talk (chat only); safe mode is the start menu's entry; settings mods may not touch start with lantern_, mask_, asus_, update_, parts_send; Hindi typing is InScript; Ctrl+I opens Info in GADA; links in the terminal are copied (GOLEM2.0 has no browser); the Info is made in the kitchen from the pages, settings, MAP.md, tests and history, plus hand-written parts.
 - **The home kitchen and the vault come after the first flash**, on the Asus's own disk once it runs GOLEM2.0 (about 85 GB). Kept tidy: scraps thrown away after each cook, the vault sorted and refreshed only on version changes, both mapped, with an Info tab, a size limit and a "clean the kitchen" button.
 - **The home kitchen and the vault are skipped for now** (replaces "after the first flash"): GOLEM2.0 works fully without them. My signing key stays. A cheap backup of the recipe and the parts waits in IDEAS.md.
+- **Flash sooner, polish through updates** (replaces "everything before the first flash"): the first flash needs the safety and basics (merged and tested, the map, never hang, a basic goal board as the gate, my files and password safe); snap tuning, clean code, settings and the deep Info layer everywhere, the full goal board, the full self-audit and the Auditor come after, as updates through `doas update`.
+
+## 4 Dec 2026
+- **The Builder is finished** (everything passing, 4 Dec 3:44 am). GADA's labels are really drawn (the Council checked the screen pictures); that ❓ is closed.
+- **Close the map's script gap before the first flash**: bash, the toolbox's sh and awk ask the Mask before running a script file.
+- **Hindi typing is phonetic** (`namaste` → नमस्ते), InScript as a setting.
+- **Red alert stays dark red**, the one colour in GOLEM2.0 (a setting can make it black and white).
