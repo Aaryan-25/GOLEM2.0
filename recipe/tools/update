@@ -1,20 +1,29 @@
 #!/usr/local/bin/sh
-# update: get the newest TESTED version of GOLEM2.0 from GitHub.
+# update: install a TESTED, SIGNED version of GOLEM2.0 that you bring yourself (THE LAST UPDATE, 4 Dec: no
+# online backer; GOLEM2.0 never looks on GitHub or any server for updates). Put the version's files
+# (system.img.xz, system.img.sha256, its .sig, version.txt, changes.txt) in the letterbox's "update" folder
+# (GOLEMBOX/update, from Windows or the phone) or in a folder on a USB stick, then run it.
 # It goes into the system room you're NOT using, so the running one is never touched.
 # Your keepers (password, Wi-Fi, GitHub token) are copied over; your files in /home stay put.
 # Use:  doas update           check, show what changed, ask, install
 #       doas update again     reinstall the newest version into the other room (repair)
 #       update check          only show what's new (the Control Panel uses this)
 #       doas update yes       install without asking (the Control Panel asks you itself)
-#       doas update from URL [yes|again]   the same, from another address (the tests use their own cook)
+#       doas update from FOLDER [yes|again]   the same, from a folder you name (e.g. on a USB stick)
 bb=/usr/local/bin/busybox
-REPO=Aaryan-25/GOLEM2.0
-URL=https://github.com/$REPO/releases/latest/download
+SRC=                                        # (the folder the version's files are in; empty: GOLEMBOX/update)
 KEEPERS="/etc/golem/update-key.pub /etc/golem/settings.mods.conf /etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf /etc/golem/rooms.key /etc/golem/lantern/block.txt /etc/golem/lantern/usb-always.txt /etc/golem/lantern/my-rules.nft"
 WORK=/home/.update
 
 stop() { echo "Update stopped: $1"; /usr/bin/cryptsetup close golem-new 2>/dev/null; exit 1; }
-[ "$1" = from ] && { URL=$2; shift 2; }
+[ "$1" = from ] && { SRC=$2; shift 2; }
+case "$SRC" in http://*|https://*|*://*) echo "GOLEM2.0 doesn't fetch updates from the internet. Bring the files on a USB stick or in GOLEMBOX/update."; exit 1 ;; esac
+if [ -z "$SRC" ]; then                     # the letterbox's update folder (mounted until the update ends)
+    $bb mkdir -p /run/golembox
+    { $bb mount -t exfat /run/golem/rooms/box /run/golembox 2>/dev/null || $bb mount -t vfat /run/golem/rooms/box /run/golembox 2>/dev/null; } || true
+    SRC=/run/golembox/update; trap '$bb umount /run/golembox 2>/dev/null' EXIT
+fi
+get() { $bb cp "$SRC/$1" "$2" 2>/dev/null; }      # get FILE DEST: one of the version's files
 
 # Which room am I running from, and which is the other one?
 case "$($bb cat /proc/cmdline)" in
@@ -25,7 +34,8 @@ esac
 current=$($bb cat /etc/golem/version)
 
 # 1. What's the newest tested version?
-newest=$(curl -sfL "$URL/version.txt") || stop "can't reach GitHub. Are you online?"
+[ -f "$SRC/version.txt" ] || stop "no update files in $SRC (put system.img.xz, system.img.sha256, its .sig, version.txt and changes.txt there)."
+newest=$($bb cat "$SRC/version.txt")
 echo "You have: $current (room ${here})      Newest tested: $newest"
 if [ "$newest" = "$current" ] && [ "$1" != again ]; then
     echo "You're up to date."; exit 0
@@ -33,7 +43,7 @@ fi
 
 # 2. Show what changed, and ask.
 echo "================ What changed ================"
-curl -sfL "$URL/changes.txt" || echo "(no notes)"
+$bb cat "$SRC/changes.txt" 2>/dev/null || echo "(no notes)"
 echo "=============================================="
 [ "$1" = check ] && exit 0
 if [ "$1" != yes ]; then
@@ -41,16 +51,16 @@ if [ "$1" != yes ]; then
     read -r yes; [ "$yes" = y ] || { echo "Not installed."; exit 0; }
 fi
 
-# 3. Download, and check it arrived undamaged.
+# 3. Copy it, and check it is undamaged.
 $bb mkdir -p "$WORK"; cd "$WORK" || stop "no space to download."
-echo "Downloading (about 150 MB)..."
-curl -fL --progress-bar -o system.img.xz "$URL/system.img.xz" || stop "download failed."
-curl -sfL -o system.img.sha256 "$URL/system.img.sha256" || stop "download failed."
-$bb sha256sum -c system.img.sha256 >/dev/null || stop "the download is damaged. Nothing was changed."
+
+echo "Copying the new version..."; get system.img.xz system.img.xz || stop "system.img.xz is missing or couldn't be read."
+get system.img.sha256 system.img.sha256 || stop "system.img.sha256 is missing."
+$bb sha256sum -c system.img.sha256 >/dev/null || stop "the files are damaged (their fingerprint is wrong). Nothing was changed."
 # 3a. Accepted only if signed with MY key (the Council, 3 Dec evening): a signature that came with it
 #     (from my home kitchen), or I sign it now with my key's password, having seen what changed.
 [ -f /etc/golem/update-key.pub ] || stop "updates are accepted only if signed with your own key. Make it first: doas golem-key new"
-curl -sfL -o system.img.sha256.sig "$URL/system.img.sha256.sig" 2>/dev/null
+get system.img.sha256.sig system.img.sha256.sig
 if ! /usr/local/bin/golem-key verify system.img.sha256 >/dev/null 2>&1; then
     echo "This version isn't signed with your key yet; sign it now to accept it."
     /usr/local/bin/golem-key sign system.img.sha256 || stop "not signed with your key. Nothing was changed."

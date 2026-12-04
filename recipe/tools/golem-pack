@@ -1,0 +1,21 @@
+#!/usr/local/bin/sh
+# golem-pack NAME DEST [from URL|FILE]: fetches one of GOLEM2.0's packs (echo-pack: Echo's engine; gada-pack:
+# GADA's helpers) into DEST, checked against the fingerprint baked into this system when it was cooked.
+# Where from (no online backer, the Council, 4 Dec): the letterbox's packs folder (GOLEMBOX/packs, on the
+# pendrive from the start), or a file or address you name. Nothing is fetched from the internet by itself.
+bb=/usr/local/bin/busybox
+name=$1; dest=$2; [ "$3" = from ] && src=$4
+want=$($bb cut -d' ' -f1 "/usr/local/lib/golem/$name.sha256")
+case "$src" in
+http://*|https://*)
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "The Lantern is dark. Light it first."; exit 1; }
+    /usr/bin/curl -sSfL -o "$dest" "$src/$name.tar.xz" || { echo "Couldn't download it."; exit 1; } ;;
+"")
+    $bb mkdir -p /run/golembox
+    { $bb mount -t exfat /run/golem/rooms/box /run/golembox 2>/dev/null || $bb mount -t vfat /run/golem/rooms/box /run/golembox 2>/dev/null; } \
+        || { echo "The letterbox (GOLEMBOX) isn't here. Put $name.tar.xz in a folder and use: from FILE"; exit 1; }
+    $bb cp "/run/golembox/packs/$name.tar.xz" "$dest" 2>/dev/null; ok=$?; $bb umount /run/golembox
+    [ $ok = 0 ] || { echo "GOLEMBOX/packs/$name.tar.xz is missing. Copy it there from the release (or use: from FILE)."; exit 1; } ;;
+*)  $bb cp "$src" "$dest" 2>/dev/null || { echo "No such file: $src"; exit 1; } ;;
+esac
+[ "$($bb sha256sum "$dest" | $bb cut -d' ' -f1)" = "$want" ] || { $bb rm -f "$dest"; echo "Its fingerprint is wrong: not used."; exit 1; }

@@ -375,9 +375,11 @@ echo "Start room: kernel $(du -m "$(readlink -f "$ROOT/boot/vmlinuz")" | cut -f1
 # The letterbox (small here): a normal room Windows can open. Holds the boot diary, takes your token file,
 # and carries the Golem Key app (GOLEM-KEY.cmd + golem-key/). Just big enough for them here: the first
 # start turns it into the 32 GB exFAT letterbox (see files/start); this small one is FAT32 so the cook can write it.
-BOX=$(( $(du -sm /tmp/key | cut -f1) + 40 )); echo "Letterbox in the pendrive file: ${BOX} MB"
-mkfs.vfat -F 32 -C -n GOLEMBOX /tmp/box.img $(( BOX * 1024 ))
-mcopy -s -i /tmp/box.img /tmp/key/GOLEM-KEY.cmd /tmp/key/golem-key ::/
+# It also carries the packs (Echo's engine, GADA's helpers), so nothing has to come from the internet.
+mkdir -p /tmp/packs && cp "$OUT/echo-pack.tar.xz" "$OUT/gada-pack.tar.xz" /tmp/packs/
+BOX=$(( $(du -sm /tmp/key | cut -f1) + $(du -sm /tmp/packs | cut -f1) + 40 )); echo "Letterbox in the pendrive file: ${BOX} MB"   # fixed: 40 MB to spare for the diary and the token file
+mkfs.vfat -F 32 -C -n GOLEMBOX /tmp/box.img $(( BOX * 1024 ))   # fixed: KB in a MB (a unit)
+mcopy -s -i /tmp/box.img /tmp/key/GOLEM-KEY.cmd /tmp/key/golem-key /tmp/packs ::/
 printf 'This is GOLEM2.0s letterbox.\r\n- GOLEM-DIARY.TXT: what GOLEM2.0 found on its last start.\r\n- To give GOLEM2.0 your GitHub token: save it here as github-token.txt.\r\n  On the next start it is moved somewhere safe and deleted from here.\r\n- GOLEM-KEY.cmd: double-click it in Windows to run GOLEM2.0 inside Windows (the Golem Key app).\r\n  Start GOLEM2.0 once from the boot menu first: that prepares it.\r\n' > /tmp/readme.txt
 mcopy -i /tmp/box.img /tmp/readme.txt ::/README.TXT
 

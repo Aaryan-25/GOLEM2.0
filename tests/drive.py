@@ -396,7 +396,7 @@ ok("a cage's internet can be opened (the Lantern watches it like any program)")
 
 # Echo (item 5): the engine is a separate download (fingerprint-checked), brains too; an Echo is a card,
 # thinks in its own room (no internet, my files hidden), remembers in its diary; STOP stops them all.
-send("doas echoes install from http://10.0.2.2:8000")
+send("doas echoes install")       # (from the letterbox's packs folder: the real path, no internet)
 if wait("Echo's engine is installed", "Couldn't", "wrong", timeout=300, password="arise") != "Echo's engine is installed": fail("Echo's engine didn't install")
 wait("$ ")
 tiny = open("out/brains/tiny.sha256").read().strip()
@@ -667,7 +667,7 @@ ok("GADA: the dashboard (today, recent, one key each), spell check (hunspell, my
 
 #@ part gada needs online
 # GADA's helpers, on first use after my yes (a separate fingerprint-checked download): Git, clangd, gdb.
-send("doas gada-get from http://10.0.2.2:8000")
+send("doas gada-get")       # (from the letterbox's packs folder: the real path, no internet)
 if wait("GADA's helpers are installed", "Couldn't", "wrong", "dark", "not found", timeout=600, password="arise") != "GADA's helpers are installed": fail("GADA's helpers didn't install")
 wait("$ ")
 send("export PATH=$PATH:/home/.gada/pack/bin GIT_EXEC_PATH=/home/.gada/pack/libexec/git-core; mkdir -p /tmp/gt && cd /tmp/gt && git init -q && echo hi > a && git add a && git -c user.name=me -c user.email=me@golem commit -qm first && git log --oneline | grep -c first; cd")
@@ -788,7 +788,8 @@ if wait("Password changed", "Nothing changed", "didn't", timeout=120) != "Passwo
 wait("$ ")
 ok("password changed to a test one, for the login and the lock on the rooms (to check update keeps it)")
 
-# The update installs THIS cook (the test computer serves it at 10.0.2.2:8000), so it's tested before publishing.
+# The update installs THIS cook, brought the way Aaryan brings it: its files put in GOLEMBOX/update (here the test
+# computer copies them in, as Windows would), so it's tested before publishing. No online backer: an address is refused.
 # My own update key (the Council, 3 Dec evening): updates are accepted only if signed with it.
 send("doas golem-key new"); wait("@golem) password:", timeout=30); send("golemtest")
 wait("Key password:", timeout=30); send("keytest123"); wait("The same again:", timeout=10); send("keytest123")
@@ -802,8 +803,13 @@ wait("NOT signed by my key", timeout=30, password="golemtest"); wait("OTHER-REFU
 wait("Not signed (wrong key password?)", timeout=30); wait("Signed by my key.", timeout=30); wait("MINE-42", timeout=10); wait("$ ")
 ok("signed updates: only my key's signature is accepted (another key's is refused; a wrong key password signs nothing)")
 send("doas golem-setting set textsize big"); wait("textsize = big", timeout=30, password="golemtest"); wait("$ ")
-send("doas update from http://10.0.2.2:8000 again")
-wait("Type y", timeout=120, password="golemtest"); send("y")
+send("doas update from https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download")
+wait("doesn't fetch updates from the internet", timeout=30, password="golemtest"); wait("$ ")
+ok("no online backer: update refuses an internet address (it takes only files I bring)")
+send("doas sh -c 'mkdir -p /run/golembox && mount -t exfat /run/golem/rooms/box /run/golembox && mkdir -p /run/golembox/update && cd /run/golembox/update && for f in system.img.xz system.img.sha256 version.txt changes.txt; do curl -sf -O http://10.0.2.2:8000/$f || echo MISSING-$f; done; cd /; umount /run/golembox; echo BROUGHT-$((40+2))'")
+wait("BROUGHT-42", timeout=300, password="golemtest"); wait("$ ")
+send("doas update again")
+wait("Type y", timeout=300, password="golemtest"); send("y")
 r = wait("Key password (to sign):", "Done.", "Update stopped", timeout=900)
 if r == "Key password (to sign):": send("keytest123"); r = wait("Done.", "Update stopped", timeout=900)
 if r != "Done.":

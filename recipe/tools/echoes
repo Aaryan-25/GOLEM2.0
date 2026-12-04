@@ -155,12 +155,8 @@ $rem"
 
 case "$1" in
 install)
-    url=${3:-https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download}
-    [ "$2" = from ] || url=https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download
-    lit; want=$($bb cut -d' ' -f1 /usr/local/lib/golem/echo-pack.sha256)
     echo "Getting Echo's engine (its fingerprint is checked)..."
-    curl -sSfL -o "$E/echo-pack.tar.xz" "$url/echo-pack.tar.xz" || { echo "Couldn't download it."; exit 1; }
-    [ "$($bb sha256sum "$E/echo-pack.tar.xz" | $bb cut -d' ' -f1)" = "$want" ] || { $bb rm -f "$E/echo-pack.tar.xz"; echo "Its fingerprint is wrong: not used."; exit 1; }
+    /usr/local/bin/golem-pack echo-pack "$E/echo-pack.tar.xz" "$2" "$3" || exit 1
     $bb rm -rf "$ENG"; $bb mkdir -p "$ENG"; $bb unxz -c "$E/echo-pack.tar.xz" | $bb tar -x -C "$ENG"; $bb rm -f "$E/echo-pack.tar.xz"
     $bb chmod -R go+rX "$ENG"; /usr/local/bin/mask map-dir "$ENG/bin" trusted >/dev/null   # (on the map: fingerprint-checked)
     truth "engine installed ($(/usr/bin/head -n 1 "$ENG/VERSION"))"

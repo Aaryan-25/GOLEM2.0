@@ -104,7 +104,7 @@ case "$page.$verb" in
 # ---------------------------------------------------------------- SPELL
 update.show)
     txt "Updates" "" "Each new version goes into the room you're not using; yours stays safe."
-    row "Check for a new version" "" check "Asks GitHub for the newest tested version and shows what changed."
+    row "Look for an update I brought" "" check "Looks in GOLEMBOX/update (put a signed version's files there from Windows or the phone) and shows what changed. GOLEM2.0 never looks online by itself."
     [ -s /run/golem/update-ready ] && secret "Install it (your update key's password)" "$(cat /run/golem/update-ready)" install "Accepted only if signed with your own key: type its password to sign and install. Restart afterwards."
     [ -f /etc/golem/update-key.pub ] || txt "No update key yet" "" "Updates are accepted only if signed with your own key: make it in a terminal: doas golem-key new" ;;
 update.do)

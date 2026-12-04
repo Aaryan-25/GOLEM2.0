@@ -161,4 +161,5 @@ jobs:
             if [ -n "$prev" ]; then git log --pretty='- %s' "$prev..$sha"; else git log --pretty='- %s' "$sha"; fi; } > out/changes.txt
           cat out/changes.txt
           gh release create "$v" --target "$sha" --title "GOLEM2.0 $v (tested)" --notes-file out/changes.txt \
-            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt
+            out/golem2.img.xz out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt \
+            out/echo-pack.tar.xz out/echo-pack.sha256 out/gada-pack.tar.xz out/gada-pack.sha256
