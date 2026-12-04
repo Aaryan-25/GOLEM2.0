@@ -19,9 +19,9 @@
  * "." or "source" are asked about over the socket too (the Council, 4 Dec): on the map like scripts, plus
  * the admin-only settings files (root's, nobody else may change them, on GOLEM2.0's own disks: /etc and
  * the data room's admin folders) count as on the map by that rule; my own files may be read by my shells.
- * Trust what I make (the Council, 4 Dec): a file I wrote or changed myself (in GADA or its terminal, or my
- * settings) that isn't on the map yet goes on it by itself, into Trusted (runs anywhere, may use my files),
- * with a truth-log line;
+ * Trust what I make (the Council, 4 Dec; narrowed by the Auditor): a file saved in GADA's editor, or written by
+ * my settings, that isn't on the map yet goes on it by itself, into Trusted (runs anywhere, may use my files),
+ * with a truth-log line; anything a program writes from the terminal asks;
  * downloads, USB sticks, copies and anything from outside are stopped and asked about.
  */
 #define _GNU_SOURCE
@@ -159,7 +159,7 @@ static const char *origin_of(const char *path) {     /* the newest record of whe
     if (o) fclose(o);
     return from;
 }
-static int mine(const char *path, int fd) {         /* written or changed by me: in GADA (or its terminal), or my settings */
+static int mine(const char *path, int fd) {         /* saved by GADA's editor, or by my settings */
     if (removable(fd) || !strncmp(path, "/run/media/", 11) || !strncmp(path, "/mnt/", 5)) return 0;  /* fixed: the length of the word it compares or skips */
     const char *f = origin_of(path); return !strcmp(f, "gada") || !strcmp(f, "settings");
 }

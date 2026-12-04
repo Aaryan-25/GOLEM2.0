@@ -172,7 +172,8 @@ static void law_queue(void) {
 /* Where new files came from, for the map (the newest record counts): written or changed by me in GADA (or
  * its terminal) -> "gada", by my settings (FATE, golem-setting) -> "settings": both go on the map by
  * themselves, into Trusted (the Council, 4 Dec: trust what I make), unless I pasted a lot of text into it in
- * GADA -> "pasted": from outside, asked about, a room suggested. Downloaded -> "download"; copied in
+ * GADA -> "pasted": from outside, asked about, a room suggested. Written by a program in GADA's terminal ->
+ * "terminal": asked about. Downloaded -> "download"; copied in
  * (cp, mv, tar, cat, unzip...: it may come from a USB stick or outside) -> "copied": both are asked about. */
 static int pasted(const char *path) {       /* GADA lists files I pasted a lot of text into (/run/golem/pasted) */
     FILE *f = fopen("/run/golem/pasted", "r"); char l[PATH_MAX]; int yes = 0;
@@ -192,8 +193,11 @@ static void origin(pid_t pid, const char *path_in) {
         char c[64]; comm_of(p, c, sizeof c);
         if (depth == 0) { for (int i = 0; DL[i]; i++) if (!strcmp(c, DL[i])) from = "download";
                           for (int i = 0; COPY[i] && !from; i++) if (!strcmp(c, COPY[i])) from = "copied"; }
-        if (!from && !strcmp(c, "gada")) from = pasted(path) ? "pasted" : "gada";
-        if (!from && (!strcmp(c, "panel") || !strcmp(c, "golem-setting"))) from = "settings";
+        /* Trusted by itself only what GADA's editor saves (GADA itself writes it, not a program in its terminal)
+         * and my settings (the Auditor, 4 Dec: "curl ... | tee file" in the terminal asks the Mask). */
+        if (!from && depth == 0 && !strcmp(c, "gada")) from = pasted(path) ? "pasted" : "gada";
+        if (!from && depth == 0 && (!strcmp(c, "panel") || !strcmp(c, "golem-setting") || !strcmp(c, "pages") || !strcmp(c, "start-pages"))) from = "settings";
+        if (!from && depth > 0 && !strcmp(c, "gada")) from = "terminal";
         char sp[64], buf[512]; snprintf(sp, sizeof sp, "/proc/%d/stat", p); FILE *f = fopen(sp, "r"); if (!f) break;
         size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0; char *rp = strrchr(buf, ')'); if (!rp) break;
         if (sscanf(rp + 2, "%*c %d", &p) != 1) break;
