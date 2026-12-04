@@ -51,7 +51,9 @@ jobs:
           # (check.yml may hand over the cook it just made in this same run: that one is still running)
           if [ "${{ inputs.cook_run }}" = "${{ github.run_id }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}")
           elif [ -n "${{ inputs.cook_run }}" ]; then run=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}")
-            [ "$(echo "$run" | jq -r .conclusion)" = success ] || { echo "FAIL: that cook didn't succeed"; exit 1; }
+            # (its pendrive file exists only if its cook succeeded, even when a test part of that run failed)
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.cook_run }}/artifacts" --jq '[.artifacts[] | select(.name == "golem2-pendrive" and (.expired | not))] | length')
+            [ "$n" = 1 ] || { echo "FAIL: that cook didn't succeed (no pendrive file)"; exit 1; }
             # (and it must be cooked from this same branch: a test on main may publish, so it never takes another branch's cook)
             [ "$(echo "$run" | jq -r .head_branch)" = "${{ github.ref_name }}" ] || { echo "FAIL: that cook is from another branch"; exit 1; }
           else
