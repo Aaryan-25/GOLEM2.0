@@ -88,13 +88,16 @@ static void look(void) {
     for (int t = 1; t <= 6; t++) {  /* fixed: the text screens' device numbers (tty1 to tty6) */
         char p[16]; snprintf(p, sizeof p, "/dev/tty%d", t);
         FILE *f = fopen(p, "w"); if (!f) continue;
-        if (!grey && !warm) { fputs("\033]R", f); fclose(f); continue; }
+        /* A new palette only colours what's drawn after it, so the screen is redrawn at once: reverse
+           video on and off again (the console redraws every letter, now in the new colours). */
+        if (!grey && !warm) { fputs("\033]R\033[?5h\033[?5l", f); fclose(f); continue; }
         for (int i = 0; i < 16; i++) {  /* fixed: the text screens have 16 colours */
             float r = vga[i][0], g = vga[i][1], b = vga[i][2];
             if (grey) r = g = b = 0.3f * r + 0.59f * g + 0.11f * b;  /* fixed: the text screens' standard 16 colours (VGA) and the standard grey mix */
             if (warm) { g *= warm == 1 ? 0.9f : 0.78f; b *= warm == 1 ? 0.72f : 0.45f; }  /* fixed: how much warmer the night light makes the text screens (soft and strong: the nightlight setting) */
             fprintf(f, "\033]P%X%02x%02x%02x", i, (int)r, (int)g, (int)b);
         }
+        fputs("\033[?5h\033[?5l", f);
         fclose(f);
     }
 }

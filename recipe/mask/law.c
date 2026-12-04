@@ -204,6 +204,7 @@ static int real_system_file(int fd, const char *path) {
  * been asked about; started by itself ("ld-linux.so PROGRAM") it would run PROGRAM without asking. */
 static struct { pid_t pid; long at; } recent[1024]; static int nrecent;   /* fixed: a list size (memory, not a choice) */
 static int loader(const char *path) { const char *b = strrchr(path, '/'); return b && !strncmp(b + 1, "ld-linux", 8); }  /* fixed: the length of "ld-linux" */
+static long law_began;   /* when the marks were placed: a program started just before has its loader opened just after */
 static int just_started(pid_t pid) {      /* was this process's program just let start? (then the loader is its helper) */
     long t = now_ms();
     for (int i = 0; i < 1024; i++) if (recent[i].pid == pid && t - recent[i].at < 10000) { recent[i].pid = 0; return 1; }  /* fixed: the loader comes right after its program was let start (10 s even on a busy start); 1024: the list's size */
@@ -212,7 +213,8 @@ static int just_started(pid_t pid) {      /* was this process's program just let
 /* kind: 'x' a program or script to run, 's' a file a shell reads with "." or "source". */
 static int decide(pid_t pid, int fd, const char *path, char kind) {
     if (kind == 'x' && loader(path)) {
-        if (!just_started(pid) || !real_system_file(fd, path)) {
+        int settling = now_ms() - law_began < 3000;   /* fixed: the first 3 s after the Mask starts (or restarts): a program started a moment before it watched has its loader opened a moment after */
+        if ((!just_started(pid) && !settling) || !real_system_file(fd, path)) {
             char ex[64], who[PATH_MAX] = "-"; snprintf(ex, sizeof ex, "/proc/%d/exe", pid); ssize_t k = readlink(ex, who, sizeof who - 1); if (k > 0) who[k] = 0;  /* fixed: a list or buffer size (memory, not a choice) */
             say("LOADER", path, "-", who); return FAN_DENY; }
         return FAN_ALLOW;
@@ -279,7 +281,7 @@ static int fan;
 static void mark_all(void) {
     static char marked[64][PATH_MAX]; static int n;
     FILE *f = fopen("/proc/self/mounts", "r"); char dev[256], dir[PATH_MAX], type[64];
-    while (f && fscanf(f, "%255s %4095s %63s %*[^\n]", dev, dir, type) == 3) {  /* fixed: the brightest grey (a pixel's full value) */
+    while (f && fscanf(f, "%255s %4095s %63s %*[^\n]", dev, dir, type) == 3) {  /* fixed: field widths that fit the buffers (memory, not a choice) */
         if (strcmp(type, "ext4") && strcmp(type, "vfat") && strcmp(type, "tmpfs") && strcmp(type, "exfat") && strcmp(type, "ntfs3")
             && strcmp(type, "iso9660") && strcmp(type, "squashfs") && strcmp(type, "overlay") && strcmp(type, "fuseblk")) continue;
         int done = 0; for (int i = 0; i < n; i++) if (!strcmp(marked[i], dir)) done = 1;
@@ -294,7 +296,7 @@ int main(void) {
     fan = fanotify_init(FAN_CLASS_CONTENT | FAN_CLOEXEC, O_RDONLY | O_LARGEFILE | O_CLOEXEC);
     if (fan < 0) { perror("mask-law: fanotify"); return 1; }
     load_system(); if (!nsys) { fprintf(stderr, "mask-law: the built-in map is missing\n"); return 1; }
-    mark_all(); open_ask(); say("STARTED", "-", NULL, NULL);
+    mark_all(); law_began = now_ms(); open_ask(); say("STARTED", "-", NULL, NULL);
     mlockall(MCL_CURRENT | MCL_FUTURE); setpriority(PRIO_PROCESS, 0, -15);   /* (it must never wait for memory or a turn) */  /* fixed: as high as the keys' helper (golem-input) */
     int alive = open("/run/golem/mask-law.alive", O_WRONLY | O_CREAT | O_CLOEXEC, 0644);   /* the guard watches this: stuck = restarted */
     char buf[8192] __attribute__((aligned(__alignof__(struct fanotify_event_metadata))));

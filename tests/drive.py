@@ -183,7 +183,7 @@ ok("Bluetooth: off at every start with no helper running; pairing needs it on an
 # The Fn keys (the Auditor's item 10): sound up and down by the real keys; screen light and airplane mode answer.
 send("doas amixer -q set Master 50% unmute; rm -f /run/golem/fn-said 2>/dev/null; true"); wait("$ ", password="arise")
 mon("sendkey volumeup"); time.sleep(1); mon("sendkey volumeup"); time.sleep(2)
-send("cat /run/golem/fn-said; doas sh -c 'amixer get Master' | grep -o '[0-9]*%' | head -n 1 | sed 's/%//; s/^/VOL$((40+2))=/'")
+send("cat /run/golem/fn-said; doas sh -c 'amixer get Master' | grep -o '[0-9]*%' | head -n 1 | sed 's/%//' | sed \"s/^/VOL$((40+2))=/\"")
 wait("Sound: louder", timeout=20); r = wait("VOL42=", timeout=20, password="arise"); wait("$ ")
 send("for k in brightnessup brightnessdown airplane airplane; do doas golem-input key $k; done; ls /run/golem/airplane 2>/dev/null || echo PLANE-OFF-$((40+2))")
 wait("Screen light", timeout=30, password="arise"); wait("Airplane mode: on", timeout=20); wait("Airplane mode: off", timeout=20); wait("PLANE-OFF-42", timeout=20); wait("$ ")
@@ -426,8 +426,11 @@ send("echo 'echo PIPED-RAN-$((40+2))' | sh; echo 'echo PIPED-RAN-$((40+2))' | ba
 r = wait("PIPED-RAN-42", "hi\r", "RAN-42", timeout=60)
 if r != "RAN-42": fail("a script piped into a shell ran without being on the map")
 wait("PIPE-42", timeout=30); wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"piped into a shell\" | sed s/^/PIPEDLOG$((40+2))=/; rm -f /run/golem/alert'")
-if wait("PIPEDLOG42=0", "PIPEDLOG42=", timeout=30, password="arise") == "PIPEDLOG42=0": fail("a stopped piped script left no truth-log line")
+time.sleep(3)   # (the Mask's watch writes its lines every 2 s)
+send("doas sh -c '/usr/local/bin/mask truth 60 | grep -c \"piped into a shell\" | sed s/^/PIPEDLOG$((40+2))=/; rm -f /run/golem/alert'")
+if wait("PIPEDLOG42=0", "PIPEDLOG42=", timeout=30, password="arise") == "PIPEDLOG42=0":
+    wait("$ "); send("doas sh -c '/usr/local/bin/mask truth 12; cat /run/golem/mask-law.queue /run/golem/mask-law.work 2>&1 | tail -n 5'"); time.sleep(5)
+    fail("a stopped piped script left no truth-log line")
 wait("$ ")
 ok("a script piped into sh or bash (or fed from a file) is asked about: not on the map, stopped; the same text as a mapped file runs")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
@@ -716,8 +719,10 @@ ok("safe mode: picked from the boot menu it starts with every mod off (and says 
 # A missing golem/a.sum (the start room's fingerprint of room A's file list) is a Red alert, never a silent skip.
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum /mnt/golem/a.sum.away; umount /mnt; sync'"); wait("$ ", password="arise")
 send("doas reboot"); wait("ssword:", timeout=30); send("arise"); login("arise")
-send("sleep 35; cat /run/golem/check-failed /run/golem/alert 2>/dev/null; doas sh -c '/usr/local/bin/mask truth 40 | grep -c \"START CHECK COULDN.T RUN\"' | sed s/^/NOSUM$((40+2))=/")
-wait("golem/a.sum) is missing", timeout=90); r = wait("NOSUM42=0", "NOSUM42=", timeout=60, password="arise"); wait("$ ")
+send("sleep 35; cat /run/golem/check-failed /run/golem/alerts.log 2>/dev/null; doas sh -c '/usr/local/bin/mask truth 60 | grep \"loader started by itself\" | sed \"s/^/A LOADER STOP: /\"; /usr/local/bin/mask truth 40 | grep -c \"START CHECK COULDN.T RUN\" | sed s/^/NOSUM$((40+2))=/'")
+wait("golem/a.sum) is missing", timeout=90)
+if wait("A LOADER STOP: ", "NOSUM42=", timeout=60, password="arise") == "A LOADER STOP: ": wait("$ "); fail("the start had the program loader stopped (a false alarm): see the line above")
+r = "NOSUM42=" + ("0" if seen.startswith("0") else "1"); wait("$ ")
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum.away /mnt/golem/a.sum; umount /mnt; rm -f /run/golem/alert; sync'"); wait("$ ", password="arise")
 if r == "NOSUM42=0": fail("a missing golem/a.sum left no truth-log line")
 ok("a missing golem/a.sum is a Red alert and a truth-log line, not a silent skip")
@@ -759,12 +764,16 @@ def tty_colours(name):
     lit = [(px[i], px[i + 1], px[i + 2]) for i in range(0, min(len(px), w * h * 3), 3) if px[i] + px[i + 1] + px[i + 2] > 120]
     return lit
 mon("sendkey ctrl-alt-f2"); time.sleep(1)   # (the second text screen: plain text, nothing drawn over it)
-send("doas sh -c 'echo BW=$(/usr/local/bin/golem-setting bw); /usr/local/lib/golem/pages bw show | head -n 3; for i in 1 2 3 4 5 6; do echo GOLEM TINT TEST GOLEM TINT TEST > /dev/tty2; done; /usr/local/bin/golem-setting set nightlight strong >/dev/null; /usr/local/bin/golem-input look; sleep 1'")
+send("doas sh -c 'echo BW=$(/usr/local/bin/golem-setting bw); /usr/local/lib/golem/pages bw show | head -n 3; for i in 1 2 3 4 5 6; do printf \"\\033[1;36mGOLEM TINT TEST GOLEM TINT TEST\\033[0m\\n\" > /dev/tty2; done'")
 wait("BW=off", timeout=30, password="arise"); wait("$ "); time.sleep(2)
+plain = tty_colours("tty-plain")   # (bright cyan letters: not grey and not warm, so both checks below mean something)
+if not any(b - r > 60 for r, g, b in plain): fail("the test's cyan letters didn't show on the second text screen")
+send("doas sh -c '/usr/local/bin/golem-setting set nightlight strong >/dev/null; /usr/local/bin/golem-input look; sleep 1'"); wait("$ ", password="arise"); time.sleep(2)
 warm = False
 for attempt in range(3):           # (the screen may take a moment to redraw in its new colours)
     lit = tty_colours("tty-warm")
-    warm = bool(lit) and sum(b for r, g, b in lit) < 0.8 * sum(r for r, g, b in lit)
+    blue_red = lambda px: sum(b for r, g, b in px) / max(1, sum(r for r, g, b in px))
+    warm = bool(lit) and blue_red(lit) < 0.7 * blue_red(plain)   # (the night light takes blue away)
     if warm: break
     print(f"INFO: tint attempt {attempt}: {len(lit)} lit pixels, first {lit[:3]}"); time.sleep(2)
 send("doas sh -c '/usr/local/bin/golem-setting reset nightlight >/dev/null; /usr/local/bin/golem-setting set bw on >/dev/null; /usr/local/bin/golem-input look; sleep 1'"); wait("$ ", password="arise"); time.sleep(2)
@@ -816,6 +825,7 @@ ok("the lock screen hides the screen and nothing stops: a job ran right across i
 
 #@ part gada
 # GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).
+send("doas /usr/local/bin/busybox killall panel gada 2>/dev/null; sleep 2; true"); wait("$ ", password="arise")   # (only one program can hold the screen)
 send("echo 'first line' > ~/g.txt; doas -n /usr/local/bin/gada /home/lilgolemwitch/g.txt 2>/tmp/gada.log & sleep 8; touch /tmp/gada-dump-now; sleep 2"); wait("$ ", timeout=30)
 shown = screen_text("gada", sparse=True)
 if not ("first line" in shown and ("FILES" in shown or "g.txt" in shown)):
@@ -955,7 +965,10 @@ send("doas /usr/local/bin/busybox killall gada 2>/dev/null; sleep 1; true"); wai
 send("printf '' > ~/pasted.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/pasted.sh 2>/tmp/gt6.log & sleep 7; printf 'echo 1\\necho 2\\necho 3\\necho 4\\necho 5\\necho 6\\necho 7\\n' > /tmp/gada-paste-now; i=0; while [ -e /tmp/gada-paste-now ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 1"); wait("$ ", timeout=30)
 mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
 send("sh ~/pasted.sh 2>&1 | grep -c 'Mask stopped'; doas sh -c 'grep -q \"pasted.sh.*suggested room: private\" /home/.mask/asks.txt 2>/dev/null || /usr/local/bin/mask truth 20 | grep -q \"pasted.sh (fingerprint [0-9a-f]*; suggested room: private)\" && echo PASTED-$((40+2))'")
-wait("PASTED-42", timeout=30, password="arise"); wait("$ ")
+if wait("PASTED-42", timeout=30, password="arise", quiet=True) is None:
+    wait("$ "); send("doas sh -c 'grep pasted.sh /home/.mask/origin.txt /home/.mask/asks.txt; ls -l /run/golem/pasted; cat /run/golem/pasted; /usr/local/bin/mask truth 8; cat /tmp/gt6.log | tail -n 5'"); time.sleep(5)
+    fail("a file with a lot of pasted text wasn't asked about with the Private room suggested")
+wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("GADA: F5 runs a file as gada-run.txt says; Shift+F5 asks where (Private, Online, Cage) and ran it in the Private room; a lot of pasted text makes a file from outside (asked about, a room suggested)")
 

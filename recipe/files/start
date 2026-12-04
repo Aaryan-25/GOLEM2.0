@@ -149,7 +149,8 @@ if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
                         $bb umount /run/seedstart; }
                     [ -n "$lo" ] && /usr/bin/losetup -d "$lo"
                 fi
-                $bb umount /run/box
+                # (the seed's loop device lets go a moment later: try again, then let go when free)
+                i=0; while ! $bb umount /run/box 2>/dev/null; do i=$((i + 1)); [ $i -ge 10 ] && { /usr/bin/umount -l /run/box; break; }; $bb sleep 0.5; done   # fixed: up to 5 s for the loop device to let go
             fi
             $bb rm -rf /run/boxfiles
         fi
