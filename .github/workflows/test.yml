@@ -37,7 +37,7 @@ jobs:
     name: ${{ inputs.part }} at ${{ inputs.screen }}
     runs-on: ubuntu-latest
     timeout-minutes: 150      # (never hours: a stuck part is cut off)
-    env: { GH_TOKEN: "${{ github.token }}", PART: "${{ inputs.part }}" }
+    env: { GH_TOKEN: "${{ github.token }}", PART: "${{ inputs.part }}", PYTHONUNBUFFERED: "1" }
     steps:
       - name: Get the test files from the repo (with history, for the change notes)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -256,7 +256,7 @@ jobs:
             -vga none -device VGA,edid=on,xres=1366,yres=768 -display none -serial unix:ser2.sock,server,nowait \
             -monitor unix:mon2.sock,server,nowait &
           sleep 1
-          python3 tests/speed.py
+          timeout 1500 python3 tests/speed.py
           echo "quit" | socat - UNIX-CONNECT:mon2.sock >/dev/null || true; sleep 2
 
       - name: Check the letterbox, like you would in Windows afterwards
