@@ -63,8 +63,8 @@ scan)
 pair)
     is_on || { echo "Bluetooth is off. Turn it on first: doas bt on"; exit 1; }
     addr_ok "$2" || { echo "Which one? doas bt pair ADDRESS (the address from doas bt scan)."; exit 1; }
-    info=$(ctl "info $2"); name=$(echo "$info" | $bb sed -n 's/^[[:space:]]*Name: //p' | $bb head -n 1)
-    icon=$(echo "$info" | $bb sed -n 's/^[[:space:]]*Icon: //p' | $bb head -n 1)
+    info=$(ctl "info $2"); name=$(echo "$info" | $bb sed -n 's/^[[:space:]]*Name: //p' | /usr/bin/head -n 1)
+    icon=$(echo "$info" | $bb sed -n 's/^[[:space:]]*Icon: //p' | /usr/bin/head -n 1)
     case "$icon" in input-keyboard) kind=keyboard ;; input-mouse|input-tablet) kind=mouse ;; audio-*) kind=headphones ;; *) kind="${icon:-unknown kind}" ;; esac
     # The Lantern's question: a new device always needs your yes, typed.
     echo "Pair with \"${name:-no name}\" ($2, a $kind)?"

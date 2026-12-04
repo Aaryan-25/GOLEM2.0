@@ -118,7 +118,7 @@ if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
                 if [ $soff -gt $(( start / 2048 + size + 1024 )) ]; then                  # fixed: at least 1 GB past the new letterbox's end
                     $bb dd if=/run/box.tar of="$disk" bs=1M seek="$soff" conv=notrunc,fsync 2>/dev/null
                     ssum=$($bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
-                    $bb mkdir -p $FS/golem; echo "$soff $ssize $ssum" > $FS/golem/first-start.new && $bb mv $FS/golem/first-start.new $FS/golem/first-start; $bb sync
+                    $bb mkdir -p $FS/golem; echo "$soff $ssize $ssum" > $FS/golem/first-start.new && /usr/bin/mv $FS/golem/first-start.new $FS/golem/first-start; $bb sync
                     echo "<2>golem: letterbox files kept safe" > /dev/kmsg     # (the test cuts the power right here)
                 fi
                 $bb rm -f /run/box.tar

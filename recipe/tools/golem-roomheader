@@ -12,7 +12,7 @@ umask 077; t=/run/golem/data-hdr.img; $bb rm -f "$t"
 put() {   # put FOLDER: the copy goes there (only when it changed)
     $bb mkdir -p "$1" || return 1
     $bb cmp -s "$t" "$1/data-room-header.img" && return 0
-    $bb cp "$t" "$1/data-room-header.img.new" && $bb mv "$1/data-room-header.img.new" "$1/data-room-header.img"
+    $bb cp "$t" "$1/data-room-header.img.new" && /usr/bin/mv "$1/data-room-header.img.new" "$1/data-room-header.img"
 }
 n=0
 $bb mkdir -p /run/golem/hdr-start /run/golem/hdr-box

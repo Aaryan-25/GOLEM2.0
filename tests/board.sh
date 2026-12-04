@@ -55,6 +55,11 @@ fi
 n=0; for f in $SH $C $PY; do grep -qP '\t|[ \t]+$' "$f" 2>/dev/null && { [ $n -lt 5 ] && echo "      $f"; n=$((n + 1)); }; done
 [ "$n" = 0 ] && echo "  the one layout: no tabs, no spaces at line ends (shell, C, Python)" || gate "layout: $n files have tabs or spaces at line ends"
 
+echo "== Every toolbox tool our scripts use is on the toolbox list (else the cook stops)"
+lack=""; for t in $(cd recipe && grep -ho '\$bb [a-z0-9_.-]*' files/start files/udhcpc.script tools/* panel/pages panel/start-pages panel/golem-watch | cut -d' ' -f2 | sort -u); do
+    grep -qE "^$t( |$)" recipe/toolbox.txt || lack="$lack $t"; done
+[ -z "$lack" ] && echo "  every \$bb tool is in recipe/toolbox.txt" || gate "our scripts use toolbox tools not on recipe/toolbox.txt:$lack"
+
 echo "== No hidden numbers: every number a setting, or marked fixed with why (tests/numbers.py)"
 python3 tests/numbers.py | while IFS= read -r line; do
     case "$line" in *"no hidden numbers"*|"NUMBERS: 0 lines"*) echo "  $line" ;; *) gate "${line#NUMBERS: }" ;; esac
@@ -64,7 +69,7 @@ echo "== Every decision in DECISIONS.md linked to the test that proves it (tests
 python3 tests/decisions.py | while IFS= read -r line; do
     case "$line" in WARNING:*) gate "${line#WARNING: }" ;; *) echo "  $line" ;; esac
 done
-python3 tests/decisions.py | grep -q '^WARNING' || echo "  OK: every decision is linked to the test that proves it"
+[ "$(python3 tests/decisions.py | grep -c '^WARNING')" = 0 ] && echo "  OK: every decision is linked to the test that proves it"
 
 for chk in info-check docs-check; do
     [ -f "tests/$chk.sh" ] || continue
