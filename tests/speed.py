@@ -96,6 +96,7 @@ if "begin" in st and "end" in st:
     for k, v in sorted(st.items(), key=lambda kv: kv[1]):
         if prev: print(f"INFO:   {prev[0]} -> {k}: {v - prev[1]:.2f} s")
         prev = (k, v)
+ask("doas sh -c '/usr/local/bin/golem-setting set idle_lock never >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'")   # (the idle lock would take the screen during the long quiet stretches)
 mem = ask("free -m | grep Mem:") or ""
 nums = re.findall(r"\d+", mem)
 if len(nums) >= 2: print(f"INFO: memory after the start: {nums[1]} MB used of {nums[0]} MB")

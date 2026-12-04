@@ -97,6 +97,9 @@ login("arise"); ok("reached the login screen and logged in")
 
 send("doas sh -c 'echo DOAS-$((40+2))'"); wait("DOAS-42", password="arise"); wait("$ ")
 ok("doas works (admin rights after your password)")
+# (the test types on the screen with long pauses: the idle lock would take the screen; off during the test,
+# except where the lock itself is tested)
+send("doas sh -c '/usr/local/bin/golem-setting set idle_lock never >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'; echo NOLOCK-$((40+2))"); wait("NOLOCK-42", timeout=30); wait("$ ")
 
 # One password per start: the first screen logged in by itself after the unlock (and the Start panel
 # opened there). Close it, so the panel tests below can use the screen.
@@ -791,7 +794,7 @@ send("cat /sys/class/tty/tty0/active"); wait("tty12", timeout=20); wait("$ ")   
 for k in "arise": mon("sendkey " + k); time.sleep(0.3)
 mon("sendkey ret"); time.sleep(10)
 send("cat /sys/class/tty/tty0/active; ls /run/golem/locked 2>/dev/null || echo UNLOCKED-$((40+2))"); wait("tty1", timeout=20); wait("UNLOCKED-42", timeout=10); wait("$ ")
-send("doas sh -c '/usr/local/bin/golem-setting reset idle_lock >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
+send("doas sh -c '/usr/local/bin/golem-setting set idle_lock never >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
 send("sleep 75; tail -n 1 /tmp/across-lock"); wait("DONE", timeout=120); wait("$ ")
 ok("the lock screen hides the screen and nothing stops: a job ran right across it; no switching away; a wrong password keeps it locked, mine opens it")
 
