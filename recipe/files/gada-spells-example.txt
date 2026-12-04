@@ -1,0 +1,1 @@
+# GADA spells: one per line: name|command (Alt+S casts by name, Alt+1..9 by number)

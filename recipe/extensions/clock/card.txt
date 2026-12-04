@@ -1,0 +1,5 @@
+name=Clock
+does=Tells an Echo today's date and the time (it knows them before answering, and can ask).
+plugs=echo
+touches=nothing (only the laptop's clock)
+room=private

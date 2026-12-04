@@ -1,0 +1,5 @@
+name=Calculator
+does=Lets an Echo work out sums exactly (it writes USE calculator: 12*7+3 and gets the answer).
+plugs=echo
+touches=nothing
+room=private

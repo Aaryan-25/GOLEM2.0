@@ -17,6 +17,7 @@
 #   lab say RUN 'TEXT'             what it answers;  lab blind RUN RUN 'TEXT' then lab pick N 1|2|same
 #   lab vote RUN up|down 'ANSWER'  thumbs (a feedback run learns from them)
 #   lab data FILE NAME             the data lab: private bits and repeats out, a new version each time
+#   lab gguf RUN | lab echo RUN NAME   the run's brain for Echo; Make an Echo from this
 #   lab mix BRAIN BRAIN [SHARE]    two brains of the same shape mixed;  METHOD teacher: settings teacher=, brain=
 # Runs live in /home/.lab/runs; the engine in /home/.lab/engine. A run learns with no internet, as you,
 # in the Lab's room (its own kernel group: the Lantern and the Mask see it).
@@ -53,23 +54,24 @@ install)
         || { echo "Couldn't download it."; exit 1; }
     [ "$($bb sha256sum "$LAB/python.tgz" | $bb cut -d' ' -f1)" = "$PYSUM" ] || { $bb rm -f "$LAB/python.tgz"; echo "Its fingerprint is wrong: not used."; exit 1; }
     $bb rm -rf "$ENG" "$LAB/python"; $bb mkdir -p "$LAB/python"; $bb tar -xzf "$LAB/python.tgz" -C "$LAB/python"; $bb rm -f "$LAB/python.tgz"
+    /usr/local/bin/mask map-dir "$LAB/python" trusted >/dev/null          # (on the map: its fingerprint was checked)
     "$LAB/python/python/bin/python3" -m venv "$ENG" || exit 1
     echo "Getting the Lab's packages (several GB; each one's fingerprint is checked)..."
     "$ENG/bin/python3" -m pip install --quiet --require-hashes --no-deps --only-binary=:all: -r /usr/local/lib/golem/lab/lock.txt \
         || { echo "A package didn't arrive or its fingerprint was wrong."; exit 1; }
-    $bb chmod -R go+rX "$LAB/python" "$ENG"; truth "engine installed (Python $PY, packages pinned)"; echo "The Lab's engine is installed." ;;
+    $bb chmod -R go+rX "$LAB/python" "$ENG"; /usr/local/bin/mask map-dir "$ENG" trusted >/dev/null; truth "engine installed (Python $PY, packages pinned)"; echo "The Lab's engine is installed." ;;
 methods) echo "$METHODS" | while IFS='|' read -r m how fails; do echo "$m: $how"; echo "   When it fails: $fails"; done ;;
 new)
     name_ok "$2"; [ -d "$R/$2" ] && { echo "There's already a run called \"$2\"."; exit 1; }
     case "$3" in from-scratch|lora|qlora|feedback|teacher) ;; *) echo "Method: from-scratch, lora, qlora, feedback or teacher (lab methods)"; exit 1 ;; esac
     $bb mkdir -p "$R/$2"
     { echo "# $3. Every setting, with its starting value (and what happens if pushed too far, in lab show)."
-      echo "method=$3"; echo "seed=1"; echo "steps=500"; echo "lr=$([ "$3" = from-scratch ] && echo 0.003 || echo 0.0002)"
+      echo "method=$3"; echo "seed=$(/usr/local/bin/golem-setting lab_seed)"; echo "steps=$(/usr/local/bin/golem-setting lab_steps)"; echo "lr=$([ "$3" = from-scratch ] && echo 0.003 || echo 0.0002)"
       echo "batch=$([ "$3" = from-scratch ] && echo 16 || echo 4)"; echo "block=$([ "$3" = from-scratch ] && echo 64 || echo 256)"
       [ "$3" = from-scratch ] && { echo "layers=2"; echo "heads=2"; echo "width=64"; echo "dropout=0.0"; }
       [ "$3" != from-scratch ] && { echo "rank=8"; echo "brain="; echo "brain_billions=1.0"; }
       [ "$3" = teacher ] && echo "teacher="
-      echo "card_gb=4"; echo "data=data.txt"; } > "$R/$2/settings.txt"
+      echo "card_gb=$(/usr/local/bin/golem-setting lab_card_gb)"; echo "data=data.txt"; } > "$R/$2/settings.txt"
     [ -f "$4" ] && $bb cp "$4" "$R/$2/data.txt"
     [ -f "$R/$2/data.txt" ] && echo "data_version=$($bb sha256sum "$R/$2/data.txt" | $bb cut -c1-12)" >> "$R/$2/settings.txt"
     $bb chown -R "$me" "$R/$2"; truth "run $2 made ($3)"; echo "Run \"$2\" made ($3)." ;;
@@ -121,9 +123,20 @@ data)  # the data lab: private bits out (e-mails, phone numbers, links), empty a
        echo "Kept as $o (version $v; a run notes which version it learned from)." ;;
 mix)   [ -d "$2" ] && [ -d "$3" ] || { echo "Use: lab mix BRAIN-FOLDER BRAIN-FOLDER [SHARE 0.5]"; exit 1; }
        $bb mkdir -p "$LAB/mixes"; $bb chown "$me" "$LAB/mixes"; py mix.py "$2" "$3" "${4:-0.5}" && truth "two brains mixed" ;;
+gguf)  # the run's brain as one GGUF file (its add-on merged in), for Echo's engine
+       need_run "$2"; m=$($bb grep '^method=' "$R/$2/settings.txt" | $bb cut -d= -f2)
+       [ "$m" = from-scratch ] && { echo "A tiny brain from scratch is the Lab's own kind; Echo's engine reads brains from lora, qlora, feedback or teacher runs."; exit 1; }
+       [ -f /home/.echo/engine/lab-tools/convert_hf_to_gguf.py ] || { echo "Echo's engine (with the converter) isn't installed: echoes install"; exit 1; }
+       $bb mkdir -p "$LAB/tools"; $bb cp -r /home/.echo/engine/lab-tools/. "$LAB/tools/"; $bb chown -R "$me" "$LAB/tools"
+       py merge.py "$R/$2" "$LAB/tools" && echo "Made: $R/$2/brain.gguf" ;;
+echo)  # Make an Echo from this run: its brain goes on Echo's shelf, and a new Echo uses it
+       need_run "$2"; name_ok "$3"; [ -s "$R/$2/brain.gguf" ] || "$0" gguf "$2" || exit 1
+       /usr/local/bin/echoes brain local "lab-$2" "$R/$2/brain.gguf" text && /usr/local/bin/echoes new "$3" "lab-$2" >/dev/null \
+         && /usr/local/bin/echoes set "$3" kind learned >/dev/null; /usr/local/bin/echoes set "$3" trained_from "$2" >/dev/null
+       truth "Echo $3 made from run $2"; echo "Echo \"$3\" is made from run $2 (its brain: lab-$2)." ;;
 compare) shift; printf '%-16s %-14s %-16s %-16s %-8s %s\n' run method learning testing seconds blind-wins
        for r in "$@"; do need_run "$r"; v() { $bb grep "^$1=" "$R/$r/results.txt" 2>/dev/null | $bb cut -d= -f2; }
            printf '%-16s %-14s %-16s %-16s %-8s %s\n' "$r" "$($bb grep '^method=' "$R/$r/settings.txt" | $bb cut -d= -f2)" "$(v final_learning_loss)" "$(v final_testing_loss)" "$(v seconds)" "$($bb cat "$R/$r/blind.txt" 2>/dev/null | $bb wc -l)"; done ;;
 note)  need_run "$2"; echo "$(date '+%F %T') $3" >> "$R/$2/notebook.txt"; echo "Noted." ;;
-*) /usr/bin/sed -n '2,24p' "$0"; exit 1 ;;
+*) /usr/bin/sed -n '2,25p' "$0"; exit 1 ;;
 esac

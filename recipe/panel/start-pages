@@ -32,13 +32,15 @@ fi
 case "$page.$verb" in
 continue.show) echo "row|Back to where I was||back|Closes the Start panel (type start to open it again)." ;;
 continue.do)   echo "EXIT 0" ;;
-gada.show)     echo "row|Open GADA||gada|The editor and terminal (F1 shows every key; Ctrl+Q closes it)." ;;
-gada.do)       echo "EXIT 20" ;;
+gada.show)     echo "row|Open GADA||gada|The editor and terminal (F1 shows every key; Ctrl+Q closes it)."
+               echo "row|Open the terminal, full screen||term|GADA's terminal on the whole screen (also Ctrl+Alt+T anywhere)." ;;
+gada.do)       case "$act" in term) echo "EXIT 21" ;; *) echo "EXIT 20" ;; esac ;;
 echochat.show)
     [ -x /home/.echo/engine/bin/llama-completion ] || echo "row|Install Echo's engine||install|A separate download (fingerprint-checked); the Lantern must be lit."
     [ -e /run/golem/echo-stop ] && echo "row|Echos are stopped (STOP)|go|go|Enter: they may answer again."
     for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
-        echo "ask|Talk to $n||say $n|Type, then Enter: $n answers (offline, in its own room)."; done
+        echo "ask|Talk to $n||say $n|Type, then Enter: $n answers (offline, in its own room)."
+        [ -z "$shown" ] && { m=$($bb sed -n 's/^mood=//p' "$d/card.txt" | $bb tail -n 1); m=${m:-idle}; [ -f "/home/.golem/avatars/$n/$m.png" ] && echo "pic|/home/.golem/avatars/$n/$m.png|||"; shown=1; }; done
     [ -s /run/golem/echo-last ] && $bb tail -n 6 /run/golem/echo-last | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done
     echo "row|STOP every Echo||stop|Ctrl+Alt+End does it from anywhere." ;;
 echochat.do)

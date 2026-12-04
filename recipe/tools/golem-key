@@ -1,0 +1,39 @@
+#!/usr/local/bin/sh
+# golem-key: my own update key (the Council, 3 Dec evening): updates are accepted only if signed with it.
+# The key is kept encrypted with its own password (in the data room), plus a backup copy I keep.
+#   doas golem-key new          make my key (asks a password for it, twice); its public half goes into
+#                               the system (/etc/golem/update-key.pub, kept across updates)
+#   doas golem-key backup [DIR] a copy of the (still encrypted) key, to keep somewhere safe
+#   doas golem-key restore FILE bring a backed-up key back
+#   doas golem-key sign FILE    sign a file (asks the key's password) -> FILE.sig
+#   golem-key verify FILE       is FILE.sig a good signature by my key?
+#   golem-key                   is there a key, and its fingerprint
+bb=/usr/local/bin/busybox
+K=/home/.golem/keys; PUB=/etc/golem/update-key.pub; O=/usr/bin/openssl
+ask() { [ -n "$GK_PASS" ] && return; printf '%s' "$1" >&2; /usr/bin/stty -echo 2>/dev/null; read -r GK_PASS; /usr/bin/stty echo 2>/dev/null; echo >&2; export GK_PASS; }
+admin() { [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-key $1"; exit 1; }; }
+case "$1" in
+"") [ -f "$PUB" ] && echo "My update key: $($bb sha256sum "$PUB" | $bb cut -c1-16) (made $(/usr/bin/stat -c %y "$PUB" | $bb cut -c1-10))" || echo "No update key yet: doas golem-key new" ;;
+new) admin new; [ -f "$K/update.key" ] && [ "$2" != again ] && { echo "There's already a key (doas golem-key new again replaces it; updates signed with the old one won't be accepted)."; exit 1; }
+     ask "Key password: "; p1=$GK_PASS; unset GK_PASS; ask "The same again: "; [ "$p1" = "$GK_PASS" ] || { echo "Not the same: no key made."; exit 1; }
+     [ ${#GK_PASS} -ge 8 ] || { echo "At least 8 letters, please."; exit 1; }
+     $bb mkdir -p "$K"; $bb chmod 755 /home/.golem; $bb chmod 700 "$K"
+     $O genpkey -algorithm ed25519 -aes-256-cbc -pass env:GK_PASS -out "$K/update.key.new" 2>/dev/null && $bb chmod 600 "$K/update.key.new" \
+       && $O pkey -in "$K/update.key.new" -passin env:GK_PASS -pubout -out "$K/update.pub" 2>/dev/null || { echo "The key couldn't be made."; exit 1; }
+     /usr/bin/mv "$K/update.key.new" "$K/update.key"; $bb cp "$K/update.pub" "$PUB"; $bb chmod 644 "$PUB"
+     /usr/local/bin/mask log key "update key made ($($bb sha256sum "$PUB" | $bb cut -c1-16))" >/dev/null 2>&1
+     echo "Your update key is made. Keep a backup: doas golem-key backup" ;;
+backup) admin backup; [ -f "$K/update.key" ] || { echo "No key yet."; exit 1; }
+     d=${2:-/home/${DOAS_USER:-lilgolemwitch}}; $bb cp "$K/update.key" "$d/golem-update-key.BACKUP"; $bb chown "${DOAS_USER:-lilgolemwitch}" "$d/golem-update-key.BACKUP" 2>/dev/null
+     echo "A backup (still locked with the key's password): $d/golem-update-key.BACKUP. Keep it off this laptop too." ;;
+restore) admin restore; [ -f "$2" ] || exit 1; ask "Key password: "
+     $O pkey -in "$2" -passin env:GK_PASS -pubout -out /tmp/gk.pub 2>/dev/null || { echo "That key doesn't open with this password."; exit 1; }
+     $bb mkdir -p "$K"; $bb cp "$2" "$K/update.key"; $bb chmod 600 "$K/update.key"; /usr/bin/mv /tmp/gk.pub "$K/update.pub"; $bb cp "$K/update.pub" "$PUB"; echo "The key is back." ;;
+sign) admin sign; [ -f "$2" ] && [ -f "$K/update.key" ] || { echo "Use: doas golem-key sign FILE (and make a key first: doas golem-key new)"; exit 1; }
+     ask "Key password (to sign): "
+     $O pkeyutl -sign -rawin -inkey "$K/update.key" -passin env:GK_PASS -in "$2" -out "$2.sig" 2>/dev/null || { echo "Not signed (wrong key password?)."; exit 1; }
+     /usr/local/bin/mask log key "signed $($bb sha256sum "$2" | $bb cut -c1-16) ($2)" >/dev/null 2>&1; echo "Signed: $2.sig" ;;
+verify) [ -f "$PUB" ] || { echo "No update key on this system."; exit 1; }
+     $O pkeyutl -verify -rawin -pubin -inkey "$PUB" -in "$2" -sigfile "${3:-$2.sig}" >/dev/null 2>&1 && echo "Signed by my key." || { echo "NOT signed by my key."; exit 1; } ;;
+*) /usr/bin/sed -n '2,11p' "$0"; exit 1 ;;
+esac

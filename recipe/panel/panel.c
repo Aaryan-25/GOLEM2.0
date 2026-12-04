@@ -34,7 +34,7 @@
 /* ---------- Animation levels ---------- */
 enum { ULTRA, LIGHT, MID, FULL, AUTO };
 static const char *LEVEL_NAME[] = {"ultra-light", "light", "mid", "full", "auto"};
-static const int GRAINS[] = {0, 1200, 4000, 10000};      /* sand grains per page change */
+static int GRAINS[] = {0, 1200, 4000, 10000};      /* sand grains per page change */
 static const float DRIFT[] = {0, 1.0f, 2.0f, 3.0f};       /* how far things float, in pixels */
 static int chosen = AUTO, level = MID;
 
@@ -48,7 +48,7 @@ static int W, H;
 #include "letters.h"
 typedef struct { float size; } Font;          /* the letters themselves live in letters.h */
 static Font f_small, f_big, f_tab;
-static float light_x, light_y;               /* where the cursor light should go (set while drawing) */
+static float light_x, light_y, light_reach = 0.35f;               /* where the cursor light should go (set while drawing) */
 static void font_load(Font *f, const char *path, float size) { (void)path; f->size = size; }
 static float text_width(Font *f, const char *s) { return L_width(s, f->size); }
 /* Draws text with its top-left at (x, y). */
@@ -78,7 +78,7 @@ static Page PAGES[MAXP];
 static int NPAGES;
 
 /* One row of a page: KIND|label|value|action|help */
-enum { K_ROW, K_ASK, K_SECRET, K_SURE, K_TEXT };
+enum { K_ROW, K_ASK, K_SECRET, K_SURE, K_TEXT, K_PIC };
 typedef struct { int kind; char label[96], value[64], action[128], help[200]; } Row;
 #define MAXR 120
 static Row rows[MAXR];
@@ -130,11 +130,13 @@ static void add_row(char *l) {
     }
     Row *r = &rows[nrows]; memset(r, 0, sizeof *r);
     r->kind = !strcmp(f[0], "ask") ? K_ASK : !strcmp(f[0], "secret") ? K_SECRET : !strcmp(f[0], "sure") ? K_SURE
-            : !strcmp(f[0], "text") ? K_TEXT : K_ROW;
+            : !strcmp(f[0], "text") ? K_TEXT : !strcmp(f[0], "pic") ? K_PIC : K_ROW;
     snprintf(r->label, 96, "%s", f[1] ? f[1] : ""); snprintf(r->value, 64, "%s", f[2] ? f[2] : "");
     snprintf(r->action, 128, "%s", f[3] ? f[3] : ""); snprintf(r->help, 200, "%s", f[4] ? f[4] : "");
+    if (r->kind == K_PIC) { snprintf(r->help, 200, "%s", f[1] ? f[1] : ""); r->label[0] = 0; }    /* pic|PATH: a picture beside the rows */
     nrows++;
 }
+static int start_mode;
 static int look_changed, exit_with = -1;      /* "EXIT n": the panel closes with code n (the Start panel) */
 static void add_line(char *l) {
     if (!strcmp(l, "LOOK")) look_changed = 1; else if (!strncmp(l, "EXIT ", 5)) exit_with = atoi(l + 5); else say(l);
@@ -145,7 +147,7 @@ static void list_pages(void) {
     npage_ids = 0;
     for (int i = 0; i < NPAGES; i++) if (PAGES[i].tab == tab) page_ids[npage_ids++] = i;
 }
-static int selectable(int i) { return i >= 0 && i < nrows && rows[i].kind != K_TEXT; }
+static int selectable(int i) { return i >= 0 && i < nrows && rows[i].kind != K_TEXT && rows[i].kind != K_PIC; }
 static void first_selectable(void) { sel_item = 0; while (sel_item < nrows && !selectable(sel_item)) sel_item++; if (sel_item >= nrows) sel_item = 0; }
 
 /* Fills the right side for the page you're on. */
@@ -156,6 +158,38 @@ static void open_page(void) {
 }
 static void load_look(void);
 static void draw_all(void);
+/* Info (key I, everywhere): two layers, Simple and Deep, from /usr/local/share/golem/info/ID.txt
+ * ("simple:" lines, then "deep:" lines). Tab switches the layer; Up/Down scroll; I or Esc closes. */
+static int info_on, info_deep, info_top; static char *info_text;
+static char *info_load(const char *id) {
+    char p[256]; snprintf(p, sizeof p, "/usr/local/share/golem/info/%s.txt", id);
+    FILE *f = fopen(p, "r"); if (!f) return NULL; fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    char *t = malloc(n + 1); n = fread(t, 1, n, f); t[n] = 0; fclose(f); return t;
+}
+static void info_open(void) {
+    free(info_text); info_text = npage_ids ? info_load(PAGES[page_ids[sel_page]].id) : NULL;
+    if (!info_text) { char t[64]; snprintf(t, sizeof t, "tab-%s", TABS[tab]); for (char *c = t; *c; c++) *c = tolower((unsigned char)*c) == ' ' ? '-' : tolower((unsigned char)*c); info_text = info_load(t); }
+    if (!info_text) info_text = strdup("simple:\nNo Info for this yet.\ndeep:\nNo Info for this yet.\n");
+    info_on = 1; info_deep = 0; info_top = 0;
+}
+static void draw_info(void) {
+    if (!info_on || !info_text) return;
+    SDL_SetRenderDrawColor(ren, paper, paper, paper, 245); SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
+    const char *part = strstr(info_text, info_deep ? "deep:" : "simple:"); if (!part) part = info_text; else part = strchr(part, '\n') ? strchr(part, '\n') + 1 : part;
+    const char *end = info_deep ? NULL : strstr(part, "deep:");
+    text(&f_big, info_deep ? "Info: deep  (Tab: simple)" : "Info: simple  (Tab: deep)", W * 0.08f, H * 0.06f, 1);
+    float y = H * 0.14f, lh = f_small.size * 1.35f; int line = 0, maxc = (int)(W * 0.84f / (f_small.size * 0.42f));
+    for (const char *c = part; *c && (!end || c < end) && y < H * 0.9f; ) {
+        int n = strcspn(c, "\n"); if (end && c + n > end) n = end - c;
+        const char *s = c; int left = n;
+        do { int k = left > maxc ? maxc : left; if (k < left) { int b = k; while (b > 0 && s[b] != ' ') b--; if (b > maxc / 2) k = b; }
+             if (line++ >= info_top) { char tline[600]; snprintf(tline, sizeof tline, "%.*s", k, s); text(&f_small, tline, W * 0.08f, y, tline[0] == '#' ? 1 : 0.85f); y += lh; }
+             s += k; left -= k; while (left > 0 && *s == ' ') { s++; left--; } } while (left > 0);
+        c += n; if (*c == '\n') c++;
+    }
+    text(&f_small, "Up / Down  scroll      Tab  simple or deep      I or Esc  close      F  find (Info too)", W * 0.08f, H * 0.94f, 0.4f);
+}
+
 /* Runs the choice on the selected row, shows what it said, and refreshes the page. */
 static void act(void) {
     Row *r = &rows[sel_item]; char action[128]; snprintf(action, 128, "%s", r->action);
@@ -178,7 +212,7 @@ static void find(void) {
     nfound = 0; if (!*input) return;
     char q[128]; for (int i = 0; input[i] && i < 127; i++) { q[i] = tolower((unsigned char)input[i]); q[i + 1] = 0; }
     for (int i = 0; i < NPAGES && nfound < 12; i++) {
-        char hay[160]; snprintf(hay, 160, "%s %s %s", PAGES[i].name, PAGES[i].words, TABS[PAGES[i].tab]);
+        char hay[8192]; char *inf = info_load(PAGES[i].id); snprintf(hay, sizeof hay, "%s %s %s %s", PAGES[i].name, PAGES[i].words, TABS[PAGES[i].tab], inf ? inf : ""); free(inf);
         for (char *c = hay; *c; c++) *c = tolower((unsigned char)*c);
         if (strstr(hay, q)) found[nfound++] = i;
     }
@@ -231,8 +265,15 @@ static void draw_content(float ox, float oy) {
     int fit = (int)((content.h * 0.72f) / lh);
     if (sel_item < top_item) top_item = sel_item;
     if (sel_item >= top_item + fit) top_item = sel_item - fit + 1;
+    for (int i = 0; i < nrows; i++) if (rows[i].kind == K_PIC) {          /* an Echo's picture (black and white) */
+        static SDL_Texture *pic; static char pic_path[200]; static int pw, ph;
+        if (strcmp(pic_path, rows[i].help)) { if (pic) SDL_DestroyTexture(pic); pic = NULL; snprintf(pic_path, sizeof pic_path, "%s", rows[i].help);
+            int c; unsigned char *px = stbi_load(pic_path, &pw, &ph, &c, 4);
+            if (px) { pic = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, pw, ph); SDL_UpdateTexture(pic, NULL, px, pw * 4); SDL_SetTextureBlendMode(pic, SDL_BLENDMODE_BLEND); stbi_image_free(px); } }
+        if (pic) { SDL_FRect d = {content.x + content.w - pw - 20 + ox, content.y + oy, pw, ph}; SDL_RenderTexture(ren, pic, NULL, &d); }
+    }
     for (int i = top_item; i < nrows && i < top_item + fit; i++) {
-        Row *r = &rows[i];
+        Row *r = &rows[i]; if (r->kind == K_PIC) continue;
         if (focus_right && i == sel_item) { light_x = content.x + 60; light_y = y;
             float pulse = level >= MID ? 0.10f + 0.06f * sinf(SDL_GetTicks() / 300.0f) : 0.14f;
             fill(content.x + ox - 10, y - 4, content.w - 20, lh, pulse);
@@ -258,7 +299,7 @@ static void draw_content(float ox, float oy) {
 static void draw_all(void) {
     float t = SDL_GetTicks() / 1000.0f;
     float ox = DRIFT[level] * sinf(t * 0.7f), oy = DRIFT[level] * cosf(t * 0.5f);
-    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_light_to(light_x, light_y, W * 0.35f);
+    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_light_to(light_x, light_y, W * light_reach);
     SDL_SetRenderDrawColor(ren, paper, paper, paper, 255); SDL_RenderClear(ren);
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
 
@@ -316,9 +357,10 @@ static void draw_all(void) {
         if (*input && !nfound) text(&f_small, "Nothing found.", W * 0.2f, fy, 0.6f);
     }
     text(&f_small, finding ? "Type a word      Up / Down  move      Enter  go there      Esc  back"
-                           : "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back      F  find",
+                           : "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back      F  find      I  Info      R  starting value",
          W * 0.05f, H * 0.94f, 0.35f);
 
+    draw_info();
     /* Night light: a warm (or, with the black-and-white filter, grey) veil over everything */
     if (strcmp(night, "off")) {
         Uint8 a = !strcmp(night, "strong") ? 70 : 35;
@@ -391,6 +433,9 @@ void load_look(void) {
     font_load(&f_small, FONT_LATIN, H / 36.0f * k);
     font_load(&f_big, FONT_LATIN, H / 26.0f * k);
     font_load(&f_tab, FONT_LATIN, H / 22.0f * k);
+    { char v[16]; const char *k[] = {"sand_grains_light", "sand_grains_mid", "sand_grains_full"};
+      for (int i = 0; i < 3; i++) { snprintf(v, sizeof v, "%d", GRAINS[i + 1]); setting(k[i], v, sizeof v); int g = atoi(v); GRAINS[i + 1] = g < 0 ? 0 : g > 20000 ? 20000 : g; }
+      snprintf(v, sizeof v, "35"); setting("letters_light_reach", v, sizeof v); light_reach = atoi(v) / 100.0f; }
     chosen = AUTO;
     for (int i = 0; i < AUTO; i++) if (!strcmp(anim, LEVEL_NAME[i])) chosen = i;
     if (chosen == AUTO && measured < 0) measured = measure();
@@ -402,11 +447,11 @@ static void check_alert(void) {
     static Uint64 last; if (SDL_GetTicks() - last < 1000) return; last = SDL_GetTicks();
     FILE *f = fopen("/run/golem/alert", "r"); if (!f) return;
     char m[200] = {0}; if (fgets(m, sizeof m, f)) m[strcspn(m, "\n")] = 0; fclose(f);
-    if (alert_left <= 0 || strcmp(m, alert_msg)) { snprintf(alert_msg, sizeof alert_msg, "%s", m); alert_left = 3; }
+    if (alert_left <= 0 || strcmp(m, alert_msg)) { snprintf(alert_msg, sizeof alert_msg, "%s", m); { char n[8] = "3"; setting("alert_presses", n, sizeof n); alert_left = atoi(n) > 0 ? atoi(n) : 3; } }
 }
 
 int main(int argc, char **argv) {
-    if (argc > 1 && !strcmp(argv[1], "start")) PAGES_SH = "/usr/local/lib/golem/start-pages";
+    if (argc > 1 && !strcmp(argv[1], "start")) { PAGES_SH = "/usr/local/lib/golem/start-pages"; start_mode = 1; }
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "panel: can't open the screen: %s\n", SDL_GetError()); return 1; }
     win = SDL_CreateWindow("GOLEM2.0", 0, 0, SDL_WINDOW_FULLSCREEN);
     ren = win ? SDL_CreateRenderer(win, NULL) : NULL;
@@ -414,7 +459,7 @@ int main(int argc, char **argv) {
     SDL_SetRenderVSync(ren, 1);
     SDL_GetWindowSizeInPixels(win, &W, &H);
     L_init(ren, FONT_LATIN, FONT_DEVA);
-    grains = malloc(sizeof(Grain) * GRAINS[FULL]);
+    grains = malloc(sizeof(Grain) * 20000);
     content = (SDL_FRect){W * 0.36f, H * 0.2f, W * 0.6f, H * 0.7f};
     pages_run("index", "", "", add_page);
     if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
@@ -436,6 +481,14 @@ int main(int argc, char **argv) {
                 SDL_Keycode k = e.key.key;
                 if (alert_left > 0) {                                   /* a red alert takes every key */
                     if (k == SDLK_SPACE && --alert_left == 0) remove("/run/golem/alert");
+                } else if (info_on) {
+                    if (k == SDLK_ESCAPE || k == SDLK_I) info_on = 0; else if (k == SDLK_TAB) { info_deep = !info_deep; info_top = 0; }
+                    else if (k == SDLK_DOWN) info_top++; else if (k == SDLK_UP && info_top) info_top--;
+                    else if (k == SDLK_PAGEDOWN) info_top += 15; else if (k == SDLK_PAGEUP) info_top = info_top > 15 ? info_top - 15 : 0;
+                } else if (!typing && !finding && k == SDLK_I) { info_open();
+                } else if (!typing && !finding && k == SDLK_R && focus_right && selectable(sel_item) && npage_ids && !strncmp(PAGES[page_ids[sel_page]].id, "set-", 4)) {   /* R: back to its starting value */
+                    char a[160]; snprintf(a, sizeof a, "reset %s", rows[sel_item].action); nlines = 0;
+                    pages_run(PAGES[page_ids[sel_page]].id, "do", a, add_line); int keep = sel_item; open_page(); if (selectable(keep)) sel_item = keep;
                 } else if (finding) {
                     if (k == SDLK_ESCAPE) { finding = 0; SDL_StopTextInput(win); input[0] = 0; sel_item = 0; first_selectable(); }
                     else if (k == SDLK_BACKSPACE && *input) { input[strlen(input) - 1] = 0; find(); sel_item = 0; }
@@ -468,6 +521,7 @@ int main(int argc, char **argv) {
             }
             got = SDL_PollEvent(&e);
         }
+        if (start_mode && !access("/run/golem/want-terminal", F_OK)) { unlink("/run/golem/want-terminal"); exit_with = 21; }   /* Ctrl+Alt+T */
         if (exit_with >= 0) { if (scenery) SDL_DestroyTexture(scenery); SDL_Quit(); return exit_with; }
         check_alert();
         if (!access("/tmp/panel-dump-now", F_OK)) { dump = fopen("/tmp/panel-drawn.txt", "w"); unlink("/tmp/panel-dump-now"); }

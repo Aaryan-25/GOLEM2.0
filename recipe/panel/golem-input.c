@@ -15,6 +15,7 @@
  */
 #include <dirent.h>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <linux/input.h>
 #include <poll.h>
 #include <signal.h>
@@ -151,6 +152,8 @@ static void panic_key(const struct input_event *ev) {
     } else if (ev->code == KEY_END && ev->value == 1 && ctrl && alt) {      /* Echo's STOP key */
         pid_t p = fork();
         if (p == 0) { execl("/usr/local/bin/echoes", "echoes", "stop", (char *)0); _exit(1); }
+    } else if (ev->code == KEY_T && ev->value == 1 && ctrl && alt) {        /* Ctrl+Alt+T: the terminal, full screen */
+        int f = open("/run/golem/want-terminal", O_WRONLY | O_CREAT | O_TRUNC, 0666); if (f >= 0) { fchmod(f, 0666); close(f); }
     }
 }
 static void idle(void) {

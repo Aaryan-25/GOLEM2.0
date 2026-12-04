@@ -1,0 +1,59 @@
+# Every setting in GOLEM2.0, in one list (the Council, 3 Dec evening: everything a setting, as far as it's good to be).
+# One per line: area|key|starting value|safe range (lo-hi for numbers, or the choices)|what it does, in plain words.
+# The values I choose live in /etc/golem/settings.conf; R on a setting (or "golem-setting reset KEY") brings back the start.
+look|animations|auto|auto,ultra-light,light,mid,full|How much moves: sand, drift, the letters' aura and writhe (Ultra light: still).
+look|face|white-on-black|white-on-black,black-on-white|Silver letters on black, or ink on white (Negative).
+look|textsize|normal|small,normal,big,huge|How big the letters are in FATE and the Start panel.
+look|nightlight|off|off,soft,strong|A warm veil in the evening (grey with the black-and-white filter).
+look|bw|off|off,on|The black-and-white filter for the text screens too.
+look|look_pack|none|text|Which imported look pack is used (MIMIC > Import look).
+look|letters_light_reach|35|10-90|How far the cursor light reaches, as a share of the screen's width.
+look|sand_grains_light|1200|0-4000|Grains of sand on a page change, at the Light level.
+look|sand_grains_mid|4000|0-8000|Grains of sand on a page change, at the Mid level.
+look|sand_grains_full|10000|0-20000|Grains of sand on a page change, at the Full level.
+alerts|alert_battery|10|1-50|The battery level (%) that raises a Red alert.
+alerts|alert_disk|90|50-99|How full (%) a disk may get before a Red alert.
+alerts|alert_usb|on|on,off|A Red alert when a new USB device asks to come in.
+alerts|alert_presses|3|1-10|How many Space presses dismiss a Red alert.
+power|idle_dim|2|1-60|Minutes without a key before the screen dims.
+power|idle_lock|5|1-120|Minutes without a key before the screen locks.
+keys|key_repeat|normal|slow,normal,fast|How soon and how quickly a held key repeats.
+lantern|lantern_blocklist|on|on,off|Trackers and ads from the blocklist answer nowhere.
+lantern|asus_relays|on|on,off|Reach the Asus through Tailscale's relays when a direct path fails.
+lantern|asus_sync_minutes|5|1-120|How often the chosen folders sync with the Asus.
+lantern|parts_send|auto|auto,ask|Send the laptop's part list at start by itself, or ask first.
+mask|mask_ransom_files|150|20-2000|How many of my files a program may change...
+mask|mask_ransom_seconds|10|2-120|...in this many seconds before it's paused (the ransomware stop).
+mask|mask_law_quiet_seconds|30|5-600|How long the map's guard waits before saying again that the same program was stopped.
+mask|mask_outside_minutes|5|1-120|How often the Asus and the pendrive check each other's fingerprints.
+echo|echo_diary_lines|30|0-500|How many past lines of its diary an Echo reads before answering.
+echo|echo_notes_chars|6000|0-100000|How much of its notes folder an Echo reads (letters).
+echo|echo_samples_chars|2400|0-20000|How much of its fed messages an Echo reads to copy how the person talks (letters).
+echo|echo_remembered_max|50|1-500|How many lines an Echo's remembered list keeps (the oldest go first).
+echo|echo_ext_seconds|120|5-3600|How long an extension an Echo uses may work before it's stopped.
+echo|echo_ext_output|2000|100-20000|How much of an extension's answer an Echo gets back (letters).
+echo|echo_creativity|0.7|0-2|A new Echo's creativity (0: always the same answer; higher: more surprising).
+echo|echo_length|200|10-4000|How long a new Echo's answers may be (pieces of words).
+echo|echo_remember_tokens|2048|256-32768|How much a new Echo can hold in mind at once (pieces of words).
+lab|lab_steps|500|1-1000000|How many steps a new Lab run learns for.
+lab|lab_seed|1|0-999999|A new Lab run's seed (the same seed gives the same result).
+lab|lab_card_gb|4|1-48|The memory of the graphics card the Lab plans for (GB; the Asus has 4).
+gada|gada_autosave_ms|2000|500-60000|How long after my last key GADA saves by itself (milliseconds).
+gada|gada_undo|40|5-500|How many steps Ctrl+Z can go back.
+gada|gada_suggest_after|3|1-10|How many letters before GADA offers words from my files.
+gada|gada_panel_width|35|15-70|How wide an extension's panel is, as a share of the screen.
+gada|gada_panel_max_lines|2000|10-100000|How many lines of the open file GADA sends to a panel.
+gada|gada_echo||text|Which Echo the Echo panel talks to (empty: the first one).
+gada|gada_letters_per_height|46|20-80|Letter size: the screen's height divided by this (smaller number: bigger letters).
+terminal|terminal_shell|bash|bash,toolbox|The terminal's shell: bash (blocks, ✓/✗, prompt pieces) or the toolbox's sh.
+terminal|terminal_scrollback|10000|500-200000|How many lines each terminal keeps to scroll back to.
+terminal|terminal_history|10000|100-1000000|How many past commands are kept for searching and suggestions.
+terminal|terminal_drawer_rows|14|4-60|How tall GADA's drawer terminal is (lines).
+terminal|terminal_suggestions|on|on,off|Faint suggestions from history while typing (Right takes one).
+terminal|terminal_dim_older|on|on,off|Older commands' output gets dimmer.
+terminal|terminal_careful|on|on,off|A warning before commands that can erase a disk or the system.
+terminal|terminal_graveyard|on|on,off|rm moves things to the graveyard (restorable) instead of deleting.
+terminal|terminal_long_seconds|10|1-3600|A note on the bottom line when a command that took longer than this ends.
+terminal|terminal_watch_seconds|2|1-3600|How often watch runs its command again.
+terminal|terminal_explainer_echo||text|An Echo that explains failed commands (after your y); empty: plain words only.
+mods|mods_safe_key|on|on,off|The safe-mode entry in the start menu (GOLEM2.0 with every mod off).

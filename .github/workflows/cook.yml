@@ -12,6 +12,7 @@ jobs:
     steps:
       - name: Get the recipe from the repo
         uses: actions/checkout@v4
+        with: { fetch-depth: 0 }        # (the whole history, for each part's version history in its Info)
 
       # busybox.net is often down: its source is kept between cooks (the recipe still checks its fingerprint).
       - name: Keep the toolbox's source between cooks
@@ -42,6 +43,8 @@ jobs:
 
       - name: Follow the recipe inside a Void Linux kitchen
         run: |
+          cp MAP.md recipe/MAP.md          # (the built-in map goes along, for reading)
+          cp tests/drive.py recipe/tests-drive.py; git log --format='%h %ad %s' --date=short -n 400 -- recipe tests > recipe/info-history.txt   # (for the Info)
           # The version number: this button's run number; cooks made by check.yml count from 1001 on their own
           # (GitHub numbers each workflow separately), so two different cooks never share a number.
           v=${{ github.run_number }}; [ "${{ github.workflow }}" = "Cook GOLEM2.0" ] || v=$((1000 + v))

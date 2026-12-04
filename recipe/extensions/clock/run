@@ -1,0 +1,9 @@
+#!/usr/local/bin/sh
+# An Echo extension: answers GOLEM2.0's short notes, one reply set per note, ending with "done".
+while read -r kind rest; do
+    case "$kind" in
+    prompt) echo "prompt Today is $(date '+%A %d %B %Y'), and the time is $(date +%H:%M)." ;;
+    use)    echo "show It is $(date +%H:%M) on $(date '+%A %d %B %Y')." ;;
+    esac
+    echo done
+done

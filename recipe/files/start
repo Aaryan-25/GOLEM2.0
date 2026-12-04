@@ -161,6 +161,10 @@ $bb umount /run/golem/start-room 2>/dev/null
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
 /usr/local/bin/lantern boot
+# Mods: safe mode (the start menu's safe-mode entry) starts with every mod off; otherwise the mods that
+# are on are applied in their load order (the guards stay locked: golem-mod refuses them).
+grep -q 'golem.safe=1' /proc/cmdline && : > /run/golem/safe-mode
+[ -n "$(ls /home/.golem/mods 2>/dev/null)" ] && /usr/local/bin/golem-mod apply >/dev/null 2>&1
 
 # The letterbox (GOLEMBOX): a small room Windows can open. Two jobs:
 #  1. If you put github-token.txt in it, move the token to where only admin can read it,

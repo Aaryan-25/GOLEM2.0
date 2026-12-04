@@ -62,3 +62,5 @@ wc            # counts lines (Echo feeding, the Lab)
 awk          # picks and cleans lines (Echo, the Lab's data lab)
 shuf          # picks an Echo's sample messages at random
 od            # a random coin for the Lab's blind tests
+sed           # edits lines (extensions, mods, Echo's recipe, pages)
+uniq          # each line once (settings areas, mods)

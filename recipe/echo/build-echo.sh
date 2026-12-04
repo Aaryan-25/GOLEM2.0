@@ -29,6 +29,8 @@ if [ ! -s "$KEEP" ]; then
     cmake --build /tmp/whisper/b -j"$(nproc)" --target whisper-cli >/tmp/whisper-make.log 2>&1 || { tail -n 30 /tmp/whisper-make.log; exit 1; }
     cp /tmp/whisper/b/bin/whisper-cli "$P/bin/"
     strip "$P/bin/"* 2>/dev/null || true
+    # llama.cpp's own converter (and its gguf-py), for the Lab's "Make an Echo from this" (run only in the Lab's room)
+    mkdir -p "$P/lab-tools"; cp /tmp/llama/convert_hf_to_gguf.py "$P/lab-tools/"; cp -r /tmp/llama/gguf-py "$P/lab-tools/gguf-py"
     printf 'llama.cpp %s (%s)\nwhisper.cpp %s (%s)\n' "$LV" "$LC" "$WV" "$WC" > "$P/VERSION"
     mkdir -p /downloads-echo; tar -C "$P" -cf "$KEEP" .
 fi

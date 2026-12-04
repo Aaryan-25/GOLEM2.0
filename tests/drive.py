@@ -298,9 +298,26 @@ wait("PAUSED sh (pid", timeout=40, password="arise"); wait("$ ")
 send("doas sh -c 'p=$(/usr/local/bin/mask paused | tail -n 1 | sed \"s/.*(pid \\([0-9]*\\).*/\\1/\"); grep -q \"Go on?\" /run/golem/alerts.log && echo ASKED-$((40+2)); /usr/local/bin/mask end $p'")
 wait("ASKED-42", timeout=30, password="arise"); wait("Ended", timeout=20); wait("$ ")
 ok("ransomware stop: a program changing many of my files fast is paused at once (my own command: it asks), and can be ended")
-send("cp /usr/local/bin/busybox /tmp/sleep; /tmp/sleep 60 & p=$!; sleep 8; doas sh -c '/usr/local/bin/mask truth 20 | grep -q \"UNKNOWN PROGRAM: /tmp/sleep\" && echo UNKNOWN-$((40+2))'; kill $p")
-wait("UNKNOWN-42", timeout=40, password="arise"); wait("$ ")
-ok("an unknown program (running from outside the system files) gets a Red alert and a truth-log line")
+# The map is the law (the Council, 3 Dec): nothing runs that isn't on the map; a new program is stopped
+# first, then asked about once (with a suggested room); its room is kept; a change asks again.
+send("cp /usr/bin/env ~/prog-x; ~/prog-x echo RAN-$((40+2)) || echo STOPPED-$((40+2))")
+if wait("STOPPED-42", "RAN-42", timeout=30) != "STOPPED-42": fail("a program that isn't on the map ran")
+wait("$ "); time.sleep(4)
+send("doas sh -c '/usr/local/bin/mask truth 20 | grep -q \"NOT ON THE MAP, stopped: /home/lilgolemwitch/prog-x\" && grep -q prog-x /home/.mask/asks.txt && echo ASKED-$((40+2))'")
+wait("ASKED-42", timeout=30, password="arise"); wait("$ ")
+send("doas mask map ~/prog-x private; ~/prog-x echo RAN-$((40+2)) || echo OUTSIDE-$((40+2))")
+if wait("OUTSIDE-42", "RAN-42", timeout=30, password="arise") != "OUTSIDE-42": fail("a Private program ran outside its room")
+wait("$ ")
+send("doas mask run ~/prog-x /usr/local/bin/busybox sh -c 'echo IN-ROOM-$((40+2))'")
+wait("IN-ROOM-42", timeout=30, password="arise"); wait("$ ")
+send("cp /usr/bin/nice ~/prog-x; ~/prog-x echo RAN-$((40+2)) || echo CHANGED-$((40+2))")
+if wait("CHANGED-42", "RAN-42", timeout=30) != "CHANGED-42": fail("a changed program ran without being asked again")
+wait("$ ")
+send("doas mask map ~/prog-x trusted; ~/prog-x echo TRUSTED-$((40+2)); doas mask map ~/prog-x block; ~/prog-x echo RAN-$((40+2)) || echo BLOCK-$((40+2))")
+wait("TRUSTED-42", timeout=30, password="arise")
+if wait("BLOCK-42", "RAN-42", timeout=30, password="arise") != "BLOCK-42": fail("a blocked program ran")
+wait("$ ")
+ok("the map is the law: a program not on the map is stopped and asked about; Private runs only in its room; a change asks again; Trusted runs; Block never")
 send("printf 'MZ..' > /tmp/game.txt; echo hello > /tmp/note.txt; doas sh -c '/usr/local/bin/mask door /tmp/game.txt; /usr/local/bin/mask door /tmp/note.txt && echo DOOR-$((40+2))'")
 wait("Stopped at the door: game.txt is a Windows program", timeout=30, password="arise"); wait("DOOR-42", timeout=20); wait("$ ")
 ok("the door to Windows: a Windows program (even named .txt) needs my yes; a plain file goes through")
@@ -379,6 +396,19 @@ ok("the Lab: runs as folders with every setting, clone with one thing changed, t
 send("printf 'mail me at a.b@x.com\\nmail me at a.b@x.com\\n\\ncall +91 98765 43210 or see https://x.org/a\\n' > /tmp/raw.txt; doas sh -c '/usr/local/bin/lab data /tmp/raw.txt chats; /usr/local/bin/lab vote r1 up fine'")
 wait("4 lines in, 2 out; private bits taken out: 3", timeout=30, password="arise"); wait("$ ")
 ok("the Lab's data lab: e-mails, numbers and links taken out, repeats and empty lines out, kept as a version; thumbs kept")
+
+# One extension system (the Council, 3 Dec evening): the three examples, switched on with my password; an
+# Echo uses one (Calculator) after my yes and reads another's prompt piece (Clock); Echo's freedom: its
+# recipe is a plain file I edit, its remembered list, branching with a family tree, its pictures.
+send("doas sh -c 'cd /usr/local/bin; golem-ext examples; golem-ext on clock; golem-ext on calculator; golem-ext on markdown-preview; golem-ext | grep -c \"\\[on\"'")
+wait("is on, in the private room", timeout=60, password="arise"); wait("$ ")
+send("doas sh -c 'e=/usr/local/bin/echoes; $e ext on calculator storyteller; $e ext allow storyteller calculator always; $e ext use storyteller calculator \"12*7+3\"'")
+wait("12*7+3 = 87", timeout=60, password="arise"); wait("$ ")
+send("doas sh -c 'e=/usr/local/bin/echoes; $e ext on clock storyteller >/dev/null; echo \"Speak like a stone golem.\" >> /home/.echo/echos/storyteller/recipe.txt; $e chat storyteller hi >/dev/null; grep -q \"Today is\" /home/.echo/echos/storyteller/system.txt && grep -q \"stone golem\" /home/.echo/echos/storyteller/system.txt && echo RECIPE-$((40+2))'")
+wait("RECIPE-42", timeout=300, password="arise"); wait("$ ")
+send("doas sh -c 'e=/usr/local/bin/echoes; $e remember storyteller scan \"fine. REMEMBER: likes tea\"; $e remember storyteller; $e copy storyteller teller2; $e tree; ls /home/.golem/avatars/teller2/ | grep -c png'")
+wait("Remembered: likes tea", timeout=30, password="arise"); wait("1. likes tea", timeout=10); wait("   teller2", timeout=30); wait("5", timeout=10); wait("$ ")
+ok("extensions: one system, switched on with my yes; an Echo uses Calculator and reads Clock; its recipe file, remembered list, branches and pictures")
 
 #@ part fate start gada
 # (The Lantern's red alerts above would cover the Control Panel in the next tests: clear them.)
@@ -546,6 +576,51 @@ send("git -C /tmp/gt log --oneline | grep -q first && clangd --check=/tmp/p.c 2>
 wait("HELPERS-42", timeout=120); wait("$ ")
 ok("GADA's helpers on first use: Git (a commit), clangd (finds the mistake in a C file), gdb (answers), fingerprint-checked")
 
+# GADA as a very nice terminal (full screen): exact blocks with x for a failure, error lines, the careful
+# warning before a disk-erasing command, explaining a failure in plain words, the graveyard, tabs saved.
+send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gt.log & sleep 6; printf 'echo hello\\nls /nope\\ntouch g1; rm g1\\nmkfs.ext4 /dev/sdz\\n' > /tmp/gada-type-now; sleep 8")
+wait("$ ", timeout=40)
+shot = screen_text("terminal", sparse=True); d = drawn("gada")
+if not ("Careful" in d and "No such file" in d and "In the graveyard (1)" in d): print(d[-3000:]); fail("the terminal didn't show the blocks, the graveyard or the careful warning")
+mon("sendkey n"); time.sleep(1); mon("sendkey ctrl-shift-x"); time.sleep(2)
+d = drawn("gada")
+if "doesn't exist" not in d: print(d[-2000:]); fail("the terminal didn't explain the failure in plain words")
+mon("sendkey esc"); time.sleep(1); mon("sendkey ctrl-shift-t"); time.sleep(2)
+for k in ("c", "d", "spc", "slash", "t", "m", "p", "ret"): mon(f"sendkey {k}"); time.sleep(0.2)
+time.sleep(4)
+mon("sendkey ctrl-shift-p"); time.sleep(0.5)
+for k in "quit": mon(f"sendkey {k}"); time.sleep(0.2)
+mon("sendkey ret"); time.sleep(3)
+send("cat ~/.local/share/gada/terminals; pgrep -l gada; tail -n 5 /tmp/gt.log; ls ~/.graveyard | grep -c . && echo TABS-$((40+2))")
+if wait("|/tmp", "TABS-42", timeout=20) != "|/tmp": print(drawn("gada")[-2500:]); fail("the terminal's tabs didn't keep their folders")
+wait("$ ")
+ok("the terminal: blocks with x for failures, error lines, the careful warning, plain-words explaining, the graveyard, its tabs' folders kept")
+
+# GADA hosts extension panels: the Markdown preview beside the code (EXTEND tab, Enter), and an Echo.
+send("printf '# Hello golem\\n- one rune\\n' > ~/t.md; doas -n /usr/local/bin/gada /home/lilgolemwitch/t.md 2>/tmp/gp.log & sleep 7"); wait("$ ", timeout=30)
+mon("sendkey ctrl-5"); time.sleep(1); mon("sendkey down"); time.sleep(0.3); mon("sendkey down"); time.sleep(0.3); mon("sendkey ret"); time.sleep(5)
+screen_text("gada-panel", sparse=True); d = drawn("gada")
+if "heading Hello golem" not in d: print(d[-2500:]); send("cat /tmp/gp.log"); wait("$ "); fail("GADA's Markdown preview panel didn't show the file")
+mon("sendkey ctrl-q"); time.sleep(2)
+ok("GADA hosts an extension's panel: the Markdown preview shows the open file beside the code")
+
+# Every number a setting (safe ranges, back to the start); mods with load order, clashes, locked guards
+# and safe mode; Info on every page (simple and deep).
+send("doas sh -c 's=/usr/local/bin/golem-setting; $s set echo_diary_lines 9999; $s set echo_diary_lines 12; $s echo_diary_lines; $s reset echo_diary_lines; $s list | grep -c \"|\"'")
+wait("must stay from 0 to 500", timeout=30, password="arise"); wait("echo_diary_lines = 12"); wait("echo_diary_lines = 30 (its starting value)"); wait("$ ")
+send("mkdir -p ~/mods/quiet ~/mods/loud; printf 'name=Quiet\\nchanges=the terminal\\nyour notes\\norder=40\\n' > ~/mods/quiet/card.txt; printf 'terminal_long_seconds=33\\nlantern_blocklist=off\\n' > ~/mods/quiet/settings.conf; printf 'about\\n' > ~/mods/quiet/hide.txt; printf 'name=Loud\\nchanges=the terminal\\norder=60\\n' > ~/mods/loud/card.txt; printf 'terminal_long_seconds=44\\n' > ~/mods/loud/settings.conf")
+wait("$ ")
+send("doas sh -c 'm=/usr/local/bin/golem-mod; s=/usr/local/bin/golem-setting; $m add /home/lilgolemwitch/mods/quiet; $m add /home/lilgolemwitch/mods/loud; $m on quiet; $m on loud; echo LONG=$($s terminal_long_seconds) BLOCK=$($s lantern_blocklist); $m; echo HIDDEN=$(/usr/local/lib/golem/pages index | grep -c \"|about|\"); touch /run/golem/safe-mode; $m apply; echo SAFE=$($s terminal_long_seconds); rm /run/golem/safe-mode; $m off quiet; $m off loud'")
+wait("Refused: quiet can't change lantern_blocklist", timeout=60, password="arise"); wait("LONG=44 BLOCK=on", timeout=30); wait("Clash: terminal_long_seconds", timeout=20); wait("HIDDEN=0", timeout=10); wait("SAFE=10", timeout=30); wait("$ ")
+send("doas sh -c '/usr/local/bin/busybox killall gada panel 2>/dev/null; sleep 2; panel 2>/tmp/panel-info.log &'"); wait("$ ", password="arise"); time.sleep(8)   # (only FATE on the screen)
+mon("sendkey i"); time.sleep(2); d = drawn("panel")
+if "Info: simple" not in d: print(d[-1500:]); fail("Info (I) didn't open in FATE")
+mon("sendkey tab"); time.sleep(1); d = drawn("panel")
+if "Info: deep" not in d or "how it works" not in d.lower(): print(d[-1500:]); fail("Info's deep layer didn't show")
+screen_text("fate-info", prog="panel")
+mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
+ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
+
 
 #@ part rooms needs online
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
@@ -582,9 +657,17 @@ wait("$ ")
 ok("password changed to a test one, for the login and the lock on the rooms (to check update keeps it)")
 
 # The update installs THIS cook (the test computer serves it at 10.0.2.2:8000), so it's tested before publishing.
+# My own update key (the Council, 3 Dec evening): updates are accepted only if signed with it.
+send("doas golem-key new"); wait("@golem) password:", timeout=30); send("golemtest")
+wait("Key password:", timeout=30); send("keytest123"); wait("The same again:", timeout=10); send("keytest123")
+wait("Your update key is made", timeout=60); wait("$ ")
+send("doas golem-key backup && ls ~/golem-update-key.BACKUP && echo KEY-$((40+2))"); wait("KEY-42", timeout=30, password="golemtest"); wait("$ ")
+ok("my own update key: made with its own password, and a backup copy to keep")
 send("doas update from http://10.0.2.2:8000 again")
 wait("Type y", timeout=120, password="golemtest"); send("y")
-if wait("Done.", "Update stopped", timeout=900) != "Done.":
+r = wait("Key password (to sign):", "Done.", "Update stopped", timeout=900)
+if r == "Key password (to sign):": send("keytest123"); r = wait("Done.", "Update stopped", timeout=900)
+if r != "Done.":
     fail("update stopped (see tests-typed.txt)")
 wait("$ "); ok("update wrote this version into room B, locked with the same password")
 

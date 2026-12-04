@@ -37,3 +37,5 @@ libslirp
 hunspell               # GADA spell check (F8); 📝 taken from hunspell
 hunspell-en_US         # its English dictionary
 harfbuzz               # joins Hindi/Sanskrit letters for the panel and GADA; 📝 taken from HarfBuzz
+bash                   # GADA's terminal shell (the Council: bash by default; the toolbox's sh stays for scripts)
+openssl                # signing updates with my own key (golem-key)

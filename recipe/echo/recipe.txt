@@ -1,0 +1,15 @@
+# What an Echo's brain receives, in this order: one plain file, yours to edit (the Council, 3 Dec).
+# Lines starting with # are notes (left out). Plain lines go in as they are. Words in braces are
+# filled in: {name} {who} its card; {language}; {rules}; {remembered} its remembered list; {notes:6000}
+# its notes folder (up to that many letters); {samples:2400} real messages it was fed (how it talks);
+# {extensions} what it may ask to use; {diary:30} the last lines said (your setting echo_diary_lines if
+# no number); your message comes after all of this.
+You are {name}. {who}
+{language}
+{rules}
+If I tell you something important to keep, write a line on its own: REMEMBER: what to keep.
+{remembered}
+{notes:6000}
+{samples:2400}
+{extensions}
+{diary:30}

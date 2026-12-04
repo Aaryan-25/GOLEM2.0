@@ -209,6 +209,7 @@ cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
 mkdir -p "$ROOT/etc/golem"; cp files/gada-run.txt "$ROOT/etc/golem/gada-run.txt"   # GADA's F5, per kind of file
+cp files/gada-shellrc files/gada-errors.txt files/gada-explain.txt "$ROOT/etc/golem/"   # GADA's terminal (marks, prompt pieces, graveyard; error words; plain-words explanations)
 cp files/udhcpc.script "$ROOT/etc/golem/udhcpc.script"; chmod +x "$ROOT/etc/golem/udhcpc.script"
 cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/phone" "$ROOT/usr/local/bin/wifi"
 cp files/github.conf "$ROOT/etc/golem/github.conf"
@@ -222,6 +223,7 @@ mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/g
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
 for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-law" mask/law.c          # the map is the law
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/echo-feed" echo/feed.c        # Echo's feeding from chats        # the Mask's eyes while running
 # The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
 cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
@@ -235,7 +237,17 @@ cp tools/gada-get "$ROOT/usr/local/bin/gada-get"; chmod +x "$ROOT/usr/local/bin/
 # The Lab (Echo's Brains page): the command, its trainers (they run only inside the Lab's room on the Asus,
 # with the Lab's own Python, a separate download: the base has no Python to run them) and the pinned list.
 cp tools/lab "$ROOT/usr/local/bin/lab"; chmod +x "$ROOT/usr/local/bin/lab"
-mkdir -p "$ROOT/usr/local/lib/golem/lab"; cp lab/tiny.py lab/lora.py lab/teach.py lab/mix.py lab/fit.py lab/lock.txt "$ROOT/usr/local/lib/golem/lab/"
+# Every tool goes on the system (so none can be forgotten), and the extensions' guide and examples.
+for t in tools/*; do cp "$t" "$ROOT/usr/local/bin/"; chmod 755 "$ROOT/usr/local/bin/${t##*/}"; done
+cp extensions/guide.md "$ROOT/usr/local/share/golem/extensions-guide.md"
+# Settings (every number, its start and safe range), Info for every page and part (key I), Echo's
+# starting recipe and pictures, GADA's terminal lists.
+cp settings/settings.txt "$ROOT/usr/local/share/golem/settings.txt"
+sh info/make-info.sh "$ROOT/usr/local/share/golem/info" | tee -a "$OUT/parts-received.txt"
+cp echo/recipe.txt "$ROOT/usr/local/share/golem/echo-recipe.txt"
+mkdir -p "$ROOT/usr/local/share/golem/avatar"; gcc -O2 -o /tmp/avatar echo/avatar.c -I/tmp/stb -lm && /tmp/avatar "$ROOT/usr/local/share/golem/avatar"
+mkdir -p "$ROOT/usr/local/share/golem/extension-examples"; for e in extensions/*/; do cp -r "$e" "$ROOT/usr/local/share/golem/extension-examples/"; done
+mkdir -p "$ROOT/usr/local/lib/golem/lab"; cp lab/tiny.py lab/lora.py lab/teach.py lab/mix.py lab/merge.py lab/fit.py lab/lock.txt "$ROOT/usr/local/lib/golem/lab/"
 [ ! -e "$ROOT/usr/bin/python3" ] || { echo "Python arrived in the base system"; exit 1; }
 sh echo/build-echo.sh "$OUT" > /tmp/echo.txt || { cat /tmp/echo.txt; echo "Echo's engine didn't build"; exit 1; }
 cat /tmp/echo.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/echo-pack.sha256" "$ROOT/usr/local/lib/golem/echo-pack.sha256"
@@ -310,6 +322,10 @@ SALT=$(grep '^lilgolemwitch:' "$ROOT/etc/shadow" | cut -d: -f2 | cut -d'$' -f3)
 # kept outside the lock in the start room (golem/a.sum), so a changed file or list shows at the start.
 mkdir -p "$ROOT/usr/local/lib/golem"
 (cd "$ROOT" && find etc -type f | sort) > "$ROOT/usr/local/lib/golem/system-etc.txt"     # (mask audit)
+# The built-in map (the map is the law): every system file's fingerprint (system.sha256, below) and /etc's
+# programs; MAP.md itself goes along, for reading.
+(cd "$ROOT" && find ./etc -type f -perm -u+x -print0 | sort -z | xargs -0 -r sha256sum) > "$ROOT/usr/local/lib/golem/system-etc-programs.sha256"
+cp MAP.md "$ROOT/usr/local/share/golem/MAP.md"
 (cd "$ROOT" && find ./usr -type f ! -path ./usr/local/lib/golem/system.sha256 -print0 | sort -z | xargs -0 sha256sum) \
     > "$ROOT/usr/local/lib/golem/system.sha256"
 sha256sum "$ROOT/usr/local/lib/golem/system.sha256" | cut -d' ' -f1 > /tmp/a.sum
