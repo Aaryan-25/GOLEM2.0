@@ -78,6 +78,7 @@ TRUE NAME|Settings: Echo|set-echo|setting settings number value starting range e
 TRUE NAME|Settings: Lab|set-lab|setting settings number value starting range lab lab
 TRUE NAME|Settings: GADA|set-gada|setting settings number value starting range gada gada
 TRUE NAME|Settings: Terminal|set-terminal|setting settings number value starting range terminal terminal
+TRUE NAME|Settings: Speed|set-speed|setting settings number value starting range speed memory guard compressed zram rescue priority
 TRUE NAME|Settings: Mods|set-mods|setting settings number value starting range mods mods
 TRUE NAME|Extensions|exts|extension extensions plug echo gada terminal guide examples
 TRUE NAME|About|about|version room memory laptop
@@ -352,7 +353,15 @@ sound.do)
                  test) /usr/bin/speaker-test -t sine -f 440 -l 1 >/dev/null 2>&1 & echo "Playing..." ;; esac  # fixed: the test sound is the note A (440 Hz)
     set_ volume "$(/usr/bin/amixer get Master | $bb grep -o -m1 '[0-9]*%')" ;;
 
-keys.show) later "Changing keys comes with the terminal and editor (item 6): today only the panel has keys (see All keys)." ;;
+keys.show)
+    txt "The keys" "" "GOLEM2.0's keys are fixed, so they're always the same (TRUE NAME > All keys lists every one)."
+    row "Key repeat" "$(get key_repeat normal)" repeat "How soon and how fast a held key repeats (also on WEAVE > Keyboard and touchpad)."
+    row "Rescue key" "$(get rescue_key on)" rescue "Ctrl+Alt+Backspace stops every heavy job and ends a stuck screen. Enter: on or off." ;;
+keys.do)
+    case $act in
+        repeat) v=$(cycle key_repeat "normal fast slow"); set_ key_repeat "$v"; /usr/local/bin/golem-input repeat "$v"; echo "Key repeat: $v" ;;
+        rescue) v=$(cycle rescue_key "on off"); set_ rescue_key "$v"; $bb killall -HUP golem-input 2>/dev/null; echo "Rescue key: $v" ;;
+    esac ;;
 
 drivers.show)
     txt "Every part and its driver" "" "From the parts inside this laptop (PCI) and plugged into it (USB)."
@@ -364,7 +373,7 @@ drivers.show)
         [ -z "$nm" ] && nm=$($bb cat "$d/product" 2>/dev/null)
         [ -z "$nm" ] && nm=${d##*/}
         if [ -n "$drv" ]; then txt "✓ $nm" "$drv" "Has its driver."
-        else txt "✗ $nm" "missing" "No driver loaded for this part. Getting missing drivers from Void's parts shop waits for the Council."; fi
+        else txt "✗ $nm" "missing" "No driver loaded for this part. GOLEM2.0 carries the drivers for the Dell, the Asus and common parts; this one isn't among them (the Laptop notes say what still works without it)."; fi
     done ;;
 
 devices.show)
@@ -504,7 +513,14 @@ about.show)
 allkeys.show)
     txt "Q / E" "tabs" ""; txt "Up / Down" "move" ""; txt "Enter or Right" "choose" ""; txt "Esc or Left" "back, or leave the panel" ""
     txt "F" "find anything: type a word, Enter jumps to the page" ""; txt "Space x3" "dismiss a red alert" ""
-    txt "Alt+F1 ... Alt+F6" "text screens" ""; txt "Ctrl+Alt+Del" "restart" "" ;;
+    txt "Alt+F1 ... Alt+F6" "text screens" ""; txt "Ctrl+Alt+Del" "restart" ""
+    txt "Anywhere, any screen" "" "These work even when a program is stuck:"
+    txt "Ctrl+Alt+Esc" "panic key" "The Lantern goes dark at once, every USB device is cut (not the laptop's own keyboard and touchpad), Bluetooth off."
+    txt "Ctrl+Alt+Backspace" "rescue key" "Every heavy job (Echo, the Lab, cages, sync, scans) stops; a stuck screen is ended."
+    txt "Ctrl+Alt+End" "Echo's stop" "Echo stops what it's doing."
+    txt "Ctrl+Alt+T" "terminal" "The terminal, full screen."
+    txt "Fn keys" "light, sound, airplane" "Screen light up/down, sound up/down/mute, airplane mode (every radio off or on)."
+    txt "In the terminal" "" "Alt+H: Hindi typing (phonetic). In GADA: F5 run, Shift+F5 run in a room, Ctrl+S save, Ctrl+Q quit." ;;
 principles.show)
     txt "1. In the loop" "" "I'm kept in the loop for every single thing."
     txt "2. Easy words" "" "Everything is explained in easy language."
