@@ -14,7 +14,7 @@ P=info/pages.txt; C=info/components.txt; bad=0
 fail() { echo "FAIL: $*"; bad=$((bad + 1)); }
 block() {   # block FILE ID -> the page's show and do code
     awk -v id="$2" '
-        $0 ~ "^" id "\\.(show|do)\\)" {on=1; print; next}
+        index($0, id ".show)") == 1 || index($0, id ".do)") == 1 {on=1; print; next}
         on && /^[a-z0-9+*-]+\.(show|do)\)/ {on=0}
         on && /^esac/ {on=0}
         on {print}' "$1"
@@ -30,7 +30,7 @@ for SRC in panel/pages panel/start-pages; do
         pages=$((pages + 1))
         grep -q "^=== $id\$" "$P" || { fail "page $id has no hand-written Info in recipe/info/pages.txt"; continue; }
         for k in simple common note; do [ -n "$(field "$P" "$id" $k)" ] || fail "page $id's Info has no $k line"; done
-        now=$(block "$SRC" "$id"; [ "${id#set-}" != "$id" ] && block "$SRC" 'set-\*')
+        now=$(block "$SRC" "$id"; [ "${id#set-}" != "$id" ] && block "$SRC" 'set-*')
         now=$(printf '%s\n' "$now" | fp)
         if [ "$1" = --restamp ]; then restamp "$P" "$id" "$now"
         elif [ "$(field "$P" "$id" stamp)" != "$now" ]; then fail "page $id's code changed since its Info was checked (look at its words in recipe/info/pages.txt, then --restamp)"; fi
