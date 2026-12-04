@@ -211,7 +211,7 @@ musts = []
 musts.append(("keys and the text port still answered under full load (nothing hung)", ok_port and answered))
 sw = ask("cat /run/golem/guard.log /proc/swaps; doas sh -c 'cat /sys/fs/cgroup/golem/cgroup.subtree_control; /usr/local/bin/golem-guard status'", timeout=60) or ""   # (the kernel groups are admin-only)
 print(sw)
-musts.append(("compressed memory (zram) is on", "zram0" in sw))
+musts.append(("compressed memory (zram) is on", re.search(r"compressed memory: \d+ MB used of [1-9]\d* MB", sw) is not None))
 musts.append(("heavy jobs have a small share and a memory limit", re.search(r"echo\s+\(heavy\)\s+using \d+ MB, limit \d+ MB, share 10", sw) is not None))
 tl = ask("doas /usr/local/bin/mask truth 400 2>/dev/null | grep -c 'guard |.*stopped' || true", timeout=60) or ""
 print(f"INFO: the memory guard stepped in {re.findall(r'\d+', tl)[-1:] or ['?']} time(s) during the stress")
