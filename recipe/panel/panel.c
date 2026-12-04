@@ -475,6 +475,10 @@ int main(int argc, char **argv) {
     draw_all(); SDL_RenderPresent(ren);
     sp_log(start_mode ? "open-start" : "open-fate", sp_now() - sp_born());
     for (int running = 1; running;) {
+        if (!access("/run/golem/locked", F_OK)) {   /* the lock screen is up: show nothing, take no keys (they're the password) */
+            SDL_Event x; while (SDL_PollEvent(&x)) {}
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); SDL_RenderPresent(ren); SDL_Delay(100); continue;  /* fixed: looks again ten times a second */
+        }
         SDL_Event e;
         int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 1000) : SDL_PollEvent(&e);   /* Ultra light: draw only when needed */  /* fixed: how often the screen wakes to check for work */
         while (got) {

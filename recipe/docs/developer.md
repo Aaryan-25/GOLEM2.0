@@ -95,6 +95,7 @@ Start one: Actions > Check GOLEM2.0 > Run workflow (it cooks only if the recipe 
 - **The speed targets** (FATE under 0.1 s, a page change under 0.05 s, waking in about 1 s, cold start to password under 10 s) can only be measured on the real laptops. How: tests/speed.py's timing code works on a real laptop too: run its ask() steps by hand with `time`, and the guard's settings (TRUE NAME > Settings: Speed) are the knobs.
 - **Clean-code leftovers**: shfmt and clang-format style, cppcheck's style notes and repeated code are warnings only on the board (see Code style). To clean one file: format it, then check that every `fixed:` comment still sits on its number's line (`python3 tests/numbers.py`).
 - **Checked only by hand** (no virtual hardware for them): Bluetooth pairing, the Fn screen light and airplane mode, WPA3, the NVIDIA card asleep, the keyboard light, sleep and wake. The [Laptop notes](laptops.md) list them.
+- **GADA's debugger** can't start a program from /tmp or your home (nothing runs from there as a program). Debug inside the practice room or a cage, where those rules are yours.
 - **Publishing** (signing with GitHub's attestation) runs only on main with your yes: its first real run is the first publish.
 
 ## Why it is the way it is

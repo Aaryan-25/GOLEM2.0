@@ -213,7 +213,7 @@ Its real NVIDIA test is on the Asus after the flash (the NVIDIA driver comes wit
 recipe/tools/lab, recipe/lab/*.py. Tests: .github/workflows/test.yml (the Lab's trainer on the test computer), tests/drive.py part "lab".
 === gada
 files: recipe/gada/gada.c recipe/gada/termui.h recipe/files/gada-run.txt
-stamp: dc439f0be8d0
+stamp: 82f86cc2f323
 simple:
 GADA: the editor and terminal. One screen: the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code, the drawer (the terminal), the bottom line, and panels for extensions or an Echo.
 How to use: the Start panel's GADA tab. F1 shows every key; Ctrl+Shift+P is the command palette.
@@ -229,7 +229,7 @@ gada_autosave_ms, gada_undo, gada_suggest_after, gada_panel_width, gada_panel_ma
 # Truth log
 Files saved in the editor that went on the map by themselves.
 # Limits and known problems
-No mouse yet (keys only).
+No mouse yet (keys only). The debugger can't start a program from /tmp or your home: debug in the practice room or a cage.
 # Troubleshooting
 F5 says "the Mask stopped": the file came from outside (pasted or copied): Shift+F5 runs it in a room.
 # Code and tests
@@ -401,7 +401,7 @@ A few settings take effect at the next start (said in their line).
 recipe/settings/settings.txt, recipe/tools/golem-setting. Tests: tests/drive.py "settings: every number with its safe range".
 === look
 files: recipe/panel/panel.c recipe/tools/golem-look
-stamp: a374d7291156
+stamp: 684c3e84fd37
 simple:
 How GOLEM2.0 looks: black and white with dark red for Red alerts, the face, animations, text size, night light, the keyboard light, look packs.
 How to use: the MIMIC tab's pages.

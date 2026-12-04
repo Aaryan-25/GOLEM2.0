@@ -603,7 +603,9 @@ int main(int argc, char **argv) {
     fprintf(stderr, "gada: ready (%s)\n", SDL_GetRendererName(ren));
     Uint64 key_at = 0; int shown = 0;
     for (;;) {
+        int locked = !access("/run/golem/locked", F_OK);   /* the lock screen is up: show nothing, take no keys (they're the password); the terminal keeps running */
         SDL_Event e; int got = SDL_WaitEventTimeout(&e, 100);  /* fixed: how often the screen wakes to check for work */
+        if (locked) while (got) got = SDL_PollEvent(&e);
         while (got) {
             if (e.type == SDL_EVENT_QUIT) run_cmd("Quit");
             else if (e.type == SDL_EVENT_TEXT_INPUT) {
@@ -737,7 +739,8 @@ int main(int argc, char **argv) {
         for (int i = 0; i < ndocs; i++) if (docs[i].dirty && SDL_GetTicks() - docs[i].edited > (Uint64)gseti("gada_autosave_ms", 2000)) { if (save(&docs[i])) strike_at = SDL_GetTicks(); }
         { static Uint64 tsaved; if (nterm && SDL_GetTicks() - tsaved > (Uint64)gseti("gada_terms_save_ms", 3000)) { terms_save(); tsaved = SDL_GetTicks(); } }   /* (tabs' folders kept even after a crash or power cut) */
         if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
-        draw(); SDL_RenderPresent(ren);
+        if (locked) { SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); } else draw();
+        SDL_RenderPresent(ren);
         if (!shown) { sp_log("open-gada", sp_now() - sp_born()); shown = 1; }
         if (key_at) { sp_log("key-gada", (SDL_GetTicksNS() - key_at) / 1e6); key_at = 0; }
         if (dump) { fprintf(dump, "screen %dx%d\n", W, H); fclose(dump); dump = NULL; }
