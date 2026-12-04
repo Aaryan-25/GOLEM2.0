@@ -198,6 +198,10 @@ jobs:
           png("out/looks-test/grey.png", False); png("out/looks-test/colour.png", True)
           open("out/looks-test/look.txt", "w").write("start-screen: grey.png\n")
           PY
+          # (the guard tests: a tiny program and a tiny library made here, which the Mask must never let run)
+          mkdir -p out/guard-test
+          printf '#include <unistd.h>\nint main(void) { write(1, "PROG-RAN\\n", 9); return 0; }\n' > /tmp/p.c && gcc -static -O2 -o out/guard-test/prog /tmp/p.c
+          printf '#include <unistd.h>\n__attribute__((constructor)) static void e(void) { write(1, "PRELOADED\\n", 10); }\n' > /tmp/e.c && gcc -shared -fPIC -o out/guard-test/evil.so /tmp/e.c
           (cd out && nohup python3 -m http.server 8000 >/dev/null 2>&1 &)   # this cook, for "update from" (10.0.2.2 inside)
           (nohup sh -c 'nc -l 9100 > printed.txt' >/dev/null 2>&1 &)        # a pretend network printer (10.0.2.2:9100 inside)
           python3 tests/part.py      # (PART says which part; all = the whole test)

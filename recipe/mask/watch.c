@@ -148,6 +148,9 @@ static void law_queue(void) {
         char *sum = strchr(path, '\t'); if (!sum) continue; *sum++ = 0; char *extra = strchr(sum, '\t'); if (!extra) continue; *extra++ = 0;
         char short_sum[17]; snprintf(short_sum, sizeof short_sum, "%s", sum);
         if (!strcmp(kind, "STARTED")) { truth("the map is the law: nothing runs that isn't on it"); continue; }
+        if (!strcmp(kind, "LOADER")) {        /* someone started the program loader by itself: a trick to skip the map */
+            snprintf(line, sizeof line, "STOPPED: the program loader started by itself (%s): a way to run a program without asking the map", path); truth(line);
+            snprintf(line, sizeof line, "Stopped: something tried to start a program through the loader (%s) to skip the map.", path); alert(line); continue; }
         if (!strcmp(kind, "AUTO")) {           /* trust what I make: no question, no alert, one truth-log line */
             snprintf(line, sizeof line, "ON THE MAP BY ITSELF (you made it): %s -> Trusted (fingerprint %s)", path, short_sum); truth(line); continue; }
         if (!strcmp(kind, "ASK")) {

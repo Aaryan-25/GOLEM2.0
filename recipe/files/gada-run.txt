@@ -1,7 +1,7 @@
 # GADA's F5: how each kind of file runs. One line each: the ending, then the command (%f is the file).
 # A line whose command starts with "no " just says the rest. Add your own (as admin).
 # 📝 based on old Golem: editor/languages.nix
-.c    cc -O2 -Wall -o /tmp/gada-run %f && /tmp/gada-run
+.c    cc -O2 -Wall -o /tmp/gada-run %f && try /tmp/gada-run private
 .h    cc -fsyntax-only %f && echo "No mistakes found."
 .sh   sh %f
 .awk  awk -f %f

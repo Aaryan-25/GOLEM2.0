@@ -137,6 +137,15 @@ if $bb mount "$data" /home 2>/dev/null; then
         fi
     fi
     [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }  # fixed: your user's number (1000, the first user)
+    # Nothing runs from where I (or any program as me) can write (the Auditor, 4 Dec): my home, /tmp,
+    # /dev/shm and /run can't hold a program or a library that runs (so no LD_PRELOAD of a file I or a program
+    # wrote, no loader tricks). Scripts still run through sh, which asks the Mask; programs I make run in a room
+    # (try, GADA's F5). The root-owned engine folders under /home (Echo, GADA's helpers, the Lab, rooms) stay runnable.
+    for d in /home/lilgolemwitch /tmp /dev/shm /var/tmp; do
+        [ -d "$d" ] || continue; $bb mountpoint -q "$d" || $bb mount --bind "$d" "$d"
+        $bb mount -o remount,bind,noexec,nosuid,nodev "$d"
+    done
+    $bb mount -o remount,noexec,nosuid,nodev /run
 else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi

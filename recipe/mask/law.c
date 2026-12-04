@@ -178,9 +178,31 @@ static void auto_map(const char *sum, const char *path) {   /* trust what I make
     dprintf(f, "trusted %s %s\n", sum, path); close(f); say("AUTO", path, sum, "trusted");
 }
 
+/* A system file counts only if it really is the file at that path in GOLEM2.0's own (locked) system, as the
+ * Mask sees it: same disk, same file number. A look-alike path (a drive mounted over /usr in a private corner,
+ * a copy somewhere that prints as "/usr/...") is not it (the Auditor, 4 Dec). */
+static int real_system_file(int fd, const char *path) {
+    struct stat a, b;
+    return find(sys_map, nsys, path) && !fstat(fd, &a) && !stat(path, &b) && a.st_dev == b.st_dev && a.st_ino == b.st_ino;
+}
+/* The program loader (ld-linux) may start only as the helper the kernel brings in for a program it has just
+ * been asked about; started by itself ("ld-linux.so PROGRAM") it would run PROGRAM without asking. */
+static struct { pid_t pid; long at; } recent[64]; static int nrecent;   /* fixed: a list size (memory, not a choice) */
+static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000 + t.tv_nsec / 1000000; }  /* fixed: thousandths of a second (a unit) */
+static int loader(const char *path) { const char *b = strrchr(path, '/'); return b && !strncmp(b + 1, "ld-linux", 8); }  /* fixed: the length of "ld-linux" */
+static int just_started(pid_t pid) {      /* was this process asked about its program a moment ago? (then the loader is its helper) */
+    long t = now_ms();
+    for (int i = 0; i < 64; i++) if (recent[i].pid == pid && t - recent[i].at < 2000) { recent[i].pid = 0; return 1; }  /* fixed: the loader comes right after its program (2 s is plenty); 64: the list's size */
+    return 0;
+}
 /* kind: 'x' a program or script to run, 's' a file a shell reads with "." or "source". */
 static int decide(pid_t pid, int fd, const char *path, char kind) {
-    if (find(sys_map, nsys, path)) return FAN_ALLOW;           /* a system file, on the built-in map */
+    if (kind == 'x' && loader(path)) {
+        if (!just_started(pid) || !real_system_file(fd, path)) { say("LOADER", path, "-", "-"); return FAN_DENY; }
+        return FAN_ALLOW;
+    }
+    if (kind == 'x') { recent[nrecent % 64].pid = pid; recent[nrecent % 64].at = now_ms(); nrecent++; }  /* fixed: the list's size */
+    if (real_system_file(fd, path)) return FAN_ALLOW;           /* a system file, on the built-in map, really that file */
     if (kind == 's' && admin_only(fd, path)) return FAN_ALLOW;  /* an admin-only settings file (on the map by rule) */
     const char *sum = fingerprint(fd); if (!sum) return FAN_DENY;
     load_mine(); char room = find(my_map, nmy, sum);
