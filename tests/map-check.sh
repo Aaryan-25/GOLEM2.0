@@ -2,8 +2,9 @@
 # The goal board's map checks, on the repo itself (no cook needed; runs on any Linux or on GitHub):
 #   1. MAP.md's machine part is well formed: PATH <tab> FINGERPRINT <tab> ROOM <tab> SOURCE, known rooms
 #      and sources, a real fingerprint (64 letters 0-9a-f) or one of: link:WHERE, self, later, -.
-#   2. Every file in the repo has its repo: line, with the file's real fingerprint (MAP.md itself: self),
-#      and every repo: line is a file that exists.
+#   2. Every file in the repo has its repo: line (its fingerprint is git's own, so "-"), and every repo:
+#      line is a file that exists. 📝 decided by itself (Finisher, 4 Dec): fingerprints of repo files would
+#      break the gate on every PLAN.md edit, and git already fingerprints each one at every commit.
 #   3. Every download in the recipe, our tools and the workflows is pinned: a fingerprint, an exact
 #      commit, or a hash list is checked right there (talking to GitHub's or Tailscale's servers, which
 #      fetches no code, is listed below as not a download).
@@ -18,18 +19,23 @@ warn() { echo "MAP: $*"; bad=1; }
 part() { awk '/^```golem-map$/{f=1;next} /^```$/{f=0} f && NF' MAP.md; }
 repo_lines() {
     git ls-files | while IFS= read -r f; do
-        if [ "$f" = MAP.md ]; then s=self; else s=$(sha256sum "$f" | cut -d' ' -f1); fi
+        s=-          # (a repo file's fingerprint is git's own, at every commit: MAP.md lists it, git checks it)
         old=$(part | awk -F "$T" -v p="repo:$f" '$1 == p {print $4; exit}')
         printf 'repo:%s\t%s\tkitchen\t%s\n' "$f" "$s" "${old:-ours}"
     done
 }
 [ "$1" = --repo-lines ] && { repo_lines; exit 0; }
+if [ "$1" = --refresh ]; then   # MAP.md's machine part made fresh: its folder rules kept, one repo: line per repo file
+    { part | awk -F "$T" '$1 !~ /^repo:/'; repo_lines; } > /tmp/map-fresh.txt
+    awk -v f=/tmp/map-fresh.txt '/^```golem-map$/ { print; while ((getline l < f) > 0) print l; skip = 1; next } /^```$/ && skip { skip = 0 } !skip' MAP.md > /tmp/MAP.new && mv /tmp/MAP.new MAP.md
+    echo "MAP.md: machine part refreshed ($(wc -l < /tmp/map-fresh.txt) lines)"; exit 0
+fi
 
 # 1. Well formed
 part | awk -F "$T" '
 NF != 4 { print "MAP: not 4 fields (tab between): " $0; next }
 $2 !~ /^([0-9a-f]{64}|link:.+|self|later|-)$/ { print "MAP: odd fingerprint: " $1 " " $2 }
-$3 !~ /^(trusted|private|online|cage|lab|block|start|windows|kitchen)$/ { print "MAP: unknown room: " $1 " " $3 }
+$3 !~ /^(trusted|private|online|cage|lab|block|start|windows|kitchen|auto)$/ { print "MAP: unknown room: " $1 " " $3 }
 $4 !~ /^(ours|cook|void:.+|built:.+|outside:.+|msys2:.+|pack:.+)$/ { print "MAP: unknown source: " $1 " " $4 }
 ' > /tmp/map-form.txt
 [ -s /tmp/map-form.txt ] && { cat /tmp/map-form.txt; bad=1; }
@@ -47,7 +53,7 @@ cut -f1 /tmp/map-repo-map.txt | while IFS= read -r p; do [ -e "${p#repo:}" ] || 
 # 3. Every download pinned. A download line passes when it, or one of the 4 lines after it, checks a
 #    fingerprint (sha256sum -c, a SUM/fingerprint compared, --require-hashes, an exact commit, @sha256:),
 #    or when it is listed here as not fetching any code.
-NOT_CODE='api\.github\.com|controlplane\.tailscale\.com|http://10\.0\.2\.2|http://\$|https://github\.com( |"|$)|https://x-access-token|-m [0-9]+ -o /dev/null|curl -sI'
+NOT_CODE='uses: \./|api\.github\.com|controlplane\.tailscale\.com|http://10\.0\.2\.2|http://\$|https://github\.com( |"|$)|https://x-access-token|-m [0-9]+ -o /dev/null|curl -sI'
 for f in recipe/build.sh recipe/graphics.sh recipe/*/*.sh recipe/tools/* .github/workflows/*.yml; do
     awk -v f="$f" -v nc="$NOT_CODE" '
     {   # (a line ending in \ goes on in the next one: read them as one)
@@ -64,6 +70,14 @@ for f in recipe/build.sh recipe/graphics.sh recipe/*/*.sh recipe/tools/* .github
             for (j = i; j <= i + 4 && j <= NR; j++)
                 if (line[j] ~ /sha256sum -c|SUM|fingerprint|--require-hashes|rev-parse HEAD|@sha256:|@[0-9a-f]{40}|want\)|\$want|gpgv/) ok = 1
             if (l ~ /xbps-install/) ok = 1          # Void parts: signed by Void (see MAP.md, "Pinned downloads")
+            if (l ~ /pip install/) {                 # tools for the test computer only (never in GOLEM2.0): each at an exact version, or a local folder
+                s = l; sub(/.*pip install/, "", s); sub(/[;&|#].*/, "", s); nw = split(s, w, /[ \t]+/); good = 1; skip = 0
+                for (k = 1; k <= nw; k++) { if (w[k] == "" ) continue; if (skip) { skip = 0; continue }
+                    if (w[k] ~ /^--(index-url|extra-index-url)$/) { skip = 1; continue }
+                    if (w[k] ~ /^-/) continue
+                    if (w[k] !~ /==/ && w[k] !~ /^\.\//) good = 0 }
+                if (good) ok = 1
+            }
             if (!ok) { s = l; gsub(/^[ \t]+/, "", s); print "MAP: download not pinned: " f ":" at[i] ": " substr(s, 1, 140) }
         }
     }' "$f"

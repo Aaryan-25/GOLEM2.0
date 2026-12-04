@@ -318,6 +318,17 @@ wait("TRUSTED-42", timeout=30, password="arise")
 if wait("BLOCK-42", "RAN-42", timeout=30, password="arise") != "BLOCK-42": fail("a blocked program ran")
 wait("$ ")
 ok("the map is the law: a program not on the map is stopped and asked about; Private runs only in its room; a change asks again; Trusted runs; Block never")
+# The map's script gap, closed (the Council, 4 Dec): sh, bash and awk ask the Mask before running a script
+# file they're given by name, with or without x (newer Linux's own check, or mask-law's socket); mapped, it runs.
+send("printf 'echo RAN-$((40+2))\\n' > ~/gap.sh; printf 'BEGIN { print \"RAN-\" 40+2 }\\n' > ~/gap.awk; sh ~/gap.sh; bash ~/gap.sh; awk -f ~/gap.awk; chmod +x ~/gap.sh; sh ~/gap.sh; bash ~/gap.sh; echo GAP-$((40+2))")
+if wait("GAP-42", "RAN-42", timeout=60) != "GAP-42": fail("a script given to sh, bash or awk ran without being on the map")
+wait("$ ")
+send("doas sh -c 'grep -c \"gap.sh\" /home/.mask/asks.txt; /usr/local/bin/mask map /home/lilgolemwitch/gap.sh trusted; /usr/local/bin/mask map /home/lilgolemwitch/gap.awk trusted' >/dev/null; sh ~/gap.sh; bash ~/gap.sh; awk -f ~/gap.awk; chmod -x ~/gap.sh; sh ~/gap.sh | grep -c RAN; echo MAPPED-$((40+2))")
+wait("RAN-42", timeout=60, password="arise"); wait("MAPPED-42", timeout=30); wait("$ ")
+send("printf 'echo hi\\n' > ~/gap2.sh; sh ~/gap2.sh 2>&1 | grep -q 'the Mask stopped' && echo STOPPED-$((40+2))")
+wait("STOPPED-42", timeout=30); wait("$ ")
+send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
+ok("the script gap is closed: sh, bash and awk ask the Mask before running a script file (with or without x); once mapped Trusted it runs")
 send("printf 'MZ..' > /tmp/game.txt; echo hello > /tmp/note.txt; doas sh -c '/usr/local/bin/mask door /tmp/game.txt; /usr/local/bin/mask door /tmp/note.txt && echo DOOR-$((40+2))'")
 wait("Stopped at the door: game.txt is a Windows program", timeout=30, password="arise"); wait("DOOR-42", timeout=20); wait("$ ")
 ok("the door to Windows: a Windows program (even named .txt) needs my yes; a plain file goes through")
@@ -595,6 +606,18 @@ send("cat ~/.local/share/gada/terminals; pgrep -l gada; tail -n 5 /tmp/gt.log; l
 if wait("|/tmp", "TABS-42", timeout=20) != "|/tmp": print(drawn("gada")[-2500:]); fail("the terminal's tabs didn't keep their folders")
 wait("$ ")
 ok("the terminal: blocks with x for failures, error lines, the careful warning, plain-words explaining, the graveyard, its tabs' folders kept")
+
+# Phonetic Hindi (the Council, 4 Dec): Alt+H, then "namaste" types नमस्ते (InScript stays as a setting); the Red
+# alert is dark red by default, with a setting for black and white.
+send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gh.log & sleep 6"); wait("$ ", timeout=30)
+mon("sendkey alt-h"); time.sleep(1)
+for k in "namaste": mon(f"sendkey {k}"); time.sleep(0.2)
+time.sleep(1); d = drawn("gada")
+if "नमस्ते" not in d: print(d[-1500:]); fail("phonetic Hindi didn't turn namaste into नमस्ते")
+mon("sendkey ctrl-u"); time.sleep(0.3); mon("sendkey alt-h"); time.sleep(0.5); mon("sendkey ctrl-shift-q"); time.sleep(2)
+send("echo $(/usr/local/bin/golem-setting hindi_typing) $(/usr/local/bin/golem-setting red_alert) SET-$((40+2))")
+wait("phonetic dark-red SET-42", timeout=20); wait("$ ")
+ok("Hindi typing is phonetic (namaste: नमस्ते), InScript a setting; the Red alert is dark red, black and white a setting")
 
 # GADA hosts extension panels: the Markdown preview beside the code (EXTEND tab, Enter), and an Echo.
 send("printf '# Hello golem\\n- one rune\\n' > ~/t.md; doas -n /usr/local/bin/gada /home/lilgolemwitch/t.md 2>/tmp/gp.log & sleep 7"); wait("$ ", timeout=30)

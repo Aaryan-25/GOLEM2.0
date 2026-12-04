@@ -62,7 +62,7 @@ static void text(Font *f, const char *s, float x, float y, float alpha) {
 /* ---------- Settings ---------- */
 #define SETTINGS "/etc/golem/settings.conf"
 static const char *PAGES_SH = "/usr/local/lib/golem/pages";      /* "panel start": the Start panel's pages */
-static char face[32] = "white-on-black", textsize[16] = "normal", night[16] = "off", bw[8] = "off";
+static char face[32] = "white-on-black", textsize[16] = "normal", night[16] = "off", bw[8] = "off", red_alert[20] = "dark-red";
 static void setting(const char *key, char *out, size_t n) {
     FILE *f = fopen(SETTINGS, "r"); char line[160]; size_t k = strlen(key);
     while (f && fgets(line, sizeof line, f))
@@ -371,7 +371,8 @@ static void draw_all(void) {
     }
     /* Red alert: covers everything until Space is pressed 3 times */
     if (alert_left > 0) {
-        if (!strcmp(bw, "on")) SDL_SetRenderDrawColor(ren, 40, 40, 40, 250); else SDL_SetRenderDrawColor(ren, 70, 4, 8, 250);
+        /* Dark red, the one colour in GOLEM2.0 (it's an alert; the Council, 4 Dec); the red_alert setting can make it black and white */
+        if (!strcmp(red_alert, "black-and-white")) SDL_SetRenderDrawColor(ren, 40, 40, 40, 250); else SDL_SetRenderDrawColor(ren, 70, 4, 8, 250);
         SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
         Uint8 keep = ink; ink = 255;
         text(&f_tab, "RED ALERT", (W - text_width(&f_tab, "RED ALERT")) / 2, H * 0.3f, 1);
@@ -429,7 +430,7 @@ static void load_scenery(void) {
 void load_look(void) {
     char anim[16] = "auto";
     setting("face", face, sizeof face); setting("textsize", textsize, sizeof textsize);
-    setting("nightlight", night, sizeof night); setting("bw", bw, sizeof bw); setting("animations", anim, sizeof anim);
+    setting("nightlight", night, sizeof night); setting("bw", bw, sizeof bw); setting("red_alert", red_alert, sizeof red_alert); setting("animations", anim, sizeof anim);
     if (!strcmp(face, "black-on-white")) { ink = 0; paper = 255; } else { ink = 255; paper = 0; }
     float k = !strcmp(textsize, "small") ? 0.85f : !strcmp(textsize, "big") ? 1.2f : !strcmp(textsize, "huge") ? 1.45f : 1;
     font_load(&f_small, FONT_LATIN, H / 36.0f * k);

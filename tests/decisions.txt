@@ -157,3 +157,7 @@ Echo's feeding is a small C program (echo-feed) following ol | test: Echo: fed f
 GADA's F5 reads a plain list (/etc/golem/gada-run.txt) inste | ?
 rooms are kernel groups plus their own folder (Private: no n | test: the Private room: my files hidden
 Golem Jaini Heavy = Jaini + FontForge's ChangeWeight(70) in | rule
+The Builder is finished (everything passing, 4 Dec 3:44 am) | rule
+Close the map's script gap before the first flash: bash, the | test: the script gap is closed
+Hindi typing is phonetic (namaste → नमस्ते), InScript as a | test: Hindi typing is phonetic
+Red alert stays dark red, the one colour in GOLEM2.0 (a setti | test: the Red alert is dark red

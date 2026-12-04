@@ -140,7 +140,7 @@ recipe/gada/gada.c, term.h, termui.h, panels.h, settings.h; tests: GADA parts in
 simple:
 GADA's terminal: command blocks with + and x, error lines lit, suggestions from history, a completion list, tabs and splits, the graveyard, spells, explaining failures.
 How to use: Ctrl+J in GADA, Ctrl+Alt+T anywhere, or the Start panel (GADA > Open the terminal, full screen).
-Keys: Ctrl+Shift+Up/Down blocks, F fold, C copy output, R rerun, X explain a failure, E explain before running, T new tab, Q close tab, N name it, G search, W watch, O record, \ split; Ctrl+Space completion; Right takes a suggestion; Alt+S spells; Alt+H Hindi keys (InScript); Shift+PgUp/PgDn scroll back.
+Keys: Ctrl+Shift+Up/Down blocks, F fold, C copy output, R rerun, X explain a failure, E explain before running, T new tab, Q close tab, N name it, G search, W watch, O record, \ split; Ctrl+Space completion; Right takes a suggestion; Alt+S spells; Alt+H Hindi keys (phonetic, namaste: नमस्ते; InScript as a setting); Shift+PgUp/PgDn scroll back.
 deep:
 # Blocks
 The shell (bash, with /etc/golem/gada-shellrc) puts invisible marks around each command (start, end, result number); the terminal reads them, so blocks and + / x are exact.

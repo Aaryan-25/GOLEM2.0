@@ -15,7 +15,7 @@ links = []
 for l in open("tests/decisions.txt"):
     if l.strip() and not l.startswith("#") and "|" in l:
         k, how = l.rsplit("|", 1); links.append((plain(k), how.strip()))
-tests = open("tests/drive.py").read() + open("tests/key-test.ps1").read() + open(".github/workflows/test.yml").read()
+tests = "".join(open(f).read() for f in ("tests/drive.py", "tests/key-test.ps1", ".github/workflows/test.yml", "tests/speed.py", "tests/part.py"))
 
 counts = {"test": 0, "rule": 0, "later": 0, "?": 0, "none": 0}
 for d in decisions:

@@ -20,7 +20,14 @@ if part != "all":
                 online = True
         elif not keep:
             lines[n] = ""
-    if not found: sys.exit(f"FAIL: drive.py has no part called {part!r}")
-    lines.append(f'print("PASS: the {part} part works")')
+    if not found and part != "speed":       # (the speed part: only the start here; tests/speed.py does the rest)
+        sys.exit(f"FAIL: drive.py has no part called {part!r}")
+# The map law never blocks GOLEM2.0 itself (the first flash's safety check): after the part, the truth log may
+# only show programs stopped that the tests stopped on purpose.
+lines.append('send("doas sh -c \'/usr/local/bin/mask truth 100000 | grep \\"NOT ON THE MAP\\" | grep -v -e /home/lilgolemwitch/prog-x -e /home/lilgolemwitch/gap\' > /tmp/maplaw.txt; cat /tmp/maplaw.txt; [ -s /tmp/maplaw.txt ] && echo MAPBAD-$((40+2)) || echo MAPOK-$((40+2))")')
+pw = "golemtest" if part in ("rooms", "all") else "arise"      # (the rooms part changes the password)
+lines.append('if wait("MAPOK-42", "MAPBAD-42", timeout=60, password="' + pw + '") != "MAPOK-42": fail("the map law stopped something GOLEM2.0 needs (see above)")')
+lines.append('wait("$ "); ok("the map law stopped nothing GOLEM2.0 needs")')
+lines.append(f'print("PASS: the {part} part works")')
 code = compile("\n".join(lines), os.path.join(here, "drive.py"), "exec")
 exec(code, {"__name__": "__main__"})

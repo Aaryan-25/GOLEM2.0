@@ -12,7 +12,7 @@ mkdir -p "$ROOT" "$OUT"
 echo "== Step 1: get the cooking tools (used only here, never put in GOLEM2.0)"
 # GRUB's tool makes the boot menu file; the others make and fill the rooms.
 xbps-install -Syu xbps
-xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk cpio
+xbps-install -y grub-x86_64-efi e2fsprogs dosfstools mtools xz kmod openssl curl gcc make bzip2 tar kernel-libc-headers zstd gnupg gawk cpio ncurses-devel
 
 echo "== Step 1b: build the toolbox from BusyBox's source code, with only the tools in toolbox.txt"
 BB=busybox-1.37.0
@@ -22,6 +22,12 @@ else curl -sSfL --retry 3 -o /tmp/$BB.tar.bz2 https://busybox.net/downloads/$BB.
 echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/$BB.tar.bz2" | sha256sum -c -
 tar -xjf /tmp/$BB.tar.bz2 -C /tmp
 HERE=$(pwd); cd /tmp/$BB
+# The map's script gap (the Council, 4 Dec): sh and awk ask the Mask before running a script file they're
+# given by name (mask/ask-mask.h). "." and the start files aren't checked (settings are read that way).
+sh "$HERE/mask/patch-runner.sh" shell/ash.c '\tsetinputfd(fd, flags & INPUT_PUSH_FILE);' \
+    '\tif (!(flags & INPUT_PUSH_FILE) && golem_mask_says_no(fd)) { exitstatus = 126; ash_msg_and_raise_error("the Mask stopped %s: not on the map (it asks you its room)", fname); }' "$HERE" || exit 1
+sh "$HERE/mask/patch-runner.sh" editors/awk.c 'fd = xopen_stdin(g_progname);' \
+    'if (golem_mask_says_no(fd)) bb_error_msg_and_die("the Mask stopped %s: not on the map (it asks you its room)", g_progname);' "$HERE" || exit 1
 make -s allnoconfig                                    # start with every tool switched off
 for t in $(sed 's/#.*//' "$HERE/toolbox.txt"); do      # switch on each tool on the list
     c=CONFIG_$(echo "$t" | tr 'a-z' 'A-Z')
@@ -205,6 +211,19 @@ cp /tmp/busybox "$ROOT/usr/local/bin/busybox"
 for name in init getty login sh passwd reboot poweroff; do
     ln -sf busybox "$ROOT/usr/local/bin/$name"
 done
+# bash (GADA's terminal shell) built from GNU's source, the same version as Void's (5.3), only so it asks the
+# Mask before running a script file it's given ("bash file"), like the toolbox's sh (the Council, 4 Dec).
+BASH_V=bash-5.3; BASH_SUM=PIN_ME
+curl -sSfL --retry 3 -o /tmp/$BASH_V.tar.gz https://ftp.gnu.org/gnu/bash/$BASH_V.tar.gz
+got=$(sha256sum /tmp/$BASH_V.tar.gz | cut -d' ' -f1)
+if [ "$BASH_SUM" = PIN_ME ]; then echo "NOT PINNED YET: $BASH_V.tar.gz has fingerprint $got (put it in build.sh)"
+else echo "$BASH_SUM  /tmp/$BASH_V.tar.gz" | sha256sum -c - || exit 1; fi
+tar -xzf /tmp/$BASH_V.tar.gz -C /tmp
+(cd /tmp/$BASH_V && sh "$HERE/mask/patch-runner.sh" shell.c 'if ((fd < 0) && (errno == ENOENT) && (absolute_program (filename) == 0))' \
+        '  if (golem_mask_says_no (fd)) { internal_error ("%s: the Mask stopped it: not on the map (it asks you its room)", filename); exit (126); }' "$HERE" \
+    && ./configure -q --prefix=/usr --without-bash-malloc --disable-nls --with-curses >/tmp/bash-build.log 2>&1 && make -s -j"$(nproc)" >>/tmp/bash-build.log 2>&1 \
+    && strip bash && cp bash "$ROOT/usr/bin/bash") || { tail -n 30 /tmp/bash-build.log; echo "bash with the Mask's check didn't build"; exit 1; }
+echo "bash: built with the Mask's check ($($ROOT/usr/bin/bash --version | head -n 1))"
 cp files/inittab "$ROOT/etc/inittab"
 cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
@@ -227,6 +246,7 @@ cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/
 for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-law" mask/law.c          # the map is the law
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-guard" speed/guard.c      # never hang: memory guard, compressed memory, shares, limits, rescue
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/echo-feed" echo/feed.c        # Echo's feeding from chats        # the Mask's eyes while running
 # The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
 cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"

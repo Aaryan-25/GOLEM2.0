@@ -178,7 +178,7 @@ print("---- stress: a slow pendrive (8 MB/s), 2 processor eaters, Echo answering
 mon("block_set_io_throttle pen 8000000 0 0 0 0 0")
 ask("for i in 1 2; do (while :; do :; done) & done; echo eaters")
 ask("doas sh -c '(while [ ! -e /tmp/stop-stress ]; do /usr/local/bin/echoes chat storyteller \"Once upon a time\" >/dev/null 2>&1; done) >/dev/null 2>&1 &'", timeout=60)
-ask("doas sh -c '/usr/local/bin/cage run test1 \"while :; do :; done\" >/dev/null 2>&1 &'", timeout=60)
+ask("doas sh -c '/usr/local/bin/cage new test1 >/dev/null 2>&1; /usr/local/bin/cage run test1 \"while :; do :; done\" >/dev/null 2>&1 &'", timeout=60)
 time.sleep(5)
 ask("(head -c 6000M /dev/zero | tail > /dev/null; echo HOG-ENDED >> /tmp/hog) >/dev/null 2>&1 & echo memory-eater")
 # While all of that runs: open the Start panel and press keys; how fast do they answer?
@@ -203,10 +203,29 @@ mon("sendkey esc"); time.sleep(2)
 ask("doas sh -c 'touch /tmp/stop-stress; /usr/local/bin/echoes stop >/dev/null 2>&1; killall qemu-system-x86_64 tail head 2>/dev/null; true'; kill %1 %2 2>/dev/null; pkill -f 'while :' 2>/dev/null; true", timeout=120)
 mon("block_set_io_throttle pen 0 0 0 0 0 0")
 
+# ---- Must-haves for the first flash (failures, not warnings): it never hung, and the guards are in place --
+musts = []
+musts.append(("keys and the text port still answered under full load (nothing hung)", ok_port and answered))
+sw = ask("cat /proc/swaps; /usr/local/bin/golem-guard status; cat /sys/fs/cgroup/golem/echo/cpu.weight /sys/fs/cgroup/golem/cages/memory.max", timeout=60) or ""
+print(sw)
+musts.append(("compressed memory (zram) is on", "zram0" in sw))
+musts.append(("heavy jobs have a small share and a memory limit", re.search(r"echo\s+\(heavy\)\s+using \d+ MB, limit \d+ MB, share 10", sw) is not None))
+tl = ask("doas -n /usr/local/bin/mask truth 400 2>/dev/null | grep -c 'guard |.*stopped' || true", timeout=60) or ""
+print(f"INFO: the memory guard stepped in {re.findall(r'\d+', tl)[-1:] or ['?']} time(s) during the stress")
+# The rescue key: Ctrl+Alt+Backspace stops every heavy job at once.
+ask("doas sh -c '/usr/local/bin/cage new test2 >/dev/null 2>&1; /usr/local/bin/cage run test2 \"while :; do :; done\" >/dev/null 2>&1 &'; sleep 6", timeout=90)
+mon("sendkey ctrl-alt-backspace"); time.sleep(4)
+rk = ask("cat /sys/fs/cgroup/golem/cages/cgroup.procs | wc -l; doas -n /usr/local/bin/mask truth 30 | grep -c 'rescue key'", timeout=60) or ""
+n = re.findall(r"\d+", rk)
+musts.append(("the rescue key (Ctrl+Alt+Backspace) stopped every heavy job", len(n) >= 2 and n[-2] == "0" and int(n[-1]) >= 1))
+print("\n==== MUST-HAVES (the first flash) ====")
+for what, good in musts: print(f"  {'OK' if good else 'FAIL'}  {what}")
+
 # ---- The goal board's speed part ---------------------------------------------------------------------
 print("\n==== GOAL BOARD: speed (warnings for now) ====")
 for target, value, limit, unit, ok in results:
     print(f"  {'PASS' if ok else 'WARN'}  {target}: {'no answer' if value is None else f'{value:.3f} {unit}'}  (target < {limit} {unit})")
 log.close()
 mon("quit")
+if not all(g for _, g in musts): sys.exit(1)
 sys.exit(1 if STRICT and not all(r[4] for r in results) else 0)

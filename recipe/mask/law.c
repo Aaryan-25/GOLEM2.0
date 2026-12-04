@@ -13,7 +13,9 @@
  *     (written from GADA: Private; downloaded or from a USB stick: Cage).
  * It never starts a program itself (it would wait for its own answer): what it says goes to a queue
  * (/run/golem/mask-law.queue) that mask-watch turns into truth-log lines and Red alerts.
- * Known gap (said plainly): a script handed to its interpreter by name ("sh file") isn't a program start.
+ * Scripts handed to a script runner by name ("sh file", "bash file", "awk -f file"): the runners ask too
+ * (see ask-mask.h): through the kernel's own check, which lands here like a program start, or, for a
+ * file without x, through /run/golem/mask-law.sock, answered here with the same rules.
  */
 #define _GNU_SOURCE
 #include <fcntl.h>
@@ -24,6 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/fanotify.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <sys/stat.h>
 #include <sys/vfs.h>
 #include <time.h>
@@ -164,6 +168,35 @@ static int decide(pid_t pid, int fd, const char *path) {
     }
 }
 
+/* A script runner asks about a script file it was given (it hands over the open file; see ask-mask.h). */
+static int ask_sock = -1;
+static void open_ask(void) {
+    ask_sock = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0); if (ask_sock < 0) return;
+    struct sockaddr_un a = { .sun_family = AF_UNIX }; strcpy(a.sun_path, "/run/golem/mask-law.sock"); unlink(a.sun_path);
+    if (bind(ask_sock, (struct sockaddr *)&a, sizeof a) || listen(ask_sock, 16)) { close(ask_sock); ask_sock = -1; return; }
+    chmod(a.sun_path, 0666);                                   /* (everyone's script runners may ask) */
+}
+static void answer_ask(void) {
+    int c = accept4(ask_sock, NULL, NULL, SOCK_CLOEXEC); if (c < 0) return;
+    struct timeval tv = { 1, 0 }; setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+    struct ucred who; socklen_t wl = sizeof who; char ch, ans = 'n'; struct iovec io = { &ch, 1 };
+    union { char b[CMSG_SPACE(sizeof(int))]; struct cmsghdr h; } u;
+    struct msghdr m = { .msg_iov = &io, .msg_iovlen = 1, .msg_control = u.b, .msg_controllen = sizeof u.b };
+    if (!getsockopt(c, SOL_SOCKET, SO_PEERCRED, &who, &wl) && recvmsg(c, &m, MSG_CMSG_CLOEXEC) == 1) {
+        struct cmsghdr *h = CMSG_FIRSTHDR(&m);
+        if (h && h->cmsg_type == SCM_RIGHTS) {
+            int fd; memcpy(&fd, CMSG_DATA(h), sizeof fd);
+            char p[64], path[PATH_MAX] = "?"; snprintf(p, sizeof p, "/proc/self/fd/%d", fd);
+            ssize_t k = readlink(p, path, sizeof path - 1); if (k > 0) path[k] = 0;
+            struct stat st;
+            if (!fstat(fd, &st) && S_ISREG(st.st_mode) && decide(who.pid, fd, path) == FAN_ALLOW) ans = 'y';
+            close(fd);
+        }
+    }
+    if (write(c, &ans, 1) < 0) { /* (the runner gave up waiting: it already treats that as no) */ }
+    close(c);
+}
+
 /* Every filesystem that can hold programs gets watched, also ones added later (USB sticks). */
 static int fan;
 static void mark_all(void) {
@@ -184,12 +217,13 @@ int main(void) {
     fan = fanotify_init(FAN_CLASS_CONTENT | FAN_CLOEXEC, O_RDONLY | O_LARGEFILE | O_CLOEXEC);
     if (fan < 0) { perror("mask-law: fanotify"); return 1; }
     load_system(); if (!nsys) { fprintf(stderr, "mask-law: the built-in map is missing\n"); return 1; }
-    mark_all(); say("STARTED", "-", NULL, NULL);
+    mark_all(); open_ask(); say("STARTED", "-", NULL, NULL);
     char buf[8192] __attribute__((aligned(__alignof__(struct fanotify_event_metadata))));
     pid_t self = getpid(); time_t last = 0;
     for (;;) {
-        struct pollfd pf = { fan, POLLIN, 0 };
-        if (poll(&pf, 1, 3000) > 0) {
+        struct pollfd pf[2] = { { fan, POLLIN, 0 }, { ask_sock, POLLIN, 0 } };
+        if (poll(pf, ask_sock < 0 ? 1 : 2, 3000) > 0 && (pf[1].revents & POLLIN)) answer_ask();
+        if (pf[0].revents & POLLIN) {
             ssize_t len = read(fan, buf, sizeof buf);
             struct fanotify_event_metadata *m = (void *)buf;
             for (; len > 0 && FAN_EVENT_OK(m, len); m = FAN_EVENT_NEXT(m, len)) {

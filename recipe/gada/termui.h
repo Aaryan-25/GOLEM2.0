@@ -2,7 +2,7 @@
  * Tabs and splits, command blocks with ✓/✗ (from the shell's marks), jump/fold/copy/rerun, error lines
  * highlighted, faint suggestions from history (this folder first), a completion list, clipboard history,
  * scroll-back search, paths that open in GADA, full-screen programs with the mouse, Hindi shown and typed
- * (InScript), explaining failures (plain words, or an Echo after my y), spells, watch, recording, a note
+ * (phonetic, or InScript), explaining failures (plain words, or an Echo after my y), spells, watch, recording, a note
  * when a long command ends, a warning before disk-erasing commands, time and memory per block.
  * Every number here is a setting (/etc/golem/settings.conf; the list: settings.txt). */
 #include <sys/wait.h>
@@ -168,7 +168,7 @@ static void complete(Term *t) {
     comp_sel = 0; if (!ncomp) say("Nothing to complete.");
 }
 
-/* ---------- Hindi typing (InScript, India's standard keyboard), switched with Alt+H ---------- */
+/* ---------- Hindi typing, switched with Alt+H: phonetic (the start) or InScript (India's standard keyboard) ---------- */
 static int hindi_keys;
 static const char *INSCRIPT[128] = {
     ['q']="ौ", ['w']="ै", ['e']="ा", ['r']="ी", ['t']="ू", ['y']="ब", ['u']="ह", ['i']="ग", ['o']="द", ['p']="ज", ['[']="ड", [']']="़",
@@ -179,8 +179,53 @@ static const char *INSCRIPT[128] = {
     ['X']="ँ", ['C']="ण", ['M']="श", ['<']="ष", ['>']="।", ['?']="य़", ['1']="१", ['2']="२", ['3']="३", ['4']="४", ['5']="५",
     ['6']="६", ['7']="७", ['8']="८", ['9']="९", ['0']="०", ['_']="ः", ['+']="ऋ", ['=']="ृ", ['@']="ॅ", ['#']="्र", ['$']="र्", ['%']="ज्ञ",
     ['^']="त्र", ['&']="क्ष", ['*']="श्र", ['V']="ऩ", ['B']="ऴ", ['N']="ळ", ['Z']="ऎ" };
+/* Phonetic Hindi (the Council, 4 Dec; the starting way): type how it sounds, namaste -> नमस्ते. The word being
+ * typed is kept in Latin letters and its Hindi is shown again after every key (the old one rubbed out).
+ * Consonants: k kh g gh ng ch chh j jh ny T Th D Dh N t th d dh n p ph f b bh m y r l v w sh Sh s h x(क्ष) gy(ज्ञ) z q;
+ * vowels: a aa/A i ii/ee/I u uu/oo/U e ai o au R(ऋ); M ं, ~ ँ, H ः. Two consonants in a row join (स्त). */
+static const char *PH_C[][2] = { {"chh","छ"}, {"kh","ख"}, {"gh","घ"}, {"ng","ङ"}, {"ch","च"}, {"jh","झ"}, {"ny","ञ"}, {"Th","ठ"},
+    {"Dh","ढ"}, {"th","थ"}, {"dh","ध"}, {"ph","फ"}, {"bh","भ"}, {"Sh","ष"}, {"sh","श"}, {"gy","ज्ञ"}, {"k","क"}, {"g","ग"}, {"c","च"},
+    {"j","ज"}, {"T","ट"}, {"D","ड"}, {"N","ण"}, {"t","त"}, {"d","द"}, {"n","न"}, {"p","प"}, {"f","फ़"}, {"b","ब"}, {"m","म"},
+    {"y","य"}, {"r","र"}, {"l","ल"}, {"v","व"}, {"w","व"}, {"s","स"}, {"h","ह"}, {"x","क्ष"}, {"z","ज़"}, {"q","क़"}, {0, 0} };
+static const char *PH_V[][3] = { {"aa","आ","ा"}, {"ai","ऐ","ै"}, {"au","औ","ौ"}, {"ii","ई","ी"}, {"ee","ई","ी"}, {"uu","ऊ","ू"},
+    {"oo","ऊ","ू"}, {"A","आ","ा"}, {"I","ई","ी"}, {"U","ऊ","ू"}, {"R","ऋ","ृ"}, {"a","अ",""}, {"i","इ","ि"}, {"u","उ","ु"},
+    {"e","ए","े"}, {"o","ओ","ो"}, {0, 0, 0} };
+static char ph_buf[64]; static int ph_shown;                 /* the word in Latin; how many letters of it are on screen */
+static int ph_on(void) { return hindi_keys && strcmp(gset("hindi_typing", "phonetic"), "inscript"); }
+static void ph_hindi(const char *w, char *out, size_t n) {
+    int prev_c = 0; out[0] = 0;
+    while (*w) {
+        int hit = 0;
+        for (int i = 0; PH_V[i][0] && !hit; i++) { size_t l = strlen(PH_V[i][0]); if (!strncmp(w, PH_V[i][0], l)) {
+            strncat(out, prev_c ? PH_V[i][2] : PH_V[i][1], n - strlen(out) - 1); w += l; prev_c = 0; hit = 1; } }
+        for (int i = 0; PH_C[i][0] && !hit; i++) { size_t l = strlen(PH_C[i][0]); if (!strncmp(w, PH_C[i][0], l)) {
+            if (prev_c) strncat(out, "्", n - strlen(out) - 1);
+            strncat(out, PH_C[i][1], n - strlen(out) - 1); w += l; prev_c = 1; hit = 1; } }
+        if (!hit) { const char *sign = *w == 'M' ? "ं" : *w == '~' ? "ँ" : *w == 'H' ? "ः" : NULL; char one[2] = {*w, 0};
+            strncat(out, sign ? sign : one, n - strlen(out) - 1); w++; prev_c = 0; }
+    }
+}
+static int ph_letters(const char *s) { int k = 0; for (; *s; s++) if ((*s & 0xC0) != 0x80) k++; return k; }
+static void ph_show(void) {
+    char h[512]; ph_hindi(ph_buf, h, sizeof h);
+    for (int i = 0; i < ph_shown; i++) term_send("\177", 1);
+    term_send(h, strlen(h)); ph_shown = ph_letters(h);
+}
+static void ph_commit(void) { ph_buf[0] = 0; ph_shown = 0; }
+static int ph_back(void) {                                   /* Backspace inside the word: one Latin letter back */
+    size_t l = strlen(ph_buf); if (!ph_on() || !l) return 0;
+    ph_buf[l - 1] = 0; ph_show(); if (!ph_buf[0]) ph_commit(); return 1;
+}
 static void type_text(const char *s) {
     if (!hindi_keys) { term_send(s, strlen(s)); return; }
+    if (ph_on()) {
+        for (; *s; s++) {
+            unsigned char c = *s; size_t l = strlen(ph_buf);
+            if (((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '~') && l < sizeof ph_buf - 1) { ph_buf[l] = c; ph_buf[l + 1] = 0; ph_show(); }
+            else { ph_commit(); term_send(s, 1); }
+        }
+        return;
+    }
     for (; *s; s++) { unsigned char c = *s; if (c < 128 && INSCRIPT[c]) term_send(INSCRIPT[c], strlen(INSCRIPT[c])); else term_send(s, 1); }
 }
 
@@ -395,14 +440,17 @@ static void term_key(SDL_Keycode k, int ctrl, int alt, int shift) {
         for (char *w = strtok(line, " :'\""); w; w = strtok(NULL, " :'\"")) { char f[2100]; if (*w == '/') snprintf(f, sizeof f, "%s", w); else snprintf(f, sizeof f, "%s/%s", t->cwd, w);
             struct stat st; if (!stat(f, &st) && S_ISREG(st.st_mode)) { if (!fullterm) { open_file(f); area = A_CODE; } else say(f); return; } }
         say("No path there."); return; }
-    if (alt && k == SDLK_H) { hindi_keys = !hindi_keys; say(hindi_keys ? "Hindi keys (InScript): Alt+H back." : "English keys."); return; }
+    if (alt && k == SDLK_H) { hindi_keys = !hindi_keys; ph_commit(); say(hindi_keys ? (ph_on() ? "Hindi keys (phonetic: type how it sounds, namaste): Alt+H back." : "Hindi keys (InScript): Alt+H back.") : "English keys."); return; }
     if (alt && k == SDLK_S) { prompt_kind = 'S'; prompt[0] = 0; return; }
     if (alt && k >= SDLK_1 && k <= SDLK_9) { if (clip_pick > 0) { int i = k - SDLK_1; if (i < nclip) paste(clip[i]); clip_pick = -1; } else { char n[4] = {'1' + (int)(k - SDLK_1), 0}; spell_cast(n); } swallow = 1; return; }
     if (ctrl && k == SDLK_SPACE) { complete(t); return; }
     if (ctrl && (k == SDLK_PAGEUP || k == SDLK_PAGEDOWN)) { if (nterm) curt = (curt + (k == SDLK_PAGEUP ? nterm - 1 : 1)) % nterm; return; }
     if (shift && k == SDLK_PAGEUP) { t->view += t->rows / 2; if (t->view > t->hn) t->view = t->hn; return; }
     if (shift && k == SDLK_PAGEDOWN) { t->view -= t->rows / 2; if (t->view < 0) t->view = 0; return; }
-    if (ctrl && k >= SDLK_A && k <= SDLK_Z) { char c = k - SDLK_A + 1; term_send(&c, 1); return; }
+    if (ctrl && k >= SDLK_A && k <= SDLK_Z) { ph_commit(); char c = k - SDLK_A + 1; term_send(&c, 1); return; }
+    if (k == SDLK_BACKSPACE) { if (ph_back()) return; }
+    else if (k == SDLK_RETURN || k == SDLK_TAB || k == SDLK_ESCAPE || k == SDLK_UP || k == SDLK_DOWN || k == SDLK_LEFT || k == SDLK_RIGHT
+             || k == SDLK_HOME || k == SDLK_END || k == SDLK_DELETE) ph_commit();
     const char *ap = t->app_keys ? "\033O" : "\033[";
     char seq[16] = "";
     switch (k) {

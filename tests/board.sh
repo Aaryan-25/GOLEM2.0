@@ -1,8 +1,9 @@
 #!/bin/sh
 # The goal board (PLAN.md, "From here to the first flash"): every goal is a check the machine runs.
-# For now it only WARNS (it always ends "passed"); with --strict it fails on any warning: the kitchen's gate.
-# Goals checked here: every file in MAP.md · every download fingerprinted · code checkers (format, unused,
-# repeated code) · every decision in DECISIONS.md linked to the test that proves it.
+# The basic board (the first flash, 4 Dec): the kitchen's gate FAILS when a file isn't in MAP.md or a download
+# isn't fingerprinted (and check.yml cooks only after it passes; publishing also needs every test part passed).
+# The other goals only WARN for now: code checkers (format, unused, repeated code) and every decision in
+# DECISIONS.md linked to the test that proves it. --strict: those fail too (the full board, after the flash).
 # (The layout at both screen sizes is checked by tests/layout.py on the test's screens, in check.yml.)
 # Usage: sh tests/board.sh [--strict]     Needs: git, shellcheck; optional: shfmt, cppcheck, pyflakes, npx.
 cd "$(dirname "$0")/.." || exit 1
@@ -10,27 +11,10 @@ W=$(mktemp); trap 'rm -f "$W"' EXIT
 warn() { echo "  WARNING: $*"; echo x >> "$W"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-echo "== Every file in MAP.md"
-git ls-files | while read -r f; do
-    b=${f##*/}
-    # (named in MAP.md by its path or its name, as a table cell, **bold** or `code`)
-    grep -qE "(\| |\*\*|\`|/)($(printf '%s' "$f" | sed 's/[.[\*^$]/\\&/g')|$(printf '%s' "$b" | sed 's/[.[\*^$]/\\&/g'))( \||\*\*|\`|[ ,:)])" MAP.md \
-        || warn "not in MAP.md: $f"
-done
-
-echo "== Every download fingerprinted"
-# A download: something fetched and kept (curl/wget into a file, git clone, a kitchen image, pip/npx).
-# (A curl that only checks a connection, into /dev/null or headers only, isn't a download.)
-# Fingerprinted: a sha256 or fingerprint check, or a pinned 40/64-letter fingerprint, within a few lines of it.
-git ls-files recipe tests .github | while read -r f; do
-    grep -nE "(curl|wget)[^#]*https?://|git clone[^#]*https?://|ghcr\.io|docker\.io|pip install|npx " "$f" 2>/dev/null \
-    | grep -vE "api\.github\.com|https?://(10\.0\.2\.2|127\.0\.0\.1|\\\$addr)|^[0-9]+:\s*#" \
-    | grep -vE "curl [^|;&]*(-o /dev/null|-s?I )" | while IFS=: read -r n line; do
-        case "$line" in *curl*|*wget*) echo "$line" | grep -qE " (-[a-zA-Z]*[oO]|--output|-P) " || continue ;; esac
-        from=$((n > 4 ? n - 4 : 1))
-        sed -n "${from},$((n + 8))p" "$f" | grep -qiE "sha256|sha512|fingerprint|rev-parse|verify|[0-9a-f]{40}|@sha256:" \
-            || warn "download without a fingerprint: $f:$n: $(echo "$line" | sed 's/^ *//' | cut -c1-110)"
-    done
+echo "== The kitchen's gate: every file in MAP.md, every download fingerprinted (tests/map-check.sh)"
+G=$(mktemp); trap 'rm -f "$W" "$G"' EXIT
+sh tests/map-check.sh | while IFS= read -r line; do
+    case "$line" in MAP:\ every*) echo "  $line" ;; MAP:*) echo "  GATE: ${line#MAP: }"; echo x >> "$G" ;; *) echo "  $line" ;; esac
 done
 
 echo "== Code checkers"
@@ -69,7 +53,8 @@ python3 tests/decisions.py | while IFS= read -r line; do
     case "$line" in WARNING:*) warn "${line#WARNING: }" ;; *) echo "  $line" ;; esac
 done
 
-n=$(wc -l < "$W")
-echo "== Goal board: $n warnings"
-[ "$1" = --strict ] && [ "$n" != 0 ] && { echo "FAIL: the kitchen's gate is closed until the board is clean"; exit 1; }
+n=$(wc -l < "$W"); g=$(wc -l < "$G")
+echo "== Goal board: $g gate failures, $n warnings"
+[ "$g" != 0 ] && { echo "FAIL: the kitchen's gate is closed (a file not in MAP.md, or a download without a fingerprint)"; exit 1; }
+[ "$1" = --strict ] && [ "$n" != 0 ] && { echo "FAIL: the full board isn't clean yet"; exit 1; }
 exit 0

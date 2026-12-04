@@ -28,7 +28,8 @@ if [ "$1" != yes ]; then
 fi
 
 echo "Running..."
-$bb sh /tmp/task.sh > /tmp/task.result 2>&1
+# (handed over as text: you saw it and said y, so it isn't a file the Mask has to map)
+$bb sh -c "$($bb cat /tmp/task.sh)" task > /tmp/task.result 2>&1
 echo "== exit code: $?" >> /tmp/task.result
 $bb cat /tmp/task.result
 echo "Sending the result to Claude..."

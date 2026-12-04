@@ -3,8 +3,9 @@
 # It walks every file the cook made (the system room, the start room's pieces, the letterbox's Golem Key
 # app, Echo's and GADA's separate downloads), takes each file's fingerprint (SHA-256), and writes one line
 # per file in MAP.md's machine part:   PATH <tab> FINGERPRINT <tab> ROOM <tab> SOURCE
-# Room and source come from MAP.md when the file is already on it (so what the Mapper wrote stays);
-# a file that isn't on MAP.md yet gets a first guess (and is reported, so it gets mapped properly).
+# Room and source come from MAP.md: its own line, or the folder rule ("FOLDER/*") that holds it (room "auto"
+# and source "cook" mean: worked out from where the file is and which Void part brought it). A file in
+# neither is reported (and stops the cook with MAP_STRICT=1, the kitchen's gate).
 # It changes nothing on the system except putting the filled-in MAP.md at /usr/local/share/golem/MAP.md.
 # Reports (warnings for now; failures when MAP_STRICT=1, the goal board's switch):
 #   - files cooked but not on MAP.md          - MAP.md lines for files the cook didn't make
@@ -72,14 +73,28 @@ function guess_room(p) {
     if (p ~ /^start:/) return "start"
     return "trusted"
 }
-{ p = $1; r = (p in room) ? room[p] : guess_room(p); s = (p in src) ? src[p] : guess_src(p); print p, $2, r, s }
-' "$W/new.sorted" > "$OUT/map-cooked.txt"
+function rule(p,   q) {   # the longest folder rule ("FOLDER/*") on MAP.md that holds this file, or ""
+    q = p
+    while (q ~ /\//) { sub(/\/[^\/]*$/, "", q); if ((q "/*") in room) return q "/*"; if (q == "" || q ~ /:$/) break }
+    if (p ~ /^[a-z]+:/) { q = p; sub(/:.*/, ":/*", q); if (q in room) return q }
+    return ""
+}
+{   p = $1; r = ""; s = ""
+    if (p in room) { r = room[p]; s = src[p] }
+    else if ((k = rule(p)) != "") { r = room[k]; s = src[k]; print p > covered }
+    else print p > unruled
+    if (r == "" || r == "auto") r = guess_room(p)
+    if (s == "" || s == "cook") s = guess_src(p)
+    print p, $2, r, s }
+' covered="$W/covered" unruled="$W/unruled" "$W/new.sorted" > "$OUT/map-cooked.txt"
+touch "$W/covered" "$W/unruled"
 
 # 4. What differs from MAP.md (repo: lines are the kitchen'"'"'s own files and rules end in /*: both skipped).
 awk -F "$T" '$1 !~ /^repo:/ && $1 !~ /\/\*$/ {print $1 "\t" $2}' "$W/old.txt" | sort -t "$T" -k1,1 > "$W/old.pf"
 cut -f1,2 "$OUT/map-cooked.txt" > "$W/new.pf"
 cut -f1 "$W/old.pf" > "$W/old.p"; cut -f1 "$W/new.pf" > "$W/new.p"
-comm -13 "$W/old.p" "$W/new.p" > "$W/unmapped"; comm -23 "$W/old.p" "$W/new.p" > "$W/gone"
+sort -u "$W/unruled" > "$W/unmapped"                    # (cooked, but neither on MAP.md nor in one of its folder rules)
+comm -23 "$W/old.p" "$W/new.p" > "$W/gone"
 join -t "$T" "$W/old.pf" "$W/new.pf" | awk -F "$T" '$2 != $3 && $2 != "self" && $2 != "later" {print $1 "  (map " substr($2,1,12) ", cooked " substr($3,1,12) ")"}' > "$W/changed"
 echo "The map: $(wc -l < "$OUT/map-cooked.txt") files cooked; $(wc -l < "$W/unmapped") not on MAP.md yet; $(wc -l < "$W/gone") on MAP.md but not cooked; $(wc -l < "$W/changed") with a different fingerprint"
 [ -s "$W/unmapped" ] && { echo "  Not on MAP.md yet (first 40):"; head -n 40 "$W/unmapped" | sed 's/^/    /'; }

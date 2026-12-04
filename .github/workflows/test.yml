@@ -116,7 +116,7 @@ jobs:
       - name: The Lab's trainer, tried on this computer (its engine only runs in the Lab's room on the Asus)
         if: contains(fromJSON('["all","lab"]'), inputs.part)
         run: |
-          python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install --quiet torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           python3 - <<'PY'
           text = "".join("the golem wakes and walks to the river. " * 3 + "\n" for _ in range(200))
           open("lab-data.txt", "w").write(text)
@@ -134,6 +134,9 @@ jobs:
           # The Lab's other layers on a tiny Hugging Face brain (tiny-gpt2, a few MB; the versions are the Lab's lock.txt's)
           python3 -m pip install --quiet transformers==5.25.1 peft==0.22.0 accelerate==1.16.0 safetensors==0.8.0 tokenizers==0.23.3 huggingface_hub==2.5.0
           python3 -c "from huggingface_hub import snapshot_download as d; d('sshleifer/tiny-gpt2', local_dir='hf-tiny')"
+          # (its fingerprint: the brain's files together; stop if Hugging Face hands over different ones)
+          got=$(cd hf-tiny && find . -type f ! -path './.cache/*' | sort | xargs sha256sum | sha256sum | cut -d' ' -f1); want=PIN_ME
+          if [ "$want" = PIN_ME ]; then echo "NOT PINNED YET: tiny-gpt2's fingerprint is $got"; else [ "$got" = "$want" ] || { echo "FAIL: tiny-gpt2 changed"; exit 1; }; fi
           for r in fb te; do mkdir -p lab-$r; cp lab-data.txt lab-$r/data.txt; done
           printf 'method=feedback\nsteps=4\nbatch=2\nblock=32\nbrain=%s\n' "$PWD/hf-tiny" > lab-fb/settings.txt
           for i in 1 2 3 4 5; do printf 'up\tthe golem wakes %s\n' $i >> lab-fb/votes.tsv; done; printf 'down\tno\n' >> lab-fb/votes.tsv
@@ -194,6 +197,26 @@ jobs:
             grep -q "GOLEM2.0 test page" printed.txt && echo "OK: the pretend network printer got the test page" || { echo "FAIL: the network printer got nothing"; exit 1; }; fi
           echo "screendump screen-end.png -f png" | socat - UNIX-CONNECT:mon.sock >/dev/null || true
           echo "quit" | socat - UNIX-CONNECT:mon.sock >/dev/null || true; sleep 2
+
+      - name: Never hang and quick as a snap (the speed and stress test, started again cold like the Dell)
+        if: contains(fromJSON('["all","speed"]'), inputs.part)
+        run: |
+          # The same pendrive, switched on again from cold with the Dell's 4 GB and 2 processors.
+          # (after the whole test the password is golemtest; the speed part alone keeps arise)
+          [ "$PART" = all ] && export PW=golemtest || export PW=arise
+          pgrep -x swtpm >/dev/null || swtpm socket --tpmstate dir=$PWD/tpm --ctrl type=unixio,path=$PWD/tpm/sock --tpm2 -d
+          export T_START=$(date +%s.%N)
+          qemu-system-x86_64 -machine q35,accel=kvm -m 4096 -smp 2 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -device qemu-xhci -drive if=none,id=pen,format=raw,file=out/golem2.img -device usb-storage,drive=pen,id=penusb,bootindex=1 \
+            -nic user,model=virtio-net-pci \
+            -chardev socket,id=chrtpm,path=tpm/sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
+            -vga none -device VGA,edid=on,xres=1366,yres=768 -display none -serial unix:ser2.sock,server,nowait \
+            -monitor unix:mon2.sock,server,nowait &
+          sleep 1
+          python3 tests/speed.py
+          echo "quit" | socat - UNIX-CONNECT:mon2.sock >/dev/null || true; sleep 2
 
       - name: Check the letterbox, like you would in Windows afterwards
         run: |

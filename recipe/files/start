@@ -170,6 +170,9 @@ stamp mask-checked
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
 /usr/local/bin/lantern boot
+# Never hang (the Council, 3 Dec): compressed memory, my keys and screens first, heavy jobs last, hard
+# limits for every room and cage (golem-guard setup; golem-guard watch keeps the memory guard running).
+/usr/local/bin/golem-guard setup >> /run/golem/guard.log 2>&1
 stamp lantern-dark
 # Mods: safe mode (the start menu's safe-mode entry) starts with every mod off; otherwise the mods that
 # are on are applied in their load order (the guards stay locked: golem-mod refuses them).

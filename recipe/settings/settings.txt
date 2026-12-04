@@ -6,6 +6,7 @@ look|face|white-on-black|white-on-black,black-on-white|Silver letters on black, 
 look|textsize|normal|small,normal,big,huge|How big the letters are in FATE and the Start panel.
 look|nightlight|off|off,soft,strong|A warm veil in the evening (grey with the black-and-white filter).
 look|bw|off|off,on|The black-and-white filter for the text screens too.
+look|red_alert|dark-red|dark-red,black-and-white|The Red alert: dark red (the one colour in GOLEM2.0, because it is an alert) or black and white.
 look|look_pack|none|text|Which imported look pack is used (MIMIC > Import look).
 look|letters_light_reach|35|10-90|How far the cursor light reaches, as a share of the screen's width.
 look|sand_grains_light|1200|0-4000|Grains of sand on a page change, at the Light level.
@@ -45,6 +46,7 @@ gada|gada_panel_width|35|15-70|How wide an extension's panel is, as a share of t
 gada|gada_panel_max_lines|2000|10-100000|How many lines of the open file GADA sends to a panel.
 gada|gada_echo||text|Which Echo the Echo panel talks to (empty: the first one).
 gada|gada_letters_per_height|46|20-80|Letter size: the screen's height divided by this (smaller number: bigger letters).
+terminal|hindi_typing|phonetic|phonetic,inscript|How Alt+H types Hindi: phonetic (type how it sounds: namaste, नमस्ते) or InScript (India's standard keyboard).
 terminal|terminal_shell|bash|bash,toolbox|The terminal's shell: bash (blocks, ✓/✗, prompt pieces) or the toolbox's sh.
 terminal|terminal_scrollback|10000|500-200000|How many lines each terminal keeps to scroll back to.
 terminal|terminal_history|10000|100-1000000|How many past commands are kept for searching and suggestions.
@@ -57,3 +59,13 @@ terminal|terminal_long_seconds|10|1-3600|A note on the bottom line when a comman
 terminal|terminal_watch_seconds|2|1-3600|How often watch runs its command again.
 terminal|terminal_explainer_echo||text|An Echo that explains failed commands (after your y); empty: plain words only.
 mods|mods_safe_key|on|on,off|The safe-mode entry in the start menu (GOLEM2.0 with every mod off).
+speed|zram_percent|50|0-150|Compressed memory (squeezed with zstd, used before anything freezes), as a share of the memory; 0 switches it off. Used from the next start.
+speed|guard_warn_percent|10|3-40|Memory left (in %) when the guard writes a warning in the truth log.
+speed|guard_stop_percent|4|1-20|Memory left (in %) when the guard stops the biggest greedy thing (heavy jobs first) so nothing freezes.
+speed|guard_stall_percent|40|10-90|If every program waited for memory this much of the last 10 seconds, the guard steps in too.
+speed|first_priority|8|0-15|How far ahead of everything else my keys, FATE, the Start panel, GADA and the terminal go (higher = further ahead).
+speed|heavy_cpu_weight|10|1-100|The share of the processor the heavy jobs (Echo, the Lab, cages, Asus sync, Mask scans) get when something else wants it (everything else: 100).
+speed|heavy_memory_percent|60|20-90|The most memory each heavy job's group may use. Used from the next start.
+speed|room_memory_percent|80|20-95|The most memory each room (Trusted, Private, Online, and the mods' programs in them) may use. Used from the next start.
+speed|pids_max|4096|256-32768|The most programs each room, cage or heavy job may run at once (stops a runaway that keeps starting copies of itself).
+speed|rescue_key|on|on,off|Ctrl+Alt+Backspace: the rescue key (every heavy job stopped at once, stuck screens ended); works even when the screen is stuck.

@@ -1,12 +1,14 @@
 # Which part of the virtual-laptop test a changed file touches (tests/touched.sh reads this).
 # One line each: a file pattern (* = anything), then the parts. The first matching line wins.
 # A file that matches no line touches every part (safe), and so does "all".
-# Parts: fate start lantern mask lab gada rooms key (key = the Golem Key app on GitHub's Windows computer).
+# Parts: fate start lantern mask lab gada rooms speed key (key = the Golem Key app on GitHub's Windows computer).
 *.md                          none
 tests/board*                  none
 tests/parts-map.txt           none
 tests/touched.sh              none
 tests/key-test.ps1            key
+tests/speed.py                speed
+recipe/speed/*                speed fate start gada
 recipe/key/*                  key
 recipe/tools/friend           key lantern
 recipe/lantern/*              lantern
@@ -17,6 +19,8 @@ recipe/tools/asus             lantern
 recipe/tools/report           lantern
 recipe/tools/phone            lantern
 recipe/files/udhcpc.script    lantern
+recipe/mask/ask-mask.h        all
+recipe/mask/patch-runner.sh   all
 recipe/mask/*                 mask
 recipe/tools/mask             mask rooms
 recipe/tools/room             mask
