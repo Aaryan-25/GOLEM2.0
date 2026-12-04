@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+/* fixed-numbers: the avatar is a drawn picture: these are pixel positions and greys of the stone face in its 160x160 image (a look pack can replace the picture) */
 #define S 160
 static unsigned char px[S * S];
 static void dot(float cx, float cy, float r, int v) { for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) px[y * S + x] = v; }

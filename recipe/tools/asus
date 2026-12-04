@@ -32,11 +32,11 @@ up() { [ -S "$R/tailscaled.sock" ] && $TS status >/dev/null 2>&1; }
 daemon() {   # the tunnel's helper, its state kept in the data room
     up && return 0
     $bb pgrep '^tailscaled$' >/dev/null || {
-        /usr/bin/modprobe -q tun; [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }
+        /usr/bin/modprobe -q tun; [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }  # fixed: the tunnel door's device numbers (10, 200: Linux's own)
         /usr/bin/setpriv --bounding-set=-all,+net_admin,+net_raw --no-new-privs /usr/bin/tailscaled --state="$A/tailscaled.state" --socket="$R/tailscaled.sock" --tun=golemasus \
-            --port=41641 </dev/null >>"$A/tailscaled.log" 2>&1 &
+            --port=41641 </dev/null >>"$A/tailscaled.log" 2>&1 &  # fixed: Tailscale's own port
     }
-    i=0; while [ ! -S "$R/tailscaled.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
+    i=0; while [ ! -S "$R/tailscaled.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done  # fixed: waits up to 10 s (50 x 0.2 s) for Tailscale to start
 }
 asus_ip() {   # (on the Asus itself, it's its own tunnel address)
     if [ -e "$L/asus-is-me" ]; then $TS ip -4 2>/dev/null | /usr/bin/head -n 1
@@ -57,7 +57,7 @@ sync_now() {
           || m="$($bb date '+%F %T') sync of $d FAILED (see $A/sync.err)"
         echo "$m" >> "$A/sync.txt"; echo "$m"
     done < "$L/asus-folders.txt"
-    r=$($TS status 2>/dev/null | $bb grep -i 'relay' | $bb tr -s ' ' | $bb cut -d' ' -f2,5-)
+    r=$($TS status 2>/dev/null | $bb grep -i 'relay' | $bb tr -s ' ' | $bb cut -d' ' -f2,5-)  # fixed: the columns of Tailscale's status that name the peer and its relay
     if [ -n "$r" ]; then echo "Through a relay (far away): $r"; /usr/local/bin/mask log lantern "Asus sync through a relay: $r" >/dev/null 2>&1
     else /usr/local/bin/mask log lantern "Asus sync (direct)" >/dev/null 2>&1; fi
     /usr/local/bin/mask outside             # (the outside check: the Asus and this laptop check each other)
@@ -74,7 +74,7 @@ on)
     lit; [ -s "$L/asus.conf" ] || { echo "Join first: asus join ADDRESS KEY"; exit 1; }
     daemon; . "$L/asus.conf"; $TS up --login-server="$server" --accept-dns=false --timeout=60s || exit 1
     [ -s "$R/asus-sync.pid" ] && $bb kill -0 "$($bb cat "$R/asus-sync.pid")" 2>/dev/null || {
-        ( while :; do $bb sleep 300; up && [ -n "$(asus_ip)" ] && sync_now >/dev/null; done ) </dev/null >/dev/null 2>&1 &
+        ( while :; do $bb sleep $(( $(/usr/local/bin/golem-setting asus_sync_minutes) * 60 )); up && [ -n "$(asus_ip)" ] && sync_now >/dev/null; done ) </dev/null >/dev/null 2>&1 &
         echo $! > "$R/asus-sync.pid"; }
     echo "The tunnel to the Asus is on (syncs by itself every 5 minutes while the Lantern is lit)." ;;
 off)
@@ -113,29 +113,29 @@ serve)
     # far away, when no direct way works, unless switched off (the Council, 3 Dec).
     cat > "$A/hs/derp.yaml" <<EOF
 regions:
-  900:
-    regionid: 900
+  900:  # fixed: the Asus's own relay's number in Tailscale's relay map
+    regionid: 900  # fixed: the Asus's own relay's number in Tailscale's relay map
     regioncode: golem
     regionname: GOLEM2.0 direct only
     nodes:
       - name: 900a
-        regionid: 900
+        regionid: 900  # fixed: the Asus's own relay's number in Tailscale's relay map
         hostname: $addr
         ipv4: $addr
-        stunport: 3478
+        stunport: 3478  # fixed: the standard STUN port (how laptops find their way to each other)
         stunonly: true
         derpport: 0
 EOF
     cat > "$A/hs/config.yaml" <<EOF
-server_url: http://$addr:8080
-listen_addr: 0.0.0.0:8080
-metrics_listen_addr: 127.0.0.1:9090
-grpc_listen_addr: 127.0.0.1:50443
+server_url: http://$addr:8080  # fixed: Headscale's own port on the Asus
+listen_addr: 0.0.0.0:8080  # fixed: Headscale's own port on the Asus
+metrics_listen_addr: 127.0.0.1:9090  # fixed: Headscale's own inside-only ports
+grpc_listen_addr: 127.0.0.1:50443  # fixed: Headscale's own inside-only ports
 noise:
   private_key_path: $A/hs/noise_private.key
 prefixes:
-  v4: 100.64.0.0/10
-  v6: fd7a:115c:a1e0::/48
+  v4: 100.64.0.0/10  # fixed: Tailscale's standard address ranges
+  v6: fd7a:115c:a1e0::/48  # fixed: Tailscale's standard address ranges
   allocation: sequential
 derp:
   server:
@@ -166,7 +166,7 @@ logtail:
 EOF
     /usr/local/bin/mask map "$HS" trusted >/dev/null   # (on the map: its fingerprint was checked when downloaded)
     $bb pgrep '^headscale$' >/dev/null || { /usr/bin/setpriv --bounding-set=-all --no-new-privs "$HS" serve -c "$A/hs/config.yaml" </dev/null >>"$A/hs/log.txt" 2>&1 & }
-    i=0; while [ ! -S "$R/headscale.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done
+    i=0; while [ ! -S "$R/headscale.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done  # fixed: waits up to 10 s (50 x 0.2 s) for Headscale to start
     "$HS" -c "$A/hs/config.yaml" users create golem >/dev/null 2>&1
     # The sync helper: one shared place, "golem", one folder per laptop inside it, only on the tunnel.
     printf 'uid = root\ngid = root\nuse chroot = yes\n[golem]\n  path = %s\n  read only = false\n  hosts allow = 100.64.0.0/10 127.0.0.1\n' "$A/files" > "$A/rsyncd.conf"
@@ -175,13 +175,13 @@ EOF
     printf 'tcp dport 8080 accept\nudp dport 41641 accept\niifname "golemasus" tcp dport 873 accept\niifname "lo" tcp dport 873 accept\n' > "$L/asus-doors.nft"
     /usr/local/bin/lantern lit >/dev/null
     k=$("$HS" -c "$A/hs/config.yaml" preauthkeys create --user 1 --reusable --expiration 24h 2>/dev/null | /usr/bin/tail -n 1)
-    [ -n "$k" ] || { echo "Headscale didn't start:"; /usr/bin/tail -n 15 "$A/hs/log.txt"; exit 1; }
+    [ -n "$k" ] || { echo "Headscale didn't start:"; /usr/bin/tail -n 15 "$A/hs/log.txt"; exit 1; }  # fixed: shows the last 15 lines of its log when it fails
     [ -s "$L/asus.conf" ] || { daemon; echo "server=http://127.0.0.1:8080" > "$L/asus.conf"
-        $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; }
+        $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; }  # fixed: Headscale's own port on the Asus
 : > "$L/asus-is-me"
     # (the outside check: every 5 minutes the Asus tells the laptops its own start room's fingerprints)
     [ -s "$R/asus-outside.pid" ] && $bb kill -0 "$($bb cat "$R/asus-outside.pid")" 2>/dev/null || {
-        ( while :; do /usr/local/bin/mask outside >/dev/null 2>&1; $bb sleep 300; done ) </dev/null >/dev/null 2>&1 &
+        ( while :; do /usr/local/bin/mask outside >/dev/null 2>&1; $bb sleep $(( $(/usr/local/bin/golem-setting mask_outside_minutes) * 60 )); done ) </dev/null >/dev/null 2>&1 &
         echo $! > "$R/asus-outside.pid"; }
     echo "This laptop is the Asus now: Headscale at http://$addr:8080"
     echo "Join key (24 hours): $k" ;;

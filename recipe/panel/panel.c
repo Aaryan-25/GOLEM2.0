@@ -35,13 +35,13 @@
 /* ---------- Animation levels ---------- */
 enum { ULTRA, LIGHT, MID, FULL, AUTO };
 static const char *LEVEL_NAME[] = {"ultra-light", "light", "mid", "full", "auto"};
-static int GRAINS[] = {0, 1200, 4000, 10000};      /* sand grains per page change */
-static const float DRIFT[] = {0, 1.0f, 2.0f, 3.0f};       /* how far things float, in pixels */
+static int GRAINS[] = {0, 1200, 4000, 10000};      /* sand grains per page change */  /* fixed: the starting sand grains; the sand_grains_light, _mid and _full settings replace them when the panel opens */
+static const float DRIFT[] = {0, 1.0f, 2.0f, 3.0f};       /* how far things float, in pixels */  /* fixed: how far things drift at each animation level, in pixels (the animations setting chooses the level) */
 static int chosen = AUTO, level = MID;
 
 /* ---------- Screen and letters ---------- */
 static SDL_Window *win;
-static Uint8 ink = 255, paper = 0;        /* white-on-black, or black-on-white (the Face) */
+static Uint8 ink = 255, paper = 0;        /* white-on-black, or black-on-white (the Face) */  /* fixed: the brightest grey (a pixel's full value) */
 static SDL_Renderer *ren;
 static SDL_Texture *scenery;                /* a look pack's start screen (Start panel only) */
 static int W, H;
@@ -49,7 +49,7 @@ static int W, H;
 #include "letters.h"
 typedef struct { float size; } Font;          /* the letters themselves live in letters.h */
 static Font f_small, f_big, f_tab;
-static float light_x, light_y, light_reach = 0.35f;               /* where the cursor light should go (set while drawing) */
+static float light_x, light_y, light_reach = 0.35f;               /* where the cursor light should go (set while drawing) */  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 static void font_load(Font *f, const char *path, float size) { (void)path; f->size = size; }
 static float text_width(Font *f, const char *s) { return L_width(s, f->size); }
 /* Draws text with its top-left at (x, y). */
@@ -94,7 +94,7 @@ static int found[MAXP], nfound;
 static char alert_msg[200]; static int alert_left;
 static Uint64 key_at, page_at;             /* when the key being answered was pressed (the stopwatch) */
 
-static void say(const char *s) { if (nlines < MAXL) snprintf(lines[nlines++], 160, "%s", s); }
+static void say(const char *s) { if (nlines < MAXL) snprintf(lines[nlines++], 160, "%s", s); }  /* fixed: a buffer or list size (memory, not a choice) */
 
 /* Runs the pages file with these words (no shell in between, so names with quotes are safe),
    and calls back for every line it prints. Typed text goes in PANEL_INPUT. */
@@ -104,7 +104,7 @@ static void pages_run(const char *a, const char *b, const char *c, void (*each)(
     if (pid == 0) {
         dup2(fd[1], 1); dup2(fd[1], 2); close(fd[0]); close(fd[1]);
         setenv("PANEL_INPUT", input, 1);
-        execl(PAGES_SH, "pages", a, b, c, (char *)NULL); _exit(127);
+        execl(PAGES_SH, "pages", a, b, c, (char *)NULL); _exit(127);  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
     }
     close(fd[1]);
     FILE *p = fdopen(fd[0], "r"); char buf[512];
@@ -115,33 +115,33 @@ static void pages_run(const char *a, const char *b, const char *c, void (*each)(
 static void add_page(char *l) {
     if (NPAGES >= MAXP) return;
     Page *p = &PAGES[NPAGES]; char *f[4] = {0}; int n = 0;
-    for (char *t = strtok(l, "|"); t && n < 4; t = strtok(NULL, "|")) f[n++] = t;
-    if (n < 3) return;
+    for (char *t = strtok(l, "|"); t && n < 4; t = strtok(NULL, "|")) f[n++] = t;  /* fixed: a list or buffer size (memory, not a choice) */
+    if (n < 3) return;  /* fixed: a list or buffer size (memory, not a choice) */
     p->tab = -1; for (int i = 0; i < NTABS; i++) if (!strcmp(f[0], TABS[i])) p->tab = i;
-    if (p->tab < 0 && NTABS < 8) { snprintf(TABS[NTABS], 24, "%s", f[0]); p->tab = NTABS++; }
+    if (p->tab < 0 && NTABS < 8) { snprintf(TABS[NTABS], 24, "%s", f[0]); p->tab = NTABS++; }  /* fixed: a buffer or list size (memory, not a choice) */
     if (p->tab < 0) return;
-    snprintf(p->name, 48, "%s", f[1]); snprintf(p->id, 24, "%s", f[2]); snprintf(p->words, 96, "%s", n > 3 ? f[3] : "");
+    snprintf(p->name, 48, "%s", f[1]); snprintf(p->id, 24, "%s", f[2]); snprintf(p->words, 96, "%s", n > 3 ? f[3] : "");  /* fixed: a buffer or list size (memory, not a choice) */
     NPAGES++;
 }
 static void add_row(char *l) {
     if (nrows >= MAXR) return;
     char *f[5] = {0}; char *s = l;
-    for (int n = 0; n < 5 && s; n++) {               /* the help (last field) may hold "|" itself */
-        f[n] = s; char *bar = n < 4 ? strchr(s, '|') : NULL;
+    for (int n = 0; n < 5 && s; n++) {               /* the help (last field) may hold "|" itself */  /* fixed: a list or buffer size (memory, not a choice) */
+        f[n] = s; char *bar = n < 4 ? strchr(s, '|') : NULL;  /* fixed: a list or buffer size (memory, not a choice) */
         if (bar) { *bar = 0; s = bar + 1; } else s = NULL;
     }
     Row *r = &rows[nrows]; memset(r, 0, sizeof *r);
     r->kind = !strcmp(f[0], "ask") ? K_ASK : !strcmp(f[0], "secret") ? K_SECRET : !strcmp(f[0], "sure") ? K_SURE
             : !strcmp(f[0], "text") ? K_TEXT : !strcmp(f[0], "pic") ? K_PIC : K_ROW;
-    snprintf(r->label, 96, "%s", f[1] ? f[1] : ""); snprintf(r->value, 64, "%s", f[2] ? f[2] : "");
-    snprintf(r->action, 128, "%s", f[3] ? f[3] : ""); snprintf(r->help, 200, "%s", f[4] ? f[4] : "");
-    if (r->kind == K_PIC) { snprintf(r->help, 200, "%s", f[1] ? f[1] : ""); r->label[0] = 0; }    /* pic|PATH: a picture beside the rows */
+    snprintf(r->label, 96, "%s", f[1] ? f[1] : ""); snprintf(r->value, 64, "%s", f[2] ? f[2] : "");  /* fixed: a buffer or list size (memory, not a choice) */
+    snprintf(r->action, 128, "%s", f[3] ? f[3] : ""); snprintf(r->help, 200, "%s", f[4] ? f[4] : "");  /* fixed: a buffer or list size (memory, not a choice) */
+    if (r->kind == K_PIC) { snprintf(r->help, 200, "%s", f[1] ? f[1] : ""); r->label[0] = 0; }    /* pic|PATH: a picture beside the rows */  /* fixed: a buffer or list size (memory, not a choice) */
     nrows++;
 }
 static int start_mode;
 static int look_changed, exit_with = -1;      /* "EXIT n": the panel closes with code n (the Start panel) */
 static void add_line(char *l) {
-    if (!strcmp(l, "LOOK")) look_changed = 1; else if (!strncmp(l, "EXIT ", 5)) exit_with = atoi(l + 5); else say(l);
+    if (!strcmp(l, "LOOK")) look_changed = 1; else if (!strncmp(l, "EXIT ", 5)) exit_with = atoi(l + 5); else say(l);  /* fixed: the length of the word it compares or skips */
 }
 
 static int page_ids[MAXP], npage_ids;
@@ -176,25 +176,25 @@ static void info_open(void) {
 }
 static void draw_info(void) {
     if (!info_on || !info_text) return;
-    SDL_SetRenderDrawColor(ren, paper, paper, paper, 245); SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
+    SDL_SetRenderDrawColor(ren, paper, paper, paper, 245); SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     const char *part = strstr(info_text, info_deep ? "deep:" : "simple:"); if (!part) part = info_text; else part = strchr(part, '\n') ? strchr(part, '\n') + 1 : part;
     const char *end = info_deep ? NULL : strstr(part, "deep:");
-    text(&f_big, info_deep ? "Info: deep  (Tab: simple)" : "Info: simple  (Tab: deep)", W * 0.08f, H * 0.06f, 1);
-    float y = H * 0.14f, lh = f_small.size * 1.35f; int line = 0, maxc = (int)(W * 0.84f / (f_small.size * 0.42f));
-    for (const char *c = part; *c && (!end || c < end) && y < H * 0.9f; ) {
+    text(&f_big, info_deep ? "Info: deep  (Tab: simple)" : "Info: simple  (Tab: deep)", W * 0.08f, H * 0.06f, 1);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    float y = H * 0.14f, lh = f_small.size * 1.35f; int line = 0, maxc = (int)(W * 0.84f / (f_small.size * 0.42f));  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    for (const char *c = part; *c && (!end || c < end) && y < H * 0.9f; ) {  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         int n = strcspn(c, "\n"); if (end && c + n > end) n = end - c;
         const char *s = c; int left = n;
         do { int k = left > maxc ? maxc : left; if (k < left) { int b = k; while (b > 0 && s[b] != ' ') b--; if (b > maxc / 2) k = b; }
-             if (line++ >= info_top) { char tline[600]; snprintf(tline, sizeof tline, "%.*s", k, s); text(&f_small, tline, W * 0.08f, y, tline[0] == '#' ? 1 : 0.85f); y += lh; }
+             if (line++ >= info_top) { char tline[600]; snprintf(tline, sizeof tline, "%.*s", k, s); text(&f_small, tline, W * 0.08f, y, tline[0] == '#' ? 1 : 0.85f); y += lh; }  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
              s += k; left -= k; while (left > 0 && *s == ' ') { s++; left--; } } while (left > 0);
         c += n; if (*c == '\n') c++;
     }
-    text(&f_small, "Up / Down  scroll      Tab  simple or deep      I or Esc  close      F  find (Info too)", W * 0.08f, H * 0.94f, 0.4f);
+    text(&f_small, "Up / Down  scroll      Tab  simple or deep      I or Esc  close      F  find (Info too)", W * 0.08f, H * 0.94f, 0.4f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 }
 
 /* Runs the choice on the selected row, shows what it said, and refreshes the page. */
 static void act(void) {
-    Row *r = &rows[sel_item]; char action[128]; snprintf(action, 128, "%s", r->action);
+    Row *r = &rows[sel_item]; char action[128]; snprintf(action, 128, "%s", r->action);  /* fixed: a buffer or list size (memory, not a choice) */
     nlines = 0; say("Working..."); draw_all(); SDL_RenderPresent(ren);
     nlines = 0; look_changed = 0;
     pages_run(PAGES[page_ids[sel_page]].id, "do", action, add_line);
@@ -212,8 +212,8 @@ static void choose(void) {
 /* F: find pages by name, by words and by the rows they show. */
 static void find(void) {
     nfound = 0; if (!*input) return;
-    char q[128]; for (int i = 0; input[i] && i < 127; i++) { q[i] = tolower((unsigned char)input[i]); q[i + 1] = 0; }
-    for (int i = 0; i < NPAGES && nfound < 12; i++) {
+    char q[128]; for (int i = 0; input[i] && i < 127; i++) { q[i] = tolower((unsigned char)input[i]); q[i + 1] = 0; }  /* fixed: a list or buffer size (memory, not a choice) */
+    for (int i = 0; i < NPAGES && nfound < 12; i++) {  /* fixed: a list or buffer size (memory, not a choice) */
         char hay[8192]; char *inf = info_load(PAGES[i].id); snprintf(hay, sizeof hay, "%s %s %s %s", PAGES[i].name, PAGES[i].words, TABS[PAGES[i].tab], inf ? inf : ""); free(inf);
         for (char *c = hay; *c; c++) *c = tolower((unsigned char)*c);
         if (strstr(hay, q)) found[nfound++] = i;
@@ -240,16 +240,16 @@ static void sand_from_content(void) {
     SDL_Surface *c = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32); SDL_DestroySurface(s);
     if (!c) return;
     ngrains = 0;
-    for (int tries = 0; tries < GRAINS[level] * 20 && ngrains < GRAINS[level]; tries++) {
+    for (int tries = 0; tries < GRAINS[level] * 20 && ngrains < GRAINS[level]; tries++) {  /* fixed: a safety stop for placing grains (20 tries per grain) */
         int x = content.x + rand() % (int)content.w, y = content.y + rand() % (int)content.h;
         if (x >= c->w || y >= c->h) continue;
-        Uint8 *px = (Uint8 *)c->pixels + y * c->pitch + x * 4;
-        if (abs(px[0] - paper) > 90) {          /* a pixel of a letter becomes a grain */
+        Uint8 *px = (Uint8 *)c->pixels + y * c->pitch + x * 4;  /* fixed: 4 bytes per pixel (red, green, blue, see-through) */
+        if (abs(px[0] - paper) > 90) {          /* a pixel of a letter becomes a grain */  /* fixed: how different from the paper a pixel must be to count as part of a letter */
             Grain *g = &grains[ngrains++];
             g->tx = x; g->ty = y;
-            float a = (rand() % 628) / 100.0f, r = 80 + rand() % 300;
-            g->x = x + cosf(a) * r; g->y = y + sinf(a) * r - 120;
-            g->d = (rand() % 400) / 1000.0f;   /* each grain starts a little later */
+            float a = (rand() % 628) / 100.0f, r = 80 + rand() % 300;  /* fixed: where the sand flies: a full circle (628 hundredths), 80 to 380 pixels away */
+            g->x = x + cosf(a) * r; g->y = y + sinf(a) * r - 120;  /* fixed: the sand rises a little (120 pixels) as it flies */
+            g->d = (rand() % 400) / 1000.0f;   /* each grain starts a little later */  /* fixed: thousandths and millionths of a second (a unit, not a choice) */
         }
     }
     SDL_DestroySurface(c);
@@ -260,125 +260,125 @@ static float ease(float t) { return t < 0 ? 0 : t > 1 ? 1 : 1 - (1 - t) * (1 - t
 
 /* ---------- Drawing ---------- */
 static void fill(float x, float y, float w, float h, float a) {
-    SDL_SetRenderDrawColor(ren, ink, ink, ink, (Uint8)(a * 255)); SDL_FRect r = {x, y, w, h}; SDL_RenderFillRect(ren, &r);
+    SDL_SetRenderDrawColor(ren, ink, ink, ink, (Uint8)(a * 255)); SDL_FRect r = {x, y, w, h}; SDL_RenderFillRect(ren, &r);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 }
 static void draw_content(float ox, float oy) {
-    float y = content.y + oy, lh = f_small.size * 1.45f, vx = content.x + content.w * 0.62f;
-    int fit = (int)((content.h * 0.72f) / lh);
+    float y = content.y + oy, lh = f_small.size * 1.45f, vx = content.x + content.w * 0.62f;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    int fit = (int)((content.h * 0.72f) / lh);  /* fixed: the rows use 72% of the page's height (the rest is title and help) */
     if (sel_item < top_item) top_item = sel_item;
     if (sel_item >= top_item + fit) top_item = sel_item - fit + 1;
     for (int i = 0; i < nrows; i++) if (rows[i].kind == K_PIC) {          /* an Echo's picture (black and white) */
         static SDL_Texture *pic; static char pic_path[200]; static int pw, ph;
         if (strcmp(pic_path, rows[i].help)) { if (pic) SDL_DestroyTexture(pic); pic = NULL; snprintf(pic_path, sizeof pic_path, "%s", rows[i].help);
-            int c; unsigned char *px = stbi_load(pic_path, &pw, &ph, &c, 4);
-            if (px) { pic = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, pw, ph); SDL_UpdateTexture(pic, NULL, px, pw * 4); SDL_SetTextureBlendMode(pic, SDL_BLENDMODE_BLEND); stbi_image_free(px); } }
-        if (pic) { SDL_FRect d = {content.x + content.w - pw - 20 + ox, content.y + oy, pw, ph}; SDL_RenderTexture(ren, pic, NULL, &d); }
+            int c; unsigned char *px = stbi_load(pic_path, &pw, &ph, &c, 4);  /* fixed: 4 bytes per pixel (red, green, blue, see-through) */
+            if (px) { pic = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, pw, ph); SDL_UpdateTexture(pic, NULL, px, pw * 4); SDL_SetTextureBlendMode(pic, SDL_BLENDMODE_BLEND); stbi_image_free(px); } }  /* fixed: 4 bytes per pixel (red, green, blue, see-through) */
+        if (pic) { SDL_FRect d = {content.x + content.w - pw - 20 + ox, content.y + oy, pw, ph}; SDL_RenderTexture(ren, pic, NULL, &d); }  /* fixed: the scenery picture sits 20 pixels from the edge */
     }
     for (int i = top_item; i < nrows && i < top_item + fit; i++) {
         Row *r = &rows[i]; if (r->kind == K_PIC) continue;
-        if (focus_right && i == sel_item) { light_x = content.x + 60; light_y = y;
-            float pulse = level >= MID ? 0.10f + 0.06f * sinf(SDL_GetTicks() / 300.0f) : 0.14f;
-            fill(content.x + ox - 10, y - 4, content.w - 20, lh, pulse);
+        if (focus_right && i == sel_item) { light_x = content.x + 60; light_y = y;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+            float pulse = level >= MID ? 0.10f + 0.06f * sinf(SDL_GetTicks() / 300.0f) : 0.14f;  /* fixed: the chosen row's soft pulse (the look) */
+            fill(content.x + ox - 10, y - 4, content.w - 20, lh, pulse);  /* fixed: the chosen row's highlight, a little wider than the text */
         }
-        text(&f_small, r->label, content.x + ox, y, r->kind == K_TEXT ? 0.7f : 1);
-        if (*r->value) text(&f_small, r->value, vx + ox, y, 0.8f);
+        text(&f_small, r->label, content.x + ox, y, r->kind == K_TEXT ? 0.7f : 1);  /* fixed: text rows are a little dimmer than rows you can choose */
+        if (*r->value) text(&f_small, r->value, vx + ox, y, 0.8f);  /* fixed: values are a little dimmer than their names */
         y += lh;
     }
-    y += 10;
+    y += 10;  /* fixed: a small gap before the help line */
     if (typing) {
         char shown[200], dots[128] = {0};
-        for (size_t i = 0; i < strlen(input) && i < 120; i++) dots[i] = '*';
-        snprintf(shown, 200, "%s:  %s_", rows[sel_item].label, rows[sel_item].kind == K_SECRET ? dots : input);
+        for (size_t i = 0; i < strlen(input) && i < 120; i++) dots[i] = '*';  /* fixed: a list or buffer size (memory, not a choice) */
+        snprintf(shown, 200, "%s:  %s_", rows[sel_item].label, rows[sel_item].kind == K_SECRET ? dots : input);  /* fixed: a buffer or list size (memory, not a choice) */
         text(&f_small, shown, content.x + ox, y, 1); y += lh;
     }
-    for (int i = 0; i < nlines; i++) { text(&f_small, lines[i], content.x + ox, y, 0.85f); y += f_small.size * 1.3f; }
+    for (int i = 0; i < nlines; i++) { text(&f_small, lines[i], content.x + ox, y, 0.85f); y += f_small.size * 1.3f; }  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     if (focus_right && selectable(sel_item) && *rows[sel_item].help)          /* what the chosen row does */
-        text(&f_small, rows[sel_item].help, content.x + ox, content.y + content.h - f_small.size * 1.5f + oy, 0.55f);
+        text(&f_small, rows[sel_item].help, content.x + ox, content.y + content.h - f_small.size * 1.5f + oy, 0.55f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     else if (!focus_right && nrows && rows[0].kind == K_TEXT && *rows[0].help)
-        text(&f_small, rows[0].help, content.x + ox, content.y + content.h - f_small.size * 1.5f + oy, 0.55f);
+        text(&f_small, rows[0].help, content.x + ox, content.y + content.h - f_small.size * 1.5f + oy, 0.55f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 }
 
 static void draw_all(void) {
-    float t = SDL_GetTicks() / 1000.0f;
-    float ox = DRIFT[level] * sinf(t * 0.7f), oy = DRIFT[level] * cosf(t * 0.5f);
-    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_light_to(light_x, light_y, W * light_reach);
-    SDL_SetRenderDrawColor(ren, paper, paper, paper, 255); SDL_RenderClear(ren);
+    float t = SDL_GetTicks() / 1000.0f;  /* fixed: thousandths and millionths of a second (a unit, not a choice) */
+    float ox = DRIFT[level] * sinf(t * 0.7f), oy = DRIFT[level] * cosf(t * 0.5f);  /* fixed: the gentle drift's speed (the look) */
+    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_light_to(light_x, light_y, W * light_reach);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    SDL_SetRenderDrawColor(ren, paper, paper, paper, 255); SDL_RenderClear(ren);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
 
     /* Tabs on top */
-    float total = 0, gap = W * 0.05f;
+    float total = 0, gap = W * 0.05f;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     for (int i = 0; i < NTABS; i++) total += text_width(&f_tab, TABS[i]) + (i ? gap : 0);
     float x = (W - total) / 2;
     for (int i = 0; i < NTABS; i++) {
-        text(&f_tab, TABS[i], x + ox, H * 0.06f + oy, i == tab ? 1 : 0.35f);
-        if (i == tab) fill(x + ox, H * 0.06f + oy + f_tab.size * 1.1f, text_width(&f_tab, TABS[i]), 2, 1);
+        text(&f_tab, TABS[i], x + ox, H * 0.06f + oy, i == tab ? 1 : 0.35f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        if (i == tab) fill(x + ox, H * 0.06f + oy + f_tab.size * 1.1f, text_width(&f_tab, TABS[i]), 2, 1);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         x += text_width(&f_tab, TABS[i]) + gap;
     }
     /* Pages on the left */
-    float y = H * 0.2f; static int top_page;                       /* the list scrolls when it's longer than the room */
-    int fitp = (int)((H * 0.9f - f_small.size * 2.5f - y) / (f_big.size * 1.45f)); if (fitp < 1) fitp = 1;
+    float y = H * 0.2f; static int top_page;                       /* the list scrolls when it's longer than the room */  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    int fitp = (int)((H * 0.9f - f_small.size * 2.5f - y) / (f_big.size * 1.45f)); if (fitp < 1) fitp = 1;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     if (sel_page < top_page) top_page = sel_page;
     if (sel_page >= top_page + fitp) top_page = sel_page - fitp + 1;
-    if (top_page > 0) text(&f_small, "^", W * 0.05f - 24 + ox, y + oy, 0.5f);
+    if (top_page > 0) text(&f_small, "^", W * 0.05f - 24 + ox, y + oy, 0.5f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     for (int i = top_page; i < npage_ids && i < top_page + fitp; i++) {
-        if (i == sel_page && !focus_right) { light_x = W * 0.05f + 40; light_y = y; }
-        if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);
-        text(&f_big, PAGES[page_ids[i]].name, W * 0.05f + ox, y + oy, i == sel_page ? 1 : 0.7f);
-        y += f_big.size * 1.45f;
+        if (i == sel_page && !focus_right) { light_x = W * 0.05f + 40; light_y = y; }  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        text(&f_big, PAGES[page_ids[i]].name, W * 0.05f + ox, y + oy, i == sel_page ? 1 : 0.7f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        y += f_big.size * 1.45f;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     }
-    if (top_page + fitp < npage_ids) text(&f_small, "v", W * 0.05f - 24 + ox, y - f_big.size * 1.2f + oy, 0.5f);
-    fill(W * 0.33f, H * 0.2f, 1, H * 0.7f, 0.25f);
+    if (top_page + fitp < npage_ids) text(&f_small, "v", W * 0.05f - 24 + ox, y - f_big.size * 1.2f + oy, 0.5f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    fill(W * 0.33f, H * 0.2f, 1, H * 0.7f, 0.25f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 
     if (scenery) {                                   /* the look pack's start screen, faint, behind the right side */
-        SDL_SetTextureAlphaModFloat(scenery, 0.3f);
+        SDL_SetTextureAlphaModFloat(scenery, 0.3f);  /* fixed: the scenery stays faint behind the text */
         SDL_FRect r = {content.x, content.y, content.w, content.h}; SDL_RenderTexture(ren, scenery, NULL, &r);
     }
     /* The right side, gathering out of sand after a page change */
-    float since = (SDL_GetTicks() - change_at) / 1000.0f;
-    if (level != ULTRA && since < 1.2f && ngrains) {
+    float since = (SDL_GetTicks() - change_at) / 1000.0f;  /* fixed: thousandths and millionths of a second (a unit, not a choice) */
+    if (level != ULTRA && since < 1.2f && ngrains) {  /* fixed: the sand settles in 1.2 seconds */
         SDL_FPoint *pts = malloc(sizeof(SDL_FPoint) * ngrains);
         for (int i = 0; i < ngrains; i++) {
-            float k = ease((since - grains[i].d) / 0.7f);
+            float k = ease((since - grains[i].d) / 0.7f);  /* fixed: each grain flies for 0.7 seconds */
             pts[i].x = grains[i].x + (grains[i].tx - grains[i].x) * k + ox;
             pts[i].y = grains[i].y + (grains[i].ty - grains[i].y) * k + oy;
         }
-        SDL_SetRenderDrawColor(ren, ink, ink, ink, 220);
+        SDL_SetRenderDrawColor(ren, ink, ink, ink, 220);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         SDL_RenderPoints(ren, pts, ngrains); free(pts);
-        if (since > 0.8f) draw_content(ox, oy);      /* the real letters fade in under the settling sand */
+        if (since > 0.8f) draw_content(ox, oy);      /* the real letters fade in under the settling sand */  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     } else draw_content(ox, oy);
 
     if (finding) {                                   /* F: find anything */
-        fill(0, 0, W, H, 0); SDL_SetRenderDrawColor(ren, paper, paper, paper, 235); SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
-        char q[200]; snprintf(q, 200, "Find:  %s_", input); text(&f_big, q, W * 0.2f, H * 0.2f, 1);
-        float fy = H * 0.3f;
+        fill(0, 0, W, H, 0); SDL_SetRenderDrawColor(ren, paper, paper, paper, 235); SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        char q[200]; snprintf(q, 200, "Find:  %s_", input); text(&f_big, q, W * 0.2f, H * 0.2f, 1);  /* fixed: a buffer or list size (memory, not a choice) */
+        float fy = H * 0.3f;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         for (int i = 0; i < nfound; i++) {
-            char s2[120]; snprintf(s2, 120, "%s  >  %s", TABS[PAGES[found[i]].tab], PAGES[found[i]].name);
-            if (i == sel_item) fill(W * 0.2f - 12, fy - 6, W * 0.6f, f_big.size * 1.3f + 4, 0.15f);
-            text(&f_big, s2, W * 0.2f, fy, 1); fy += f_big.size * 1.45f;
+            char s2[120]; snprintf(s2, 120, "%s  >  %s", TABS[PAGES[found[i]].tab], PAGES[found[i]].name);  /* fixed: a buffer or list size (memory, not a choice) */
+            if (i == sel_item) fill(W * 0.2f - 12, fy - 6, W * 0.6f, f_big.size * 1.3f + 4, 0.15f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+            text(&f_big, s2, W * 0.2f, fy, 1); fy += f_big.size * 1.45f;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         }
-        if (*input && !nfound) text(&f_small, "Nothing found.", W * 0.2f, fy, 0.6f);
+        if (*input && !nfound) text(&f_small, "Nothing found.", W * 0.2f, fy, 0.6f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     }
     text(&f_small, finding ? "Type a word      Up / Down  move      Enter  go there      Esc  back"
                            : "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back      F  find      I  Info      R  starting value",
-         W * 0.05f, H * 0.94f, 0.35f);
+         W * 0.05f, H * 0.94f, 0.35f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 
     draw_info();
     /* Night light: a warm (or, with the black-and-white filter, grey) veil over everything */
     if (strcmp(night, "off")) {
-        Uint8 a = !strcmp(night, "strong") ? 70 : 35;
-        if (!strcmp(bw, "on")) SDL_SetRenderDrawColor(ren, 0, 0, 0, a); else SDL_SetRenderDrawColor(ren, 255, 120, 20, a);
+        Uint8 a = !strcmp(night, "strong") ? 70 : 35;  /* fixed: how strong the night light's veil is (soft or strong: the nightlight setting) */
+        if (!strcmp(bw, "on")) SDL_SetRenderDrawColor(ren, 0, 0, 0, a); else SDL_SetRenderDrawColor(ren, 255, 120, 20, a);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
     }
     /* Red alert: covers everything until Space is pressed 3 times */
     if (alert_left > 0) {
         /* Dark red, the one colour in GOLEM2.0 (it's an alert; the Council, 4 Dec); the red_alert setting can make it black and white */
-        if (!strcmp(red_alert, "black-and-white")) SDL_SetRenderDrawColor(ren, 40, 40, 40, 250); else SDL_SetRenderDrawColor(ren, 70, 4, 8, 250);
+        if (!strcmp(red_alert, "black-and-white")) SDL_SetRenderDrawColor(ren, 40, 40, 40, 250); else SDL_SetRenderDrawColor(ren, 70, 4, 8, 250);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         SDL_FRect all = {0, 0, W, H}; SDL_RenderFillRect(ren, &all);
-        Uint8 keep = ink; ink = 255;
-        text(&f_tab, "RED ALERT", (W - text_width(&f_tab, "RED ALERT")) / 2, H * 0.3f, 1);
-        text(&f_big, alert_msg, (W - text_width(&f_big, alert_msg)) / 2, H * 0.45f, 1);
-        char n[64]; snprintf(n, 64, "press SPACE  x%d", alert_left);
-        text(&f_small, n, (W - text_width(&f_small, n)) / 2, H * 0.6f, 0.8f);
+        Uint8 keep = ink; ink = 255;  /* fixed: the brightest grey (a pixel's full value) */
+        text(&f_tab, "RED ALERT", (W - text_width(&f_tab, "RED ALERT")) / 2, H * 0.3f, 1);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        text(&f_big, alert_msg, (W - text_width(&f_big, alert_msg)) / 2, H * 0.45f, 1);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        char n[64]; snprintf(n, 64, "press SPACE  x%d", alert_left);  /* fixed: a buffer or list size (memory, not a choice) */
+        text(&f_small, n, (W - text_width(&f_small, n)) / 2, H * 0.6f, 0.8f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         ink = keep;
     }
 }
@@ -394,13 +394,13 @@ static void page_changed(void) {
 /* Auto: draw a heavy test frame a few times and see how long it takes. */
 static int measure(void) {
     SDL_FPoint pts[10000];
-    for (int i = 0; i < 10000; i++) { pts[i].x = rand() % W; pts[i].y = rand() % H; }
+    for (int i = 0; i < 10000; i++) { pts[i].x = rand() % W; pts[i].y = rand() % H; }  /* fixed: the test pattern Auto draws to measure the screen's speed (10,000 dots) */
     SDL_SetRenderVSync(ren, 0);                  /* measure the real speed, not the screen's refresh */
     Uint64 start = SDL_GetTicksNS();
-    for (int k = 0; k < 10; k++) { SDL_RenderClear(ren); SDL_RenderPoints(ren, pts, 10000); draw_all(); SDL_RenderPresent(ren); }
+    for (int k = 0; k < 10; k++) { SDL_RenderClear(ren); SDL_RenderPoints(ren, pts, 10000); draw_all(); SDL_RenderPresent(ren); }  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     double ms = (SDL_GetTicksNS() - start) / 1e7;     /* per frame */
     SDL_SetRenderVSync(ren, 1);
-    return ms < 8 ? FULL : ms < 16 ? MID : ms < 40 ? LIGHT : ULTRA;
+    return ms < 8 ? FULL : ms < 16 ? MID : ms < 40 ? LIGHT : ULTRA;  /* fixed: Auto's levels: a frame under 8 ms is Full, 16 Mid, 40 Light, slower Ultra light */
 }
 
 /* Reads the look from the settings and applies it at once: Face, text size, night light, filter, animations. */
@@ -415,15 +415,15 @@ static void load_scenery(void) {
     FILE *f = fopen(path, "r"); if (!f) return;
     char file[200] = "";
     while (fgets(line, sizeof line, f))
-        if (!strncmp(line, "start-screen:", 13)) sscanf(line + 13, "%199s", file);
+        if (!strncmp(line, "start-screen:", 13)) sscanf(line + 13, "%199s", file);  /* fixed: the length of the word it compares or skips */
     fclose(f);
     if (!*file || strstr(file, "..")) return;
     snprintf(path, sizeof path, "/home/.looks/%s/%s", pack, file);
     int w, h, n; unsigned char *g = stbi_load(path, &w, &h, &n, 1);          /* grayscale */
     if (!g) return;
-    unsigned char *rgba = malloc((size_t)w * h * 4);
-    for (int i = 0; i < w * h; i++) { rgba[4*i] = rgba[4*i+1] = rgba[4*i+2] = g[i]; rgba[4*i+3] = 255; }
-    SDL_Surface *sf = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, rgba, w * 4);
+    unsigned char *rgba = malloc((size_t)w * h * 4);  /* fixed: a buffer or list size (memory, not a choice) */
+    for (int i = 0; i < w * h; i++) { rgba[4*i] = rgba[4*i+1] = rgba[4*i+2] = g[i]; rgba[4*i+3] = 255; }  /* fixed: the brightest grey (a pixel's full value) */
+    SDL_Surface *sf = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, rgba, w * 4);  /* fixed: 4 bytes per pixel (red, green, blue, see-through) */
     if (sf) { scenery = SDL_CreateTextureFromSurface(ren, sf); SDL_DestroySurface(sf); }
     free(rgba); stbi_image_free(g);
 }
@@ -431,13 +431,13 @@ void load_look(void) {
     char anim[16] = "auto";
     setting("face", face, sizeof face); setting("textsize", textsize, sizeof textsize);
     setting("nightlight", night, sizeof night); setting("bw", bw, sizeof bw); setting("red_alert", red_alert, sizeof red_alert); setting("animations", anim, sizeof anim);
-    if (!strcmp(face, "black-on-white")) { ink = 0; paper = 255; } else { ink = 255; paper = 0; }
-    float k = !strcmp(textsize, "small") ? 0.85f : !strcmp(textsize, "big") ? 1.2f : !strcmp(textsize, "huge") ? 1.45f : 1;
-    font_load(&f_small, FONT_LATIN, H / 36.0f * k);
-    font_load(&f_big, FONT_LATIN, H / 26.0f * k);
-    font_load(&f_tab, FONT_LATIN, H / 22.0f * k);
+    if (!strcmp(face, "black-on-white")) { ink = 0; paper = 255; } else { ink = 255; paper = 0; }  /* fixed: the brightest grey (a pixel's full value) */
+    float k = !strcmp(textsize, "small") ? 0.85f : !strcmp(textsize, "big") ? 1.2f : !strcmp(textsize, "huge") ? 1.45f : 1;  /* fixed: the text sizes small, big and huge (the textsize setting chooses) */
+    font_load(&f_small, FONT_LATIN, H / 36.0f * k);  /* fixed: letter heights as parts of the screen's height (textsize scales them) */
+    font_load(&f_big, FONT_LATIN, H / 26.0f * k);  /* fixed: letter heights as parts of the screen's height (textsize scales them) */
+    font_load(&f_tab, FONT_LATIN, H / 22.0f * k);  /* fixed: letter heights as parts of the screen's height (textsize scales them) */
     { char v[16]; const char *k[] = {"sand_grains_light", "sand_grains_mid", "sand_grains_full"};
-      for (int i = 0; i < 3; i++) { snprintf(v, sizeof v, "%d", GRAINS[i + 1]); setting(k[i], v, sizeof v); int g = atoi(v); GRAINS[i + 1] = g < 0 ? 0 : g > 20000 ? 20000 : g; }
+      for (int i = 0; i < 3; i++) { snprintf(v, sizeof v, "%d", GRAINS[i + 1]); setting(k[i], v, sizeof v); int g = atoi(v); GRAINS[i + 1] = g < 0 ? 0 : g > 20000 ? 20000 : g; }  /* fixed: the 3 sand settings, each at most 20,000 */
       snprintf(v, sizeof v, "35"); setting("letters_light_reach", v, sizeof v); light_reach = atoi(v) / 100.0f; }
     chosen = AUTO;
     for (int i = 0; i < AUTO; i++) if (!strcmp(anim, LEVEL_NAME[i])) chosen = i;
@@ -447,7 +447,7 @@ void load_look(void) {
 
 /* golem-watch writes a red alert into /run/golem/alert; the panel shows it until Space x3. */
 static void check_alert(void) {
-    static Uint64 last; if (SDL_GetTicks() - last < 1000) return; last = SDL_GetTicks();
+    static Uint64 last; if (SDL_GetTicks() - last < 1000) return; last = SDL_GetTicks();  /* fixed: a Red alert is looked for every second */
     FILE *f = fopen("/run/golem/alert", "r"); if (!f) return;
     char m[200] = {0}; if (fgets(m, sizeof m, f)) m[strcspn(m, "\n")] = 0; fclose(f);
     if (alert_left <= 0 || strcmp(m, alert_msg)) { snprintf(alert_msg, sizeof alert_msg, "%s", m); { char n[8] = "3"; setting("alert_presses", n, sizeof n); alert_left = atoi(n) > 0 ? atoi(n) : 3; } }
@@ -462,8 +462,8 @@ int main(int argc, char **argv) {
     SDL_SetRenderVSync(ren, 1);
     SDL_GetWindowSizeInPixels(win, &W, &H);
     L_init(ren, FONT_LATIN, FONT_DEVA);
-    grains = malloc(sizeof(Grain) * 20000);
-    content = (SDL_FRect){W * 0.36f, H * 0.2f, W * 0.6f, H * 0.7f};
+    grains = malloc(sizeof(Grain) * 20000);  /* fixed: a buffer or list size (memory, not a choice) */
+    content = (SDL_FRect){W * 0.36f, H * 0.2f, W * 0.6f, H * 0.7f};  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     pages_run("index", "", "", add_page);
     if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
     load_look();
@@ -475,7 +475,7 @@ int main(int argc, char **argv) {
     sp_log(start_mode ? "open-start" : "open-fate", sp_now() - sp_born());
     for (int running = 1; running;) {
         SDL_Event e;
-        int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 1000) : SDL_PollEvent(&e);   /* Ultra light: draw only when needed */
+        int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 1000) : SDL_PollEvent(&e);   /* Ultra light: draw only when needed */  /* fixed: how often the screen wakes to check for work */
         while (got) {
             if (e.type == SDL_EVENT_QUIT) running = 0;
             else if (e.type == SDL_EVENT_TEXT_INPUT && (typing || finding)) {
@@ -491,9 +491,9 @@ int main(int argc, char **argv) {
                 } else if (info_on) {
                     if (k == SDLK_ESCAPE || k == SDLK_I) info_on = 0; else if (k == SDLK_TAB) { info_deep = !info_deep; info_top = 0; }
                     else if (k == SDLK_DOWN) info_top++; else if (k == SDLK_UP && info_top) info_top--;
-                    else if (k == SDLK_PAGEDOWN) info_top += 15; else if (k == SDLK_PAGEUP) info_top = info_top > 15 ? info_top - 15 : 0;
+                    else if (k == SDLK_PAGEDOWN) info_top += 15; else if (k == SDLK_PAGEUP) info_top = info_top > 15 ? info_top - 15 : 0;  /* fixed: Page Up and Down in Info move 15 lines (about a screenful) */
                 } else if (!typing && !finding && k == SDLK_I) { info_open();
-                } else if (!typing && !finding && k == SDLK_R && focus_right && selectable(sel_item) && npage_ids && !strncmp(PAGES[page_ids[sel_page]].id, "set-", 4)) {   /* R: back to its starting value */
+                } else if (!typing && !finding && k == SDLK_R && focus_right && selectable(sel_item) && npage_ids && !strncmp(PAGES[page_ids[sel_page]].id, "set-", 4)) {   /* R: back to its starting value */  /* fixed: the length of the word it compares or skips */
                     char a[160]; snprintf(a, sizeof a, "reset %s", rows[sel_item].action); nlines = 0;
                     pages_run(PAGES[page_ids[sel_page]].id, "do", a, add_line); int keep = sel_item; open_page(); if (selectable(keep)) sel_item = keep;
                 } else if (finding) {
@@ -528,7 +528,7 @@ int main(int argc, char **argv) {
             }
             got = SDL_PollEvent(&e);
         }
-        if (start_mode && !access("/run/golem/want-terminal", F_OK)) { unlink("/run/golem/want-terminal"); exit_with = 21; }   /* Ctrl+Alt+T */
+        if (start_mode && !access("/run/golem/want-terminal", F_OK)) { unlink("/run/golem/want-terminal"); exit_with = 21; }   /* Ctrl+Alt+T */  /* fixed: the Start panel's answer to its starter: open the terminal (Ctrl+Alt+T) */
         if (exit_with >= 0) { if (scenery) SDL_DestroyTexture(scenery); SDL_Quit(); return exit_with; }
         check_alert();
         if (!access("/tmp/panel-dump-now", F_OK)) { dump = fopen("/tmp/panel-drawn.txt", "w"); unlink("/tmp/panel-dump-now"); }

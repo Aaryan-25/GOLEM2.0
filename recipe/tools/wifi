@@ -37,7 +37,7 @@ case "$1" in
         $bb pgrep wpa_supplicant >/dev/null || \
             { printf 'ctrl_interface=/run/wpa_supplicant\n' > /run/wifi-scan.conf
               wpa_supplicant -B -i "$dev" -c /run/wifi-scan.conf >/dev/null; }
-        wpa_cli -i "$dev" scan >/dev/null; $bb sleep 4
+        wpa_cli -i "$dev" scan >/dev/null; $bb sleep 4  # fixed: gives the Wi-Fi card 4 s to find networks
         echo "Networks around you:"
         wpa_cli -i "$dev" scan_results | $bb tail -n +2 | $bb cut -f5 | $bb sort -u ;;
     *)
@@ -48,7 +48,7 @@ case "$1" in
         $bb killall wpa_supplicant udhcpc 2>/dev/null; $bb sleep 1
         wpa_supplicant -B -i "$dev" -c "$conf" >/dev/null
         echo "Joining \"$1\"..."
-        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do  # fixed: waits up to 15 s for the network to answer
             [ "$($bb cat /sys/class/net/$dev/operstate)" = up ] && break; $bb sleep 1
         done
         $bb udhcpc -i "$dev" -s /etc/golem/udhcpc.script -q -n && echo "Online through Wi-Fi." \

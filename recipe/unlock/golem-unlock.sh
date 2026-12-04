@@ -17,9 +17,11 @@ if ! cryptsetup isLuks "$dev"; then
     say "
 GOLEM2.0: first start: locking your system room with your password (a minute or two)...
 "
+    # fixed-numbers: the lock's strength: argon2id with 256 MB of memory
     printf 'arise' | cryptsetup reencrypt --encrypt --type luks2 --reduce-device-size 32M \
         --pbkdf argon2id --pbkdf-memory 262144 --disable-locks --key-file=- -q "$dev" \
         || { say "GOLEM2.0: locking failed.
+    # end fixed-numbers
 "; return 0 2>/dev/null; }
     printf 'arise' | cryptsetup open --key-file=- "$dev" golem-root && : > /tmp/golem-unlocked
     return 0 2>/dev/null
@@ -34,8 +36,8 @@ ask() {
           stty echo < $c 2>/dev/null; printf '\n' > $c ) &
         pids="$pids $!"
     done
-    while [ ! -e /tmp/pw.console ] && [ ! -e /tmp/pw.ttyS0 ]; do sleep 0.2; done   # (whichever answers first)
-    sleep 0.2; kill $pids 2>/dev/null
+    while [ ! -e /tmp/pw.console ] && [ ! -e /tmp/pw.ttyS0 ]; do sleep 0.2; done   # (whichever answers first)  # fixed: looks every 0.2 s for a typed password (screen or text port)
+    sleep 0.2; kill $pids 2>/dev/null  # fixed: gives the other password reader 0.2 s to stop
     for c in /dev/console /dev/ttyS0; do [ -c $c ] && stty echo < $c 2>/dev/null; done
     cat /tmp/pw.console 2>/dev/null || cat /tmp/pw.ttyS0
 }

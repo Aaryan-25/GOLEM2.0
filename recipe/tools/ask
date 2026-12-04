@@ -18,9 +18,10 @@ need() {
 }
 fetch() {   # the answer to one question, if Claude has written it
     [ -s "$A/$1.answer.txt" ] && return 0
+    # fixed: asking GitHub gives up after 20 s; 200 is GitHub's "OK"
     c=$(curl -s -m 20 -o "$A/$1.answer.new" -w '%{http_code}' -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
         -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$REPO/contents/ask/$1.answer.txt")
-    if [ "$c" = 200 ]; then /usr/bin/mv "$A/$1.answer.new" "$A/$1.answer.txt"; return 0; fi
+    if [ "$c" = 200 ]; then /usr/bin/mv "$A/$1.answer.new" "$A/$1.answer.txt"; return 0; fi  # fixed: 200 is GitHub's "OK"
     $bb rm -f "$A/$1.answer.new"; return 1
 }
 case "$1" in
@@ -43,9 +44,10 @@ read)
     name=$($bb date +%Y-%m-%d-%H%M%S)
     printf '%s\n' "$*" > "$A/$name.txt"
     { printf '{"message":"question %s","content":"' "$name"; $bb base64 -w 0 < "$A/$name.txt"; printf '"}'; } > /tmp/ask.json
+    # fixed: asking GitHub gives up after 20 s
     code=$(curl -s -m 20 -o /tmp/ask.answer -w '%{http_code}' -X PUT -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
            --data @/tmp/ask.json "https://api.github.com/repos/$REPO/contents/ask/$name.txt")
     $bb rm -f /tmp/ask.json
-    if [ "$code" = 201 ]; then echo "Asked: $name. The answer comes back here (doas ask read $name)."
+    if [ "$code" = 201 ]; then echo "Asked: $name. The answer comes back here (doas ask read $name)."  # fixed: 201 is GitHub's "made"
     else echo "NOT sent: GitHub said $code. (Kept here: $A/$name.txt)"; fi ;;
 esac

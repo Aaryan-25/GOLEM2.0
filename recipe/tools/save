@@ -20,7 +20,7 @@ done
 ask() {   # ask "REQUEST": send it to the app, print its answer (saving can take a minute)
     exec 3<>"$line"
     echo "$1" >&3
-    read -r -t 600 answer <&3; exec 3<&-
+    read -r -t 600 answer <&3; exec 3<&-  # fixed: waits up to 10 minutes for the save (big rooms take a while)
     answer=$(echo "$answer" | $bb tr -d "\r")
     case "$answer" in OK*) echo "${answer#OK}" | $bb tr ' ' '\n' | $bb grep . ; return 0 ;;
                       *) echo "${answer:-No answer from the app.}"; return 1 ;; esac

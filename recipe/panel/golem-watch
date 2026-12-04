@@ -19,7 +19,7 @@ alert() {
     for k in /sys/class/leds/*kbd_backlight*; do
         [ -e "$k/brightness" ] || continue
         ( was=$($bb cat "$k/brightness"); max=$($bb cat "$k/max_brightness")
-          for i in 1 2 3; do echo "$max" > "$k/brightness"; $bb sleep 0.3; echo 0 > "$k/brightness"; $bb sleep 0.3; done
+          for i in 1 2 3; do echo "$max" > "$k/brightness"; $bb sleep 0.3; echo 0 > "$k/brightness"; $bb sleep 0.3; done  # fixed: the keyboard light pulses 3 times on a Red alert (decided 2 Dec)
           echo "$was" > "$k/brightness" ) &
     done
 }
@@ -30,7 +30,7 @@ known=$(usb); said_bat=0; said_disk=0
 while :; do
     [ -e /run/golem/check-failed ] && { $bb rm -f /run/golem/check-failed
         alert "System files changed without an update, in both rooms. Look at the truth log (SPELL > Truth log)."; }
-    $bb sleep 30
+    $bb sleep 30  # fixed: it looks again every 30 s
     # The Mask and the Lantern guard each other: if one of their parts stops, Red alert.
     if $bb pgrep '^mask-watch$' >/dev/null; then said_mask=0
     elif [ "$said_mask" != 1 ]; then alert "The Mask's watch stopped (it's being restarted). Look at the truth log."; said_mask=1; fi

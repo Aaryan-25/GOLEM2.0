@@ -41,12 +41,12 @@ echochat.show)
     for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
         echo "ask|Talk to $n||say $n|Type, then Enter: $n answers (offline, in its own room)."
         [ -z "$shown" ] && { m=$($bb sed -n 's/^mood=//p' "$d/card.txt" | $bb tail -n 1); m=${m:-idle}; [ -f "/home/.golem/avatars/$n/$m.png" ] && echo "pic|/home/.golem/avatars/$n/$m.png|||"; shown=1; }; done
-    [ -s /run/golem/echo-last ] && $bb tail -n 6 /run/golem/echo-last | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done
+    [ -s /run/golem/echo-last ] && $bb tail -n 6 /run/golem/echo-last | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||"; done  # fixed: the chat shows the newest 6 lines
     echo "row|STOP every Echo||stop|Ctrl+Alt+End does it from anywhere." ;;
 echochat.do)
     case $act in install) /usr/local/bin/echoes install 2>&1 | $bb tail -n 2 ;;
                  go) /usr/local/bin/echoes go ;; stop) /usr/local/bin/echoes stop ;;
-                 say\ *) /usr/local/bin/echoes chat "${act#say }" "$PANEL_INPUT" 2>&1 | $bb tail -n 6 | /usr/bin/tee /run/golem/echo-last ;; esac ;;
+                 say\ *) /usr/local/bin/echoes chat "${act#say }" "$PANEL_INPUT" 2>&1 | $bb tail -n 6 | /usr/bin/tee /run/golem/echo-last ;; esac ;;  # fixed: the chat shows the newest 6 lines
 echos.show)
     echo "ask|New Echo (name brain)||new|Type a name and a brain from the shelf, like: riya tiny"
     /usr/local/bin/echoes list | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Its card: who it is, language, rules, brain."; done ;;
@@ -69,9 +69,9 @@ diaries.show)
         echo "sure|Wipe $n's diary|$($bb grep -c . "$d/diary.txt") lines|wipe $n|Enter twice: its memory starts empty again."; done ;;
 diaries.do) case $act in wipe\ *) /usr/local/bin/echoes diary "${act#wipe }" wipe ;; esac ;;
 compare.show) echo "ask|Compare two Echos (A B message)||cmp|Type: A B and what to ask; both answer side by side." ;;
-compare.do) case $act in cmp) set -- $PANEL_INPUT; a=$1 b=$2; shift 2; /usr/local/bin/echoes compare "$a" "$b" "$*" 2>&1 | $bb tail -n 8 ;; esac ;;
+compare.do) case $act in cmp) set -- $PANEL_INPUT; a=$1 b=$2; shift 2; /usr/local/bin/echoes compare "$a" "$b" "$*" 2>&1 | $bb tail -n 8 ;; esac ;;  # fixed: the comparison shows its first lines
 echoext.show) /usr/local/bin/echoes ext | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Switch one on for an Echo: echoes ext on NAME ECHO"; done ;;
-echoact.show) /usr/local/bin/mask truth 400 | $bb grep ' | echo | ' | $bb tail -n 10 | while IFS='|' read -r w who what rest; do echo "text|$what|$w|"; done ;;
+echoact.show) /usr/local/bin/mask truth 400 | $bb grep ' | echo | ' | $bb tail -n 10 | while IFS='|' read -r w who what rest; do echo "text|$what|$w|"; done ;;  # fixed: the newest 10 of the last 400 truth-log lines about Echos
 echousage.show)
     echo "text|Memory free|$($bb grep MemAvailable /proc/meminfo | $bb tr -s ' ' | $bb cut -d' ' -f2) kB|"
     echo "text|Echos thinking now|$($bb pgrep llama-completion | $bb grep -c .)|" ;;

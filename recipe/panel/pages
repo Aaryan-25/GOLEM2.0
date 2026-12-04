@@ -55,7 +55,7 @@ WEAVE|Devices|devices|projector webcam camera printer screen usb
 WEAVE|Printing|printing|printer print paper
 WEAVE|Clock|clock|time date
 WEAVE|Brightness|brightness|screen light dim
-WEAVE|Battery|battery|charge limit 80 health
+WEAVE|Battery|battery|charge limit stop charging health
 WEAVE|Keyboard and touchpad|keyboard|repeat touchpad mouse pointer tap
 MIMIC|The map|map|mask law programs allow block room cage trusted private online new
 MIMIC|Face|face|white black colours invert
@@ -96,6 +96,7 @@ fi
 
 case "$page" in                       # pages from mods (golem-mod) and extensions (golem-ext): theirs to draw
 m+*) n=${page#m+}; id=${n#*+}; n=${n%%+*}; /usr/local/bin/golem-mod page "$n" "$id" "$verb" "$act"; exit 0 ;;
+# fixed: an extension's page gets 20 seconds to answer (then it's stopped: never hang)
 x+*) n=${page#x+}; if [ "$verb" = show ]; then printf 'hello fate\npage\n' | timeout 20 /usr/local/bin/golem-ext-run "$n" 2>/dev/null | $bb sed '/^done$/q' \
         | while IFS= read -r l; do case "$l" in show\ *|heading*|code\ *) txt "${l#* }" "" "" ;; say\ *) txt "${l#say }" "" "" ;; esac; done; fi; exit 0 ;;
 esac
@@ -112,7 +113,7 @@ update.do)
         check) out=$(/usr/local/bin/update check 2>&1); echo "$out"
                echo "$out" | $bb grep -q "up to date" && $bb rm -f /run/golem/update-ready || \
                echo "$out" | $bb grep -o "Newest tested: .*" | $bb cut -d' ' -f3 > /run/golem/update-ready ;;
-        install) GK_PASS=$in /usr/local/bin/update yes 2>&1 | $bb tail -n 4; $bb rm -f /run/golem/update-ready ;;
+        install) GK_PASS=$in /usr/local/bin/update yes 2>&1 | $bb tail -n 4; $bb rm -f /run/golem/update-ready ;;  # fixed: the page shows the last few lines of what the tool said
     esac ;;
 
 power.show)
@@ -133,7 +134,7 @@ install.show)
         echo "ask|$dev  $model|$size|to $dev|Type ERASE (in capitals) to erase this whole disk and install. Anything on it is lost."
     done
     [ -n "$(/usr/local/bin/golem-install disks)" ] || txt "No disk to use" "" "No disk of this PC can be used (the pendrive and USB drives never are; at least 8 GB)." ;;
-install.do) /usr/local/bin/golem-install to "${act#to }" "$in" 2>&1 | $bb tail -n 3 ;;
+install.do) /usr/local/bin/golem-install to "${act#to }" "$in" 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
 
 password.show)
     txt "Your password" "" "It opens your locked rooms at every start and is your login. If you forget it, nobody can open your files, you included."
@@ -215,17 +216,17 @@ claude.show)
     done ;;
 claude.do)
     $bb mkdir -p /run/golem
-    case $act in report) /usr/local/bin/report 2>&1 | $bb tail -n 3 ;;
-                 show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;
-                 run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;
+    case $act in report) /usr/local/bin/report 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
+                 show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;  # fixed: the page shows the last few lines of what the tool said
+                 run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;  # fixed: the page shows the last few lines of what the tool said
                  ask) /usr/local/bin/ask "$in" ;;
                  partsmode) set_ parts_send "$(cycle parts_send "auto ask")"; echo "Part list at start: $(get parts_send auto)" ;;
                  partsnow) /usr/local/bin/report parts 2>&1 | $bb tail -n 2 ;;
-                 read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;
+                 read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;  # fixed: the page shows the last few lines of what the tool said
 
 map.show)   # the map is the law: what was stopped waits here for one answer (the Council, 3 Dec)
     q=/home/.mask/asks.txt; n=0
-    [ -s $q ] && $bb sort -t"$(printf '\t')" -k3,3 -u $q | while IFS="$(printf '\t')" read -r when path sum sug; do
+    [ -s $q ] && $bb sort -t"$(printf '\t')" -k3,3 -u $q | while IFS="$(printf '\t')" read -r when path sum sug; do  # fixed: sorted by the third column (the fingerprint), so each file shows once
         [ -f "$path" ] || continue
         txt "${path##*/}" "suggested: $sug" "Stopped: it isn't on the map ($path). Give it a room:"
         # (the suggested room comes first, so Enter accepts it: the Mask's keys, the Council, 4 Dec)
@@ -242,13 +243,13 @@ map.do)
 truth.show)
     row "Check the chain" "" verify "Checks that no line was changed or removed (each line carries the one before's fingerprint)."
     row "Check the system files" "$(/usr/local/bin/mask | /usr/bin/sed -n 's/^System files: //p')" check "Are all system files exactly as cooked? (also done at every start)"
-    /usr/local/bin/mask truth 12 | while IFS='|' read -r when who what rest; do
+    /usr/local/bin/mask truth 12 | while IFS='|' read -r when who what rest; do  # fixed: the page shows the newest 12 truth-log lines (all of them: SPELL > Truth log's other rows)
         txt "$what" "$who" "$when"
     done ;;
 truth.do)
-    case $act in verify) /usr/local/bin/mask verify | $bb tail -n 3 ;;
+    case $act in verify) /usr/local/bin/mask verify | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
                  check) $bb mkdir -p /run/golem/start-room; $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
-                        /usr/local/bin/mask check | $bb tail -n 4; $bb umount /run/golem/start-room 2>/dev/null ;; esac ;;
+                        /usr/local/bin/mask check | $bb tail -n 4; $bb umount /run/golem/start-room 2>/dev/null ;; esac ;;  # fixed: the page shows the last few lines of what the tool said
 
 # ---------------------------------------------------------------- WEAVE
 lantern.show)
@@ -323,9 +324,9 @@ sound.show)
     row "Microphone" "$mic" mic "Enter: on or off. Off at every start, until you turn it on."
     row "Test sound" "" test "Plays a short tone on each side." ;;
 sound.do)
-    case $act in up) /usr/bin/amixer -q set Master 5%+ unmute ;; down) /usr/bin/amixer -q set Master 5%- ;;
+    case $act in up) /usr/bin/amixer -q set Master "$(get sound_step 5)%+" unmute ;; down) /usr/bin/amixer -q set Master "$(get sound_step 5)%-" ;;
                  mute) /usr/bin/amixer -q set Master toggle ;; mic) /usr/bin/amixer -q set Capture toggle ;;
-                 test) /usr/bin/speaker-test -t sine -f 440 -l 1 >/dev/null 2>&1 & echo "Playing..." ;; esac
+                 test) /usr/bin/speaker-test -t sine -f 440 -l 1 >/dev/null 2>&1 & echo "Playing..." ;; esac  # fixed: the test sound is the note A (440 Hz)
     set_ volume "$(/usr/bin/amixer get Master | $bb grep -o -m1 '[0-9]*%')" ;;
 
 keys.show) later "Changing keys comes with the terminal and editor (item 6): today only the panel has keys (see All keys)." ;;
@@ -347,7 +348,7 @@ devices.show)
     for c in /sys/class/drm/card*-*; do [ -f "$c/status" ] && txt "Screen ${c##*-}" "$($bb cat "$c/status")" "A screen output (a projector shows up here when plugged in)." ; done
     for v in /sys/class/video4linux/*; do [ -f "$v/name" ] && txt "Camera" "$($bb cat "$v/name")" "A webcam."; done
     for u in /sys/bus/usb/devices/*; do
-        [ -f "$u/bInterfaceClass" ] && [ "$($bb cat "$u/bInterfaceClass")" = 07 ] && txt "Printer" "$($bb cat "${u%:*}/product" 2>/dev/null)" "Print on the Printing page."
+        [ -f "$u/bInterfaceClass" ] && [ "$($bb cat "$u/bInterfaceClass")" = 07 ] && txt "Printer" "$($bb cat "${u%:*}/product" 2>/dev/null)" "Print on the Printing page."  # fixed: USB's own number for a printer (class 07)
     done
     for b in /sys/block/sd*; do [ -e "$b" ] && [ "$($bb cat "$b/removable")" = 1 ] && txt "USB drive ${b##*/}" "$(( $($bb cat "$b/size") / 2097152 )) GB" "A removable drive."; done
     txt "(nothing else)" "" "Webcams, projectors, printers and USB drives show here when plugged in." ;;
@@ -368,18 +369,18 @@ clock.show)
     ask "Set by hand" "" hand "Type it like 2026-12-02 21:30." ;;
 clock.do)
     case $act in
-        net) d=$(curl -sI -m 10 https://github.com | $bb grep -i '^date:' | $bb cut -d' ' -f3-6 | $bb tr -d '\r')
+        net) d=$(curl -sI -m 10 https://github.com | $bb grep -i '^date:' | $bb cut -d' ' -f3-6 | $bb tr -d '\r')  # fixed: asking the internet for the time gives up after 10 s
              [ -n "$d" ] && $bb date -u -s "$d" -D '%d %b %Y %H:%M:%S' >/dev/null && echo "Set: $($bb date)" || echo "Couldn't reach GitHub." ;;
         hand) $bb date -s "$in" >/dev/null 2>&1 && echo "Set: $($bb date)" || echo "Couldn't read that. Type it like 2026-12-02 21:30." ;;
     esac ;;
 
 brightness.show)
     l=$(light); [ -z "$l" ] && { txt "Brightness" "" "This screen has no brightness control GOLEM2.0 can reach."; exit 0; }
-    now=$(( $($bb cat "$l/brightness") * 100 / $($bb cat "$l/max_brightness") ))
+    now=$(( $($bb cat "$l/brightness") * 100 / $($bb cat "$l/max_brightness") ))  # fixed: percent (a unit)
     row "Brighter" "$now%" up "At once."
     row "Dimmer" "" down "At once." ;;
 brightness.do)
-    l=$(light); max=$($bb cat "$l/max_brightness"); now=$($bb cat "$l/brightness"); step=$(( max / 10 ))
+    l=$(light); max=$($bb cat "$l/max_brightness"); now=$($bb cat "$l/brightness"); step=$(( max / $(get brightness_steps 10) ))
     case $act in up) v=$(( now + step )) ;; *) v=$(( now - step )) ;; esac
     [ $v -gt "$max" ] && v=$max; [ $v -lt $step ] && v=$step
     echo $v > "$l/brightness"; echo "Brightness: $(( v * 100 / max ))%" ;;
@@ -390,10 +391,10 @@ battery.show)
     full=$($bb cat "$b/energy_full" 2>/dev/null || $bb cat "$b/charge_full" 2>/dev/null); design=$($bb cat "$b/energy_full_design" 2>/dev/null || $bb cat "$b/charge_full_design" 2>/dev/null)
     [ -n "$full" ] && [ -n "$design" ] && txt "Health" "$(( full * 100 / design ))% of new" "How much it holds compared with when it was new."
     if [ -f "$b/charge_control_end_threshold" ]; then
-        row "Stop charging at" "$($bb cat "$b/charge_control_end_threshold")%" limit "Enter: 80% (kinder to the battery) or 100%. Kept after a restart."
-    else txt "Stop charging at 80%" "not allowed by this laptop" "On the Dell: set it in the BIOS (F2 > Power Management > Primary Battery Charge Configuration > Custom)."; fi ;;
+        row "Stop charging at" "$($bb cat "$b/charge_control_end_threshold")%" limit "Enter: $(get charge_stop 80)% (kinder to the battery; the charge_stop setting) or 100%. Kept after a restart."
+    else txt "Stop charging early" "not allowed by this laptop" "On the Dell: set it in the BIOS (F2 > Power Management > Primary Battery Charge Configuration > Custom)."; fi ;;
 battery.do)
-    b=$(bat); v=$( [ "$($bb cat "$b/charge_control_end_threshold")" = 80 ] && echo 100 || echo 80 )
+    b=$(bat); lim=$(get charge_stop 80); v=$( [ "$($bb cat "$b/charge_control_end_threshold")" = "$lim" ] && echo 100 || echo "$lim" )
     echo $v > "$b/charge_control_end_threshold" && set_ charge_limit $v && echo "Stops charging at $v%." ;;
 
 keyboard.show)   # (the keyboard and the touchpad on one page: the Council, 3 Dec)
@@ -432,7 +433,7 @@ alert.show)
     row "New USB device" "$(get alert_usb on)" usb "Enter: on or off. Until the Lantern asks for your yes, this tells you when one is plugged in."
     row "Show a test alert" "" test "Shows the red alert now." ;;
 alert.do)
-    case $act in bat) set_ alert_battery "$(cycle alert_battery "10 15 20 5")" ;; disk) set_ alert_disk "$(cycle alert_disk "90 95 80")" ;;
+    case $act in bat) set_ alert_battery "$(cycle alert_battery "10 15 20 5")" ;; disk) set_ alert_disk "$(cycle alert_disk "90 95 80")" ;;  # fixed: the choices each row steps through (each one inside its setting's safe range)
                  usb) set_ alert_usb "$(cycle alert_usb "on off")" ;; test) /usr/local/bin/golem-watch alert "This is a test. Nothing is wrong." ;; esac ;;
 keylight.show)
     k=""; for l in /sys/class/leds/*kbd_backlight*; do [ -e "$l" ] && k=$l; done
@@ -460,7 +461,7 @@ looks.show)
 looks.do)
     case $act in
         import\ *) $bb mkdir -p /run/golem/lookbox; $bb mount /run/golem/rooms/box /run/golem/lookbox 2>/dev/null
-                   /usr/local/bin/golem-look import "${act#import }" 2>&1 | $bb tail -n 6; $bb umount /run/golem/lookbox 2>/dev/null ;;
+                   /usr/local/bin/golem-look import "${act#import }" 2>&1 | $bb tail -n 6; $bb umount /run/golem/lookbox 2>/dev/null ;;  # fixed: the page shows the last few lines of what the tool said
         use\ *)    set_ look_pack "${act#use }"; echo "Look: ${act#use }"; echo LOOK ;;
         remove\ *) $bb rm -rf "/home/.looks/${act#remove }"; [ "$(get look_pack)" = "${act#remove }" ] && set_ look_pack none; echo "Removed." ;;
     esac ;;

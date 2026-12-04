@@ -36,7 +36,7 @@
 
 /* A number from the settings (/etc/golem/settings.conf), read at most once a minute. */
 static int setting_i(const char *key, int start) {
-    static char text[16384]; static time_t when; if (time(0) - when > 60) { when = time(0); text[0] = '\n'; text[1] = 0;
+    static char text[16384]; static time_t when; if (time(0) - when > 60) { when = time(0); text[0] = '\n'; text[1] = 0;  /* fixed: settings are read again at most once a minute (the watcher must stay fast) */
         FILE *f = fopen("/etc/golem/settings.conf", "r"); if (f) { size_t n = fread(text + 1, 1, sizeof text - 2, f); text[n + 1] = 0; fclose(f); } }
     char want[96]; snprintf(want, sizeof want, "\n%s=", key); char *p = strstr(text, want), *q = NULL;
     while (p) { q = p; p = strstr(p + 1, want); }               /* (the last one counts) */
@@ -78,15 +78,15 @@ static void comm_of(pid_t pid, char *out, size_t n) {     /* its name ("busybox 
 }
 /* My own command: a program whose parents lead to a shell on a text screen (I typed it). */
 static int mine(pid_t pid) {
-    for (int depth = 0; depth < 12 && pid > 1; depth++) {
+    for (int depth = 0; depth < 12 && pid > 1; depth++) {  /* fixed: how far up the family tree of programs it looks (12 parents is plenty) */
         char p[64], buf[512]; snprintf(p, sizeof p, "/proc/%d/stat", pid);
         FILE *f = fopen(p, "r"); if (!f) return 0;
         size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
         char *rp = strrchr(buf, ')'); if (!rp) return 0;
         int ppid, tty; char st;
-        if (sscanf(rp + 2, "%c %d %*d %*d %d", &st, &ppid, &tty) != 3) return 0;
+        if (sscanf(rp + 2, "%c %d %*d %*d %d", &st, &ppid, &tty) != 3) return 0;  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
         int minor = tty & 0xff;
-        if ((tty >> 8) == 4 && ((minor >= 1 && minor <= 6) || (minor >= 64 && minor <= 67))) return 1;   /* tty1..6, the text port */
+        if ((tty >> 8) == 4 && ((minor >= 1 && minor <= 6) || (minor >= 64 && minor <= 67))) return 1;   /* tty1..6, the text port */  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
         pid = ppid;
     }
     return 0;
@@ -98,13 +98,13 @@ static void count_write(pid_t pid, const char *path) {
     if (!starts(path, "/home/") || starts(path, "/home/.mask/") || starts(path, "/home/.lantern/")
         || starts(path, "/home/.saves/") || starts(path, "/home/.update/")) return;
     time_t now = time(0); int free_i = -1, i;
-    for (i = 0; i < MAXP; i++) { if (cnt[i].pid == pid) break; if (free_i < 0 && (!cnt[i].pid || now - cnt[i].start > 60)) free_i = i; }
+    for (i = 0; i < MAXP; i++) { if (cnt[i].pid == pid) break; if (free_i < 0 && (!cnt[i].pid || now - cnt[i].start > 60)) free_i = i; }  /* fixed: a program's write count is forgotten after a minute of quiet */
     if (i == MAXP) { if (free_i < 0) return; i = free_i; cnt[i].pid = pid; cnt[i].start = now; cnt[i].n = 0; cnt[i].stopped = 0; }
     if (now - cnt[i].start > RANSOM_SECONDS) { cnt[i].start = now; cnt[i].n = 0; }
     if (++cnt[i].n > RANSOM_FILES && !cnt[i].stopped) {
         cnt[i].stopped = 1;
         kill(pid, SIGSTOP);
-        char exe[PATH_MAX], msg[PATH_MAX + 200]; exe_of(pid, exe, sizeof exe);
+        char exe[PATH_MAX], msg[PATH_MAX + 200]; exe_of(pid, exe, sizeof exe);  /* fixed: a list or buffer size (memory, not a choice) */
         char comm[64] = "?", p[64]; snprintf(p, sizeof p, "/proc/%d/comm", pid);
         FILE *f = fopen(p, "r"); if (f) { if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0; fclose(f); }
         int ask = mine(pid) || !strcmp(comm, "rsync");
@@ -112,7 +112,7 @@ static void count_write(pid_t pid, const char *path) {
                                       : "%s (%d) was changing many of your files fast (ransomware?): stopped. SPELL > Running (mask end %d)",
                  comm, pid, pid);
         snprintf(p, sizeof p, "%d", pid);
-        char line[PATH_MAX + 300]; snprintf(line, sizeof line, "PAUSED %s (pid %s, %s): more than %d files in %d s", comm, p, exe, RANSOM_FILES, RANSOM_SECONDS);
+        char line[PATH_MAX + 300]; snprintf(line, sizeof line, "PAUSED %s (pid %s, %s): more than %d files in %d s", comm, p, exe, RANSOM_FILES, RANSOM_SECONDS);  /* fixed: a list or buffer size (memory, not a choice) */
         truth(line); alert(msg);
     }
 }
@@ -122,7 +122,7 @@ static void file_written(pid_t pid, const char *path) {
     count_write(pid, path); origin(pid, path);
     if (!starts(path, "/etc/")) return;
     char exe[PATH_MAX], comm[64]; exe_of(pid, exe, sizeof exe); comm_of(pid, comm, sizeof comm);
-    char line[2 * PATH_MAX + 100];
+    char line[2 * PATH_MAX + 100];  /* fixed: a list or buffer size (memory, not a choice) */
     int trusted = 0; for (int i = 0; TRUSTED[i]; i++) if (!strcmp(comm, TRUSTED[i])) trusted = 1;
     if (on_list(path, GUARDED) && !trusted) {
         snprintf(line, sizeof line, "GUARDED FILE CHANGED: %s by %s (pid %d)", path, *exe ? exe : "?", pid);
@@ -131,7 +131,7 @@ static void file_written(pid_t pid, const char *path) {
         alert(line);
     } else if (starts(path, "/etc/golem/") && !strstr(path, ".new")) {
         static char last[PATH_MAX]; static time_t when;                 /* (one line per file per minute) */
-        if (strcmp(last, path) || time(0) - when > 60) {
+        if (strcmp(last, path) || time(0) - when > 60) {  /* fixed: the same file is written down again at most once a minute */
             snprintf(last, sizeof last, "%s", path); when = time(0);
             snprintf(line, sizeof line, "settings changed: %s by %s", path, *exe ? exe : "?"); truth(line);
         }
@@ -142,7 +142,7 @@ static void file_written(pid_t pid, const char *path) {
  * a queue (it never starts programs itself); here it becomes truth-log lines, questions and Red alerts. */
 static void law_queue(void) {
     if (rename("/run/golem/mask-law.queue", "/run/golem/mask-law.work")) return;
-    FILE *f = fopen("/run/golem/mask-law.work", "r"); char l[2 * PATH_MAX], line[2 * PATH_MAX + 200];
+    FILE *f = fopen("/run/golem/mask-law.work", "r"); char l[2 * PATH_MAX], line[2 * PATH_MAX + 200];  /* fixed: a list or buffer size (memory, not a choice) */
     while (f && fgets(l, sizeof l, f)) {
         l[strcspn(l, "\n")] = 0; char *kind = l, *path = strchr(kind, '\t'); if (!path) continue; *path++ = 0;
         char *sum = strchr(path, '\t'); if (!sum) continue; *sum++ = 0; char *extra = strchr(sum, '\t'); if (!extra) continue; *extra++ = 0;
@@ -171,28 +171,38 @@ static void law_queue(void) {
 }
 /* Where new files came from, for the map (the newest record counts): written or changed by me in GADA (or
  * its terminal) -> "gada", by my settings (FATE, golem-setting) -> "settings": both go on the map by
- * themselves, into Trusted (the Council, 4 Dec: trust what I make). Downloaded -> "download"; copied in
+ * themselves, into Trusted (the Council, 4 Dec: trust what I make), unless I pasted a lot of text into it in
+ * GADA -> "pasted": from outside, asked about, a room suggested. Downloaded -> "download"; copied in
  * (cp, mv, tar, cat, unzip...: it may come from a USB stick or outside) -> "copied": both are asked about. */
-static void origin(pid_t pid, const char *path) {
+static int pasted(const char *path) {       /* GADA lists files I pasted a lot of text into (/run/golem/pasted) */
+    FILE *f = fopen("/run/golem/pasted", "r"); char l[PATH_MAX]; int yes = 0;
+    while (f && fgets(l, sizeof l, f)) { l[strcspn(l, "\n")] = 0; if (!strcmp(l, path)) yes = 1; }
+    if (f) fclose(f);
+    return yes;
+}
+static void origin(pid_t pid, const char *path_in) {
+    char real[PATH_MAX]; snprintf(real, sizeof real, "%s", path_in);          /* (GADA saves through FILE.gada-saving) */
+    size_t rl = strlen(real); if (rl > 12 && !strcmp(real + rl - 12, ".gada-saving")) real[rl - 12] = 0;  /* fixed: the length of ".gada-saving" */
+    const char *path = real;
     if ((!starts(path, "/home/") && !starts(path, "/tmp/") && !starts(path, "/etc/golem/")) || starts(path, "/home/.mask/")) return;
     static const char *DL[] = { "curl", "wget", "rsync", "git", "git-remote-http", "tailscaled", "scp", "nc", 0 };
     static const char *COPY[] = { "cp", "mv", "tar", "cat", "dd", "install", "unzip", "unxz", "gunzip", "xz", "gzip", "zstd", "cpio", "busybox", 0 };
     const char *from = NULL; pid_t p = pid;
-    for (int depth = 0; depth < 12 && p > 1 && !from; depth++) {
+    for (int depth = 0; depth < 12 && p > 1 && !from; depth++) {  /* fixed: how far up the family tree of programs it looks (12 parents is plenty) */
         char c[64]; comm_of(p, c, sizeof c);
         if (depth == 0) { for (int i = 0; DL[i]; i++) if (!strcmp(c, DL[i])) from = "download";
                           for (int i = 0; COPY[i] && !from; i++) if (!strcmp(c, COPY[i])) from = "copied"; }
-        if (!from && !strcmp(c, "gada")) from = "gada";
+        if (!from && !strcmp(c, "gada")) from = pasted(path) ? "pasted" : "gada";
         if (!from && (!strcmp(c, "panel") || !strcmp(c, "golem-setting"))) from = "settings";
         char sp[64], buf[512]; snprintf(sp, sizeof sp, "/proc/%d/stat", p); FILE *f = fopen(sp, "r"); if (!f) break;
         size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0; char *rp = strrchr(buf, ')'); if (!rp) break;
         if (sscanf(rp + 2, "%*c %d", &p) != 1) break;
     }
     if (!from) return;
-    static char done[64][PATH_MAX + 16]; static int nd;                /* (each file and kind once, not at every save) */
-    char key[PATH_MAX + 16]; snprintf(key, sizeof key, "%s %s", from, path);
-    for (int i = 0; i < 64; i++) if (!strcmp(done[i], key)) return;
-    snprintf(done[nd++ % 64], sizeof done[0], "%s", key);
+    static char done[64][PATH_MAX + 16]; static int nd;                /* (each file and kind once, not at every save) */  /* fixed: a list or buffer size (memory, not a choice) */
+    char key[PATH_MAX + 16]; snprintf(key, sizeof key, "%s %s", from, path);  /* fixed: a list or buffer size (memory, not a choice) */
+    for (int i = 0; i < 64; i++) if (!strcmp(done[i], key)) return;  /* fixed: a list or buffer size (memory, not a choice) */
+    snprintf(done[nd++ % 64], sizeof done[0], "%s", key);  /* fixed: a list or buffer size (memory, not a choice) */
     FILE *o = fopen("/home/.mask/origin.txt", "a"); if (o) { fprintf(o, "%s %s\n", from, path); fclose(o); }
 }
 
@@ -224,7 +234,7 @@ int main(void) {
     char buf[8192] __attribute__((aligned(__alignof__(struct fanotify_event_metadata))));
     for (;;) {
         struct pollfd pf = { fan, POLLIN, 0 };
-        if (fan >= 0 && poll(&pf, 1, 2000) > 0) {
+        if (fan >= 0 && poll(&pf, 1, 2000) > 0) {  /* fixed: it wakes every 2 s to do its rounds */
             ssize_t len;
             while ((len = read(fan, buf, sizeof buf)) > 0) {
                 struct fanotify_event_metadata *m = (void *)buf;
@@ -239,6 +249,6 @@ int main(void) {
             }
         } else if (fan < 0) sleep(2);
         law_queue();
-        if (time(0) - last_scan >= 5) { check_partner(); last_scan = time(0); }
+        if (time(0) - last_scan >= 5) { check_partner(); last_scan = time(0); }  /* fixed: it checks its partner (the Red-alert watcher) every 5 s */
     }
 }

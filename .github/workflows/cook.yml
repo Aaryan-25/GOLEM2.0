@@ -66,6 +66,7 @@ jobs:
             out/system.img.xz
             out/system.img.sha256
             out/version.txt
+            out/engine-received.txt
             out/parts-received.txt
             out/engine-received.txt
             out/echo-pack.tar.xz

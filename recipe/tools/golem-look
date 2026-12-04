@@ -33,7 +33,7 @@ check() {
             sound-*)
                 [ "$($bb dd if="$f" bs=1 count=4 2>/dev/null)" = RIFF ] && [ "$($bb dd if="$f" bs=1 skip=8 count=4 2>/dev/null)" = WAVE ] \
                     || { bad="$bad\n- $file isn't a WAV sound"; continue; }
-                [ "$(/usr/bin/stat -c %s "$f")" -le 1048576 ] || bad="$bad\n- $file is longer than a short sound (1 MB)" ;;
+                [ "$(/usr/bin/stat -c %s "$f")" -le 1048576 ] || bad="$bad\n- $file is longer than a short sound (1 MB)" ;;  # fixed: a look pack's sound may be at most 1 MB (decided 2 Dec)
             *) bad="$bad\n- \"$kind\" isn't something a look pack can change" ;;
         esac
     done < "$d/look.txt"

@@ -9,7 +9,7 @@ bb=/usr/local/bin/busybox
 net=$($bb grep '^printer=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)
 list() { for p in /dev/usb/lp*; do [ -c "$p" ] && echo "$p"; done; [ -n "$net" ] && echo "$net"; }
 send() {   # send PRINTER < data
-    case "$1" in /dev/*) $bb cat > "$1" ;; *) $bb nc -w 10 "$1" 9100 ;; esac
+    case "$1" in /dev/*) $bb cat > "$1" ;; *) $bb nc -w 10 "$1" 9100 ;; esac  # fixed: gives the printer 10 s; 9100 is printers' standard port
 }
 case "$1" in
     list) list ;;

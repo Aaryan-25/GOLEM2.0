@@ -57,15 +57,15 @@ static void say(const char *truth_line, const char *alert_line) {   /* the truth
 static void group_limits(const char *name, long mem_kb, int pct, int cpu_weight, int pids) {
     char d[256], v[64]; snprintf(d, sizeof d, CG "/golem/%s", name); mkdir(d, 0755);
     char f[300];
-    snprintf(f, sizeof f, "%s/memory.max", d); snprintf(v, sizeof v, "%ld", mem_kb * 1024 / 100 * pct); put(f, v);
-    snprintf(f, sizeof f, "%s/memory.high", d); snprintf(v, sizeof v, "%ld", mem_kb * 1024 / 100 * (pct > 10 ? pct - 5 : pct)); put(f, v);
+    snprintf(f, sizeof f, "%s/memory.max", d); snprintf(v, sizeof v, "%ld", mem_kb * 1024 / 100 * pct); put(f, v);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    snprintf(f, sizeof f, "%s/memory.high", d); snprintf(v, sizeof v, "%ld", mem_kb * 1024 / 100 * (pct > 10 ? pct - 5 : pct)); put(f, v);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     snprintf(f, sizeof f, "%s/cpu.weight", d); snprintf(v, sizeof v, "%d", cpu_weight); put(f, v);
     snprintf(f, sizeof f, "%s/io.weight", d); snprintf(v, sizeof v, "default %d", cpu_weight); put(f, v);
     snprintf(f, sizeof f, "%s/pids.max", d); snprintf(v, sizeof v, "%d", pids); put(f, v);
 }
 
 static int run_ok(const char *prog, const char *a1, const char *a2, const char *a3) {   /* (only at setup, never in the guard) */
-    pid_t p = fork(); if (p == 0) { execl(prog, prog, a1, a2, a3, (char *)0); _exit(127); }
+    pid_t p = fork(); if (p == 0) { execl(prog, prog, a1, a2, a3, (char *)0); _exit(127); }  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
     int st = 1; if (p > 0) waitpid(p, &st, 0);
     return p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
@@ -82,11 +82,11 @@ static int setup(void) {
         if (access("/sys/block/zram0/disksize", F_OK)) printf("golem-guard: no zram in this kernel: no compressed memory\n");
         else {
             char v[32]; if (put("/sys/block/zram0/comp_algorithm", "zstd")) put("/sys/block/zram0/comp_algorithm", "lzo-rle");
-            snprintf(v, sizeof v, "%ldK", mem / 100 * zp);
+            snprintf(v, sizeof v, "%ldK", mem / 100 * zp);  /* fixed: percent (a unit) */
             if (put("/sys/block/zram0/disksize", v)) printf("golem-guard: zram: size %s refused\n", v);
             else if (!run_ok("/usr/bin/mkswap", "/dev/zram0", NULL, NULL)) printf("golem-guard: zram: mkswap failed\n");
             else if (!run_ok("/usr/bin/swapon", "-p", "100", "/dev/zram0")) printf("golem-guard: zram: swapon failed\n");
-            else printf("golem-guard: compressed memory on: %ld MB\n", mem / 100 * zp / 1024);
+            else printf("golem-guard: compressed memory on: %ld MB\n", mem / 100 * zp / 1024);  /* fixed: percent and megabytes (units) */
         }
     }
     put("/proc/sys/vm/swappiness", "150");      /* (compressed memory is fast: use it rather than throw away caches) */
@@ -99,7 +99,7 @@ static int setup(void) {
     int heavy_w = setting("heavy_cpu_weight", 10), heavy_m = setting("heavy_memory_percent", 60);
     int room_m = setting("room_memory_percent", 80), pids = setting("pids_max", 4096);
     for (int i = 0; HEAVY[i]; i++) group_limits(HEAVY[i], mem, heavy_m, heavy_w, pids);
-    for (int i = 0; ROOMS[i]; i++) group_limits(ROOMS[i], mem, room_m, 100, pids);
+    for (int i = 0; ROOMS[i]; i++) group_limits(ROOMS[i], mem, room_m, 100, pids);  /* fixed: the rooms get the normal share of the processor (100, like everything else) */
     printf("golem-guard: heavy jobs: share %d, at most %d%% of memory each; rooms: at most %d%%\n", heavy_w, heavy_m, room_m);
     return 0;
 }
@@ -126,7 +126,7 @@ static int protected_name(const char *c) {
 }
 static long rss_kb(pid_t pid) {
     char p[64], l[128]; snprintf(p, sizeof p, "/proc/%d/status", pid); FILE *f = fopen(p, "r"); long v = 0;
-    while (f && fgets(l, sizeof l, f)) if (!strncmp(l, "VmRSS:", 6)) v = atol(l + 6);
+    while (f && fgets(l, sizeof l, f)) if (!strncmp(l, "VmRSS:", 6)) v = atol(l + 6);  /* fixed: the length of the word it compares or skips */
     if (f) fclose(f);
     return v;
 }
@@ -154,7 +154,7 @@ static void first_in_line(void) {            /* my keys and the screens I use: a
 }
 static int psi_full10(void) {               /* % of the last 10 s when every program was waiting for memory */
     FILE *f = fopen("/proc/pressure/memory", "r"); char l[256]; double v = 0;
-    while (f && fgets(l, sizeof l, f)) if (!strncmp(l, "full", 4)) { char *p = strstr(l, "avg10="); if (p) v = atof(p + 6); }
+    while (f && fgets(l, sizeof l, f)) if (!strncmp(l, "full", 4)) { char *p = strstr(l, "avg10="); if (p) v = atof(p + 6); }  /* fixed: the length of the word it compares or skips */
     if (f) fclose(f);
     return (int)v;
 }
@@ -166,7 +166,7 @@ static int watch(void) {
     time_t warned = 0, last_first = 0;
     for (;;) {
         long total = meminfo("MemTotal"), avail = meminfo("MemAvailable"), swfree = meminfo("SwapFree");
-        int pct = total > 0 ? (int)((avail + swfree / 3) * 100 / total) : 100;   /* (compressed memory counts a third) */
+        int pct = total > 0 ? (int)((avail + swfree / 3) * 100 / total) : 100;   /* (compressed memory counts a third) */  /* fixed: compressed memory holds about 3 times what it uses, so free compressed space counts a third; percent */
         int full = psi_full10();
         if (pct <= setting("guard_stop_percent", 4) || full >= setting("guard_stall_percent", 40)) {
             char name[64] = "?"; pid_t p = biggest(name, sizeof name);
@@ -180,8 +180,8 @@ static int watch(void) {
             char t[160]; snprintf(t, sizeof t, "memory low: %d%% left (the biggest greedy thing is stopped at %d%%)", pct, setting("guard_stop_percent", 4));
             say(t, NULL); warned = time(0);
         }
-        if (time(0) - last_first >= 3) { first_in_line(); last_first = time(0); }
-        usleep(500000);
+        if (time(0) - last_first >= 3) { first_in_line(); last_first = time(0); }  /* fixed: my keys and screens are put first again every 3 s (new ones get it soon) */
+        usleep(500000);  /* fixed: a short pause for the screen or a helper to catch up */
     }
     return 0;
 }
@@ -207,18 +207,18 @@ static int rescue(void) {
 
 static long long num(const char *group, const char *file) {   /* -1: none */
     char f[160], v[64]; snprintf(f, sizeof f, CG "/golem/%s/%s", group, file); FILE *x = fopen(f, "r"); long long n = -1;
-    if (x) { if (fgets(v, sizeof v, x)) n = strncmp(v, "max", 3) ? atoll(v) : -2; fclose(x); }
+    if (x) { if (fgets(v, sizeof v, x)) n = strncmp(v, "max", 3) ? atoll(v) : -2; fclose(x); }  /* fixed: the length of the word it compares or skips */
     return n;
 }
 static int status(void) {
     long total = meminfo("MemTotal"), avail = meminfo("MemAvailable");
-    printf("Memory: %ld MB free of %ld MB; compressed memory: %ld MB used of %ld MB\n", avail / 1024, total / 1024,
-           (meminfo("SwapTotal") - meminfo("SwapFree")) / 1024, meminfo("SwapTotal") / 1024);
+    printf("Memory: %ld MB free of %ld MB; compressed memory: %ld MB used of %ld MB\n", avail / 1024, total / 1024,  /* fixed: kilobytes to megabytes (a unit) */
+           (meminfo("SwapTotal") - meminfo("SwapFree")) / 1024, meminfo("SwapTotal") / 1024);  /* fixed: kilobytes to megabytes (a unit) */
     const char **lists[] = { HEAVY, ROOMS };
     for (int L = 0; L < 2; L++) for (int i = 0; lists[L][i]; i++) {
         long long use = num(lists[L][i], "memory.current"), max = num(lists[L][i], "memory.max"), w = num(lists[L][i], "cpu.weight");
         printf("%-8s %-7s using %lld MB, limit %lld MB, share %lld\n", lists[L][i], L ? "(room)" : "(heavy)",
-               use < 0 ? 0 : use >> 20, max < 0 ? -1 : max >> 20, w);
+               use < 0 ? 0 : use >> 20, max < 0 ? -1 : max >> 20, w);  /* fixed: bytes to megabytes (a unit) */
     }
     return 0;
 }

@@ -17,7 +17,7 @@ disks() {
         [ "/dev/$n" = "$mine" ] && continue
         [ "$($bb cat "$b/removable")" = 1 ] && continue
         $bb readlink -f "$b" | $bb grep -q /usb && continue                      # USB drives aren't "this PC"
-        gb=$(( $($bb cat "$b/size") / 2097152 )); [ $gb -ge 8 ] || continue    # at least 8 GB
+        gb=$(( $($bb cat "$b/size") / 2097152 )); [ $gb -ge 8 ] || continue    # at least 8 GB  # fixed: only disks of at least 8 GB are offered (2097152 sectors make 1 GB)
         echo "/dev/$n|$gb GB|$($bb cat "$b/device/model" 2>/dev/null | $bb tr -s ' ')"
     done
 }
@@ -35,7 +35,7 @@ printf 'label: gpt\nstart=1MiB, size=256MiB, type=uefi, name=golem-start\nstart=
     | /usr/bin/sfdisk -q --wipe always "$dev" || { say "Couldn't write the room table."; exit 1; }
 /usr/bin/partx -u "$dev" 2>/dev/null; /usr/bin/udevadm settle
 part() { for p in /sys/class/block/${dev##*/}*; do [ "$($bb grep '^PARTN=' "$p/uevent" | $bb cut -d= -f2)" = "$1" ] && echo "/dev/${p##*/}"; done; }
-p1=$(part 1); p2=$(part 2); p4=$(part 4)
+p1=$(part 1); p2=$(part 2); p4=$(part 4)  # fixed: the 4th part of the disk (the data room)
 [ -b "$p1" ] && [ -b "$p2" ] && [ -b "$p4" ] || { say "The new rooms didn't appear."; exit 1; }
 
 say "Copying the boot menu..."
@@ -56,6 +56,7 @@ $bb mount -o remount,rw /
 
 say "Making the data room and copying your files..."
 # Locked like the pendrive's: the room key (inside the locked system room) opens it by itself.
+# fixed: the first lock uses a quick key setting (the password is set at once with the strong one, argon2id)
 /usr/bin/cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 --key-file /etc/golem/rooms.key "$p4" \
   && /usr/bin/cryptsetup open --key-file /etc/golem/rooms.key "$p4" golem-instdata \
   && /usr/bin/mkfs.ext4 -q -F -L GOLEMDATA /dev/mapper/golem-instdata || { say "Couldn't make the data room."; exit 1; }

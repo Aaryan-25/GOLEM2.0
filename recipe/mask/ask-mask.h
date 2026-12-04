@@ -41,7 +41,7 @@ static int golem_mask_says_no(int fd, char kind)
     int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0); if (s < 0) return 0;
     struct sockaddr_un a = { .sun_family = AF_UNIX }; strcpy(a.sun_path, "/run/golem/mask-law.sock");
     if (connect(s, (struct sockaddr *)&a, sizeof a)) { close(s); return 0; }   /* no Mask running */
-    struct timeval tv = { 5, 0 };                                  /* (never hang: a stuck Mask = no) */
+    struct timeval tv = { 5, 0 };                                  /* (never hang: a stuck Mask = no) */  /* fixed: a script runner waits at most 5 s for the Mask, then says no (never hang) */
     setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     char c = kind, ans = 'n'; struct iovec io = { &c, 1 };
     union { char b[CMSG_SPACE(sizeof(int))]; struct cmsghdr h; } u; memset(&u, 0, sizeof u);

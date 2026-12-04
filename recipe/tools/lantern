@@ -114,7 +114,7 @@ lookups() {   # the lookup helper's settings, then (re)start it
     # The records are admin's; the lookup helper (its own user) may only reach its one file in there.
     $bb mkdir -p "$REC"; $bb chown root "$REC"; $bb chmod 711 "$REC"
     [ -e "$REC/lookups.txt" ] || : > "$REC/lookups.txt"; $bb chown dnsmasq "$REC/lookups.txt"; $bb chmod 600 "$REC/lookups.txt"
-    $bb killall dnsmasq 2>/dev/null; i=0; while $bb pgrep '^dnsmasq$' >/dev/null && [ $i -lt 30 ]; do $bb sleep 0.1; i=$((i+1)); done
+    $bb killall dnsmasq 2>/dev/null; i=0; while $bb pgrep '^dnsmasq$' >/dev/null && [ $i -lt 30 ]; do $bb sleep 0.1; i=$((i+1)); done  # fixed: waits up to 3 s (30 x 0.1 s) for the old lookup helper to stop
     /usr/sbin/dnsmasq --conf-file=/etc/golem/lantern/dnsmasq.conf
 }
 
@@ -128,10 +128,11 @@ where_ready() {   # the company-and-country list, unpacked into the data room on
         && echo "$v" > "$REC/where.version"
 }
 site() {   # the site name the Lantern last looked up for an address
+    # fixed: looks through the newest 20,000 lookups
     $bb tail -n 20000 "$REC/lookups.txt" 2>/dev/null | $bb grep " is $1\$" | $bb tail -n 1 \
         | while read -r a; do n=${a#*: reply }; n=${n#*: cached }; echo "${n%% is *}"; done
 }
-kb() { [ "${1:-0}" -ge 1048576 ] && echo "$(( $1 / 1048576 )) MB" || echo "$(( (${1:-0} + 1023) / 1024 )) KB"; }
+kb() { [ "${1:-0}" -ge 1048576 ] && echo "$(( $1 / 1048576 )) MB" || echo "$(( (${1:-0} + 1023) / 1024 )) KB"; }  # fixed: bytes to KB and MB (units)
 parse() {   # one connection line from conntrack -> P (proto) S D SP DP (this laptop's side) B1 B2 (bytes out/in) T (seconds)
     P=""; S=""; D=""; SP=""; DP=""; B1=0; B2=0; T=""; k=0; ev=""
     for w in $1; do
@@ -158,7 +159,7 @@ watch() {   # every connection, written down when it ends
         elif [ "$ev" = end ]; then
             app=$($bb cat "$R/apps/$P-$SP" 2>/dev/null); $bb rm -f "$R/apps/$P-$SP"
             w=$(/usr/local/bin/lantern-where "$D" 2>/dev/null); co=${w#*|}; cc=${co##*|}; co=${co%|*}
-            t=${T:-0}; [ "$t" -ge 60 ] && t="$((t/60))m$((t%60))s" || t="${t}s"
+            t=${T:-0}; [ "$t" -ge 60 ] && t="$((t/60))m$((t%60))s" || t="${t}s"  # fixed: seconds to minutes (a unit)
             echo "$($bb date '+%F %T') | ${app:-?} | $(site "$D") | $D:$DP $P | ${co:-?} | ${cc:-?} | $t | sent $(kb "$B1"), got $(kb "$B2")" >> "$REC/connections.txt"
         fi
     done
@@ -248,12 +249,12 @@ vpn_on() {
                                                   $bb chmod 644 "$R/upstream.new"; /usr/bin/mv "$R/upstream.new" "$R/upstream"; }
     else
         $bb rm -f "$R/vpn-up"
-        /usr/bin/modprobe -q tun; i=0; while [ ! -e /dev/net/tun ] && [ $i -lt 20 ]; do $bb sleep 0.1; i=$((i+1)); done
-        [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }   # (its door, if nobody made it)
+        /usr/bin/modprobe -q tun; i=0; while [ ! -e /dev/net/tun ] && [ $i -lt 20 ]; do $bb sleep 0.1; i=$((i+1)); done  # fixed: waits up to 2 s for the tunnel door
+        [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }   # (its door, if nobody made it)  # fixed: the tunnel door's device numbers (10, 200: Linux's own)
         /usr/sbin/openvpn --config "$f" --dev golemvpn --dev-type tun --redirect-gateway def1 --daemon golem-vpn \
             --writepid "$R/openvpn.pid" --script-security 2 --up "/usr/local/bin/lantern vpn-up" --log "$REC/openvpn.txt" \
             || { vpn_off; rules lit; echo "OpenVPN didn't start with that file."; return 1; }
-        i=0; while [ ! -e "$R/vpn-up" ] && [ $i -lt 30 ]; do $bb sleep 1; i=$((i+1)); done
+        i=0; while [ ! -e "$R/vpn-up" ] && [ $i -lt 30 ]; do $bb sleep 1; i=$((i+1)); done  # fixed: waits up to 30 s for the VPN to come up
         [ -e "$R/vpn-up" ] || { vpn_off; rules lit; echo "OpenVPN couldn't reach its server (see /home/.lantern/openvpn.txt)."; return 1; }
     fi
     echo "$($bb date '+%F %T') VPN on: $n ($kind, server $eps)" >> "$REC/records.txt" 2>/dev/null; truth "VPN on: $n ($kind)"
@@ -335,7 +336,7 @@ block|unblock)
     [ "$1" = block ] && echo "$2" >> "$L/block.txt"
     lookups; echo "$2: ${1}ed." ;;
 records)
-    $bb tail -n "${2:-20}" "$REC/connections.txt" 2>/dev/null; $bb tail -n 5 "$REC/records.txt" 2>/dev/null ;;
+    $bb tail -n "${2:-20}" "$REC/connections.txt" 2>/dev/null; $bb tail -n 5 "$REC/records.txt" 2>/dev/null ;;  # fixed: shows the last 5 records
 live) live ;;
 rooms)   # the Online room's site list -> its addresses (asked through the Lantern), then the firewall again
     : > "$R/online-ok.new"
@@ -362,7 +363,7 @@ vpn)
     esac ;;
 vpn-up)   # (OpenVPN, once its tunnel is open) the lookup servers it gives, for the Lantern's lookups
     : > "$R/upstream.new"
-    for i in 1 2 3 4 5 6 7 8 9; do eval o=\$foreign_option_$i
+    for i in 1 2 3 4 5 6 7 8 9; do eval o=\$foreign_option_$i  # fixed: OpenVPN hands over up to 9 options this way
         case "$o" in "dhcp-option DNS "*) echo "nameserver ${o#dhcp-option DNS }" >> "$R/upstream.new" ;; esac; done
     [ -s "$R/upstream.new" ] && $bb chmod 644 "$R/upstream.new"; /usr/bin/mv "$R/upstream.new" "$R/upstream"
     : > "$R/vpn-up" ;;

@@ -16,7 +16,7 @@ case "$1" in
 "") [ -f "$PUB" ] && echo "My update key: $($bb sha256sum "$PUB" | $bb cut -c1-16) (made $(/usr/bin/stat -c %y "$PUB" | $bb cut -c1-10))" || echo "No update key yet: doas golem-key new" ;;
 new) admin new; [ -f "$K/update.key" ] && [ "$2" != again ] && { echo "There's already a key (doas golem-key new again replaces it; updates signed with the old one won't be accepted)."; exit 1; }
      ask "Key password: "; p1=$GK_PASS; unset GK_PASS; ask "The same again: "; [ "$p1" = "$GK_PASS" ] || { echo "Not the same: no key made."; exit 1; }
-     [ ${#GK_PASS} -ge 8 ] || { echo "At least 8 letters, please."; exit 1; }
+     [ ${#GK_PASS} -ge 8 ] || { echo "At least 8 letters, please."; exit 1; }  # fixed: a key password has at least 8 letters
      $bb mkdir -p "$K"; $bb chmod 755 /home/.golem; $bb chmod 700 "$K"
      $O genpkey -algorithm ed25519 -aes-256-cbc -pass env:GK_PASS -out "$K/update.key.new" 2>/dev/null && $bb chmod 600 "$K/update.key.new" \
        && $O pkey -in "$K/update.key.new" -passin env:GK_PASS -pubout -out "$K/update.pub" 2>/dev/null || { echo "The key couldn't be made."; exit 1; }

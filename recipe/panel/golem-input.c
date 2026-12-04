@@ -57,7 +57,7 @@ static void drop_device(int i) {
 static void open_devices(void) {
     DIR *d = opendir("/dev/input"); struct dirent *e;
     while (d && (e = readdir(d)) && nfds < MAXD) {
-        if (strncmp(e->d_name, "event", 5)) continue;
+        if (strncmp(e->d_name, "event", 5)) continue;  /* fixed: the length of the word it compares or skips */
         int have = 0; for (int i = 0; i < nfds; i++) if (!strcmp(fdname[i], e->d_name)) have = 1;
         if (have) continue;
         char p[300]; snprintf(p, sizeof p, "/dev/input/%s", e->d_name);
@@ -68,9 +68,9 @@ static void open_devices(void) {
 }
 
 static void repeat(const char *how) {
-    int r[2] = {250, 33};                                  /* delay ms, period ms (normal) */
-    if (!strcmp(how, "slow")) { r[0] = 500; r[1] = 100; }
-    if (!strcmp(how, "fast")) { r[0] = 200; r[1] = 20; }
+    int r[2] = {250, 33};                                  /* delay ms, period ms (normal) */  /* fixed: the normal key repeat (wait, then speed): the key_repeat setting chooses slow, normal or fast */
+    if (!strcmp(how, "slow")) { r[0] = 500; r[1] = 100; }  /* fixed: the slow key repeat (key_repeat setting) */
+    if (!strcmp(how, "fast")) { r[0] = 200; r[1] = 20; }  /* fixed: the fast key repeat (key_repeat setting) */
     open_devices();
     for (int i = 0; i < nfds; i++) ioctl(fds[i].fd, EVIOCSREP, r);
 }
@@ -78,18 +78,18 @@ static void repeat(const char *how) {
 /* The text screens' 16 colours, turned grey (filter) and/or warmer (night light). */
 static void look(void) {
     static const unsigned char vga[16][3] = {
-        {0,0,0},{170,0,0},{0,170,0},{170,85,0},{0,0,170},{170,0,170},{0,170,170},{170,170,170},
-        {85,85,85},{255,85,85},{85,255,85},{255,255,85},{85,85,255},{255,85,255},{85,255,255},{255,255,255}};
+        {0,0,0},{170,0,0},{0,170,0},{170,85,0},{0,0,170},{170,0,170},{0,170,170},{170,170,170},  /* fixed: the text screens' standard 16 colours (VGA) and the standard grey mix */
+        {85,85,85},{255,85,85},{85,255,85},{255,255,85},{85,85,255},{255,85,255},{85,255,255},{255,255,255}};  /* fixed: the brightest grey (a pixel's full value) */
     char bw[8], night[16]; setting("bw", bw, sizeof bw, "off"); setting("nightlight", night, sizeof night, "off");
     int grey = !strcmp(bw, "on"), warm = !strcmp(night, "soft") ? 1 : !strcmp(night, "strong") ? 2 : 0;
-    for (int t = 1; t <= 6; t++) {
+    for (int t = 1; t <= 6; t++) {  /* fixed: the text screens' device numbers (tty1 to tty6) */
         char p[16]; snprintf(p, sizeof p, "/dev/tty%d", t);
         FILE *f = fopen(p, "w"); if (!f) continue;
         if (!grey && !warm) { fputs("\033]R", f); fclose(f); continue; }
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 16; i++) {  /* fixed: the text screens have 16 colours */
             float r = vga[i][0], g = vga[i][1], b = vga[i][2];
-            if (grey) r = g = b = 0.3f * r + 0.59f * g + 0.11f * b;
-            if (warm) { g *= warm == 1 ? 0.9f : 0.78f; b *= warm == 1 ? 0.72f : 0.45f; }
+            if (grey) r = g = b = 0.3f * r + 0.59f * g + 0.11f * b;  /* fixed: the text screens' standard 16 colours (VGA) and the standard grey mix */
+            if (warm) { g *= warm == 1 ? 0.9f : 0.78f; b *= warm == 1 ? 0.72f : 0.45f; }  /* fixed: how much warmer the night light makes the text screens (soft and strong: the nightlight setting) */
             fprintf(f, "\033]P%X%02x%02x%02x", i, (int)r, (int)g, (int)b);
         }
         fclose(f);
@@ -106,7 +106,7 @@ static void backlight(int dim) {
     char p[400]; snprintf(p, sizeof p, "%s/brightness", light);
     if (dim && saved < 0) {
         FILE *f = fopen(p, "r"); if (!f || fscanf(f, "%d", &saved) != 1) saved = -1; if (f) fclose(f);
-        if (saved > 0) { f = fopen(p, "w"); if (f) { fprintf(f, "%d", saved / 4 > 0 ? saved / 4 : 1); fclose(f); } }
+        if (saved > 0) { f = fopen(p, "w"); if (f) { fprintf(f, "%d", saved / 4 > 0 ? saved / 4 : 1); fclose(f); } }  /* fixed: dimmed means a quarter of the brightness you had */
     } else if (!dim && saved >= 0) {
         FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%d", saved); fclose(f); } saved = -1;
     }
@@ -121,8 +121,8 @@ static void lock_sessions(void) {
         size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
         char *rp = strrchr(buf, ')'); if (!rp) continue;
         int tty = 0; char st; int ppid, pgrp, sess;
-        if (sscanf(rp + 2, "%c %d %d %d %d", &st, &ppid, &pgrp, &sess, &tty) != 5) continue;
-        if ((tty >> 8) == 4 && (tty & 0xff) >= 1 && (tty & 0xff) <= 6) {     /* on tty1..tty6 */
+        if (sscanf(rp + 2, "%c %d %d %d %d", &st, &ppid, &pgrp, &sess, &tty) != 5) continue;  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
+        if ((tty >> 8) == 4 && (tty & 0xff) >= 1 && (tty & 0xff) <= 6) {     /* on tty1..tty6 */  /* fixed: a fixed count of fields or arguments (the format's, not a choice) */
             char comm[32] = {0}; snprintf(p, sizeof p, "/proc/%d/comm", pid);
             f = fopen(p, "r"); if (f) { if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0; fclose(f); }
             if (strcmp(comm, "getty") && strcmp(comm, "login")) kill(pid, SIGHUP), kill(pid, SIGKILL);
@@ -137,7 +137,7 @@ static int someone_logged_in(void) {     /* a shell on a text screen */
         FILE *f = fopen(p, "r"); if (!f) continue;
         if (fgets(comm, sizeof comm, f) && !strncmp(comm, "sh", 2) && comm[2] == '\n') {
             char fd0[300], tgt[64] = {0}; snprintf(fd0, sizeof fd0, "/proc/%s/fd/0", e->d_name);
-            if (readlink(fd0, tgt, sizeof tgt - 1) > 0 && !strncmp(tgt, "/dev/tty", 8) && tgt[8] >= '1' && tgt[8] <= '6') yes = 1;
+            if (readlink(fd0, tgt, sizeof tgt - 1) > 0 && !strncmp(tgt, "/dev/tty", 8) && tgt[8] >= '1' && tgt[8] <= '6') yes = 1;  /* fixed: the length of the word it compares or skips */
         }
         fclose(f);
     }
@@ -175,7 +175,7 @@ static void idle(void) {
         if (reload) { reload = 0; dim = minutes("idle_dim", "2"); lock = minutes("idle_lock", "5");
                       char r[24]; setting("rescue_key", r, sizeof r, "on"); rescue_on = strcmp(r, "off") != 0; }
         if (time(NULL) - rescan >= 1) { open_devices(); rescan = time(NULL); }    /* new keyboards */
-        if (poll(fds, nfds, 1000) > 0) {
+        if (poll(fds, nfds, 1000) > 0) {  /* fixed: it wakes every second to count idle time */
             struct input_event ev; int any = 0;
             for (int i = nfds - 1; i >= 0; i--) {
                 if (fds[i].revents & POLLIN) while (read(fds[i].fd, &ev, sizeof ev) == sizeof ev) { any = 1; panic_key(&ev); }

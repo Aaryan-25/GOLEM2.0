@@ -62,7 +62,7 @@ check)
     have=$($bb sha256sum "$SUMS" 2>/dev/null | $bb cut -d' ' -f1)
     if [ -z "$want" ]; then echo "No fingerprint for room $room in the start room: can't check."; exit 2; fi
     [ "$want" = "$have" ] || { echo "The list of system files was changed."; exit 1; }
-    cd / && /usr/bin/sha256sum -c --quiet "$SUMS" 2>/dev/null | /usr/bin/head -n 5 > /run/golem/check-bad
+    cd / && /usr/bin/sha256sum -c --quiet "$SUMS" 2>/dev/null | /usr/bin/head -n 5 > /run/golem/check-bad  # fixed: shows the first 5 changed files
     if [ -s /run/golem/check-bad ]; then echo "System files changed without an update:"; $bb cat /run/golem/check-bad; exit 1; fi
     echo "Every system file is exactly as cooked ($($bb grep -c . "$SUMS") files)." ;;
 lock)
@@ -73,6 +73,7 @@ unlock)
     log mask "system files unlocked by ${DOAS_USER:-root}" ;;
 harden)
     # The kernel, locked down after the start (📝 decided by itself: the usual hardening switches).
+    # fixed-numbers: the kernel's hardening switches (their values are the safe ones: Linux's own numbers)
     for kv in kernel.kptr_restrict=2 kernel.dmesg_restrict=1 kernel.unprivileged_bpf_disabled=1 \
               net.core.bpf_jit_harden=2 kernel.kexec_load_disabled=1 kernel.yama.ptrace_scope=2 \
               kernel.perf_event_paranoid=3 kernel.sysrq=0 fs.protected_symlinks=1 fs.protected_hardlinks=1 \
@@ -80,6 +81,7 @@ harden)
               net.ipv4.conf.all.rp_filter=1 net.ipv4.conf.all.accept_redirects=0 net.ipv6.conf.all.accept_redirects=0 \
               net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.all.accept_source_route=0 net.ipv4.tcp_syncookies=1 \
               dev.tty.ldisc_autoload=0 kernel.unprivileged_userns_clone=1; do
+    # end fixed-numbers
         k=${kv%%=*}; f=/proc/sys/$(echo "$k" | $bb tr . /); [ -w "$f" ] && echo "${kv#*=}" > "$f"
     done
     echo "Kernel hardened." ;;
@@ -89,7 +91,7 @@ start-chain)
     # good start; after an update the new start is learned (update writes /home/.mask/learn).
     t=/sys/class/tpm/tpm0/pcr-sha256
     [ -r "$t/8" ] || { echo "No security chip (TPM) switched on: the normal start check only."; exit 0; }
-    now="$($bb cat "$t/8") $($bb cat "$t/9")"
+    now="$($bb cat "$t/8") $($bb cat "$t/9")"  # fixed: the security chip's records 8 and 9 hold the boot menu's measurements
     room=$(/usr/bin/sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); room=${room:-a}
     good=$M/start-chain.$room
     if [ ! -s "$good" ] || [ -e "$M/learn" ]; then
@@ -102,7 +104,7 @@ start-chain)
         alert "The start changed (boot menu, kernel or starter pack) without an update. Look at the truth log."
         echo "The start CHANGED (the security chip's record differs)."; exit 1
     fi ;;
-paused) $bb grep 'PAUSED' "$LOG" 2>/dev/null | $bb tail -n 5 ;;
+paused) $bb grep 'PAUSED' "$LOG" 2>/dev/null | $bb tail -n 5 ;;  # fixed: shows the newest 5 paused programs
 resume) [ -n "$2" ] && $bb kill -CONT "$2" && log mask "resumed by ${DOAS_USER:-root}: pid $2" && echo "Going on: $2" ;;
 end)    [ -n "$2" ] && $bb kill -KILL "$2" 2>/dev/null; $bb kill -CONT "$2" 2>/dev/null; log mask "ended by ${DOAS_USER:-root}: pid $2"; echo "Ended: $2" ;;
 allow)  "$0" map "$2" trusted ;;                                  # (the older name for: map it Trusted)
@@ -137,6 +139,21 @@ run)    # mask run PROGRAM [ARGS]: in its room, as the map says
         block) echo "$f is blocked."; exit 1 ;;
         *)     echo "$f isn't on the map: mask map $f trusted|online|private|cage|block"; exit 1 ;;
         esac ;;
+try)    # mask try FILE ROOM (the "try" command, GADA's Shift+F5): a file from outside, run in the room I chose
+        f=$2; r=$3; me=${DOAS_USER:-lilgolemwitch}; [ -f "$f" ] || { echo "No file $f."; exit 1; }
+        case "$r" in private|online|cage) ;; *) echo "Which room? private, online or cage"; exit 1 ;; esac
+        "$0" map "$f" "$r" >/dev/null; log mask "try: ${f} in the $r room (by $me)"
+        if [ "$r" = cage ]; then
+            /usr/local/bin/cage new try >/dev/null 2>&1; /usr/local/bin/cage put try "$f" >/dev/null || exit 1
+            exec /usr/local/bin/cage run try "sh /home/inbox/${f##*/}"
+        fi
+        d=/home/.rooms/$r/bin; $bb mkdir -p "$d"; $bb cp "$f" "$d/"; $bb chown -R "$me" "$d"; g="/home/$me/bin/${f##*/}"
+        case "$f" in                                     # (how it runs: as GADA's F5 list says for scripts)
+        *.sh)  set -- /usr/local/bin/sh "$g" ;;
+        *.awk) set -- /usr/local/bin/awk -f "$g" ;;
+        *)     [ -x "$f" ] || { echo "Not a program, and not a script GOLEM2.0 knows how to run (.sh, .awk)."; exit 1; }; set -- "$g" ;;
+        esac
+        exec /usr/local/bin/room "$r" "$@" ;;
 door)
     shift; yes=0; [ "$1" = --yes ] && { yes=1; shift; }; bad=0
     for f in "$@"; do

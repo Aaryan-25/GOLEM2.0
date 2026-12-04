@@ -230,7 +230,7 @@ echo "bash: built with the Mask's check ($($ROOT/usr/bin/bash --version | head -
 cp files/inittab "$ROOT/etc/inittab"
 cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
-cp files/grubenv.sh "$ROOT/etc/golem/grubenv.sh"     # (the boot menu's note, written at the end of each start)
+cp files/grubenv.sh "$ROOT/etc/golem/grubenv.sh"; chmod 755 "$ROOT/etc/golem/grubenv.sh"     # (the boot menu's note; runnable, so it is on the built-in map)
 cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/serial-login"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"

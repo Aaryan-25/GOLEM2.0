@@ -346,6 +346,10 @@ send("doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF 
 wait("AUTOMAP-42", timeout=30, password="arise"); wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("'.' and source ask the Mask: a copied-in file is stopped, admin-only settings read; a file I made in GADA's terminal went on the map by itself (Trusted): my shell read it and it ran")
+# The Mask's keys: on MIMIC > The map the suggested room is the first row under a stopped file, so Enter accepts it.
+send("doas sh -c '/usr/local/lib/golem/pages map show | grep -A1 src.sh | tail -n 1 | grep -q \"cage  (suggested: Enter)\" && echo ENTER-$((40+2))'")
+wait("ENTER-42", timeout=30, password="arise"); wait("$ ")
+ok("the Mask's keys: the suggested room comes first on the map page, so Enter accepts it")
 send("printf 'MZ..' > /tmp/game.txt; echo hello > /tmp/note.txt; doas sh -c '/usr/local/bin/mask door /tmp/game.txt; /usr/local/bin/mask door /tmp/note.txt && echo DOOR-$((40+2))'")
 wait("Stopped at the door: game.txt is a Windows program", timeout=30, password="arise"); wait("DOOR-42", timeout=20); wait("$ ")
 ok("the door to Windows: a Windows program (even named .txt) needs my yes; a plain file goes through")
@@ -463,6 +467,18 @@ ok("the part list shows part names (the trimmed hardware name list still works)"
 send("doas sh -c 'mount -t exfat /run/golem/rooms/box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
 wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
+# The part list: sent the first time on each laptop and again only if its parts change, one file per
+# laptop (parts/LAPTOP.txt): with the same parts already sent, it isn't sent again.
+send("doas sh -c 'r=/usr/local/bin/report; $r parts auto >/dev/null 2>&1; l=$(ls /home/.parts-sent 2>/dev/null | head -n 1); n=$(echo \"$(cat /sys/class/dmi/id/sys_vendor) $(cat /sys/class/dmi/id/product_name)\" | tr -cs \"A-Za-z0-9\\n\" - | tr -d \"\\n\"); n=${n%-}; sha256sum /tmp/parts.txt | cut -d\" \" -f1 > /home/.parts-sent/$n; $r parts auto'")
+wait("already sent earlier, nothing changed (parts/", timeout=120, password="arise"); wait("$ ")
+ok("the part list: sent once per laptop, again only when its parts change, as parts/LAPTOP.txt")
+send("doas sh -c 'rm -rf /home/.parts-sent; /usr/local/bin/golem-setting set parts_send ask >/dev/null; /usr/local/bin/report parts auto; /usr/local/bin/golem-setting reset parts_send >/dev/null; rm -f /run/golem/alert'")
+wait("you chose to be asked first", timeout=120, password="arise"); wait("$ ")
+ok("the part list sends by itself, and a switch makes it ask first on a new laptop")
+# Long distances: Tailscale's relays only when direct fails, shown by the Lantern, with a switch to turn them off.
+send("doas sh -c 's=/usr/local/bin/golem-setting; echo R1=$($s asus_relays); $s set asus_relays off >/dev/null; echo R2=$($s asus_relays); $s reset asus_relays >/dev/null; grep -c relay /usr/local/bin/asus'")
+wait("R1=on", timeout=30, password="arise"); wait("R2=off", timeout=10); wait("$ ")
+ok("the Asus tunnel's relays: on by default (direct first), one switch turns them off")
 
 #@ part fate
 # ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
@@ -535,6 +551,18 @@ send("/usr/local/bin/busybox pgrep '^panel$' || echo START-$((40+2))-CLOSED"); w
 send("[ -f /etc/profile.d/golem-start.sh ] && echo HOOK-$((40+2))"); wait("HOOK-42"); wait("$ ")
 ok("the Start panel opens without a password (CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER) and CONTINUE closes it; it opens by itself after login on the first screen")
 
+# The boot menu is hidden: a start that finished leaves "trying=0"; after a start that didn't finish, the menu
+# shows by itself (here: the note is set to "trying=1" by hand, then the laptop restarts).
+send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo GOOD-$((40+2)); sh /etc/golem/grubenv.sh 1 > /mnt/golem/grubenv; umount /mnt; sync'")
+wait("GOOD-42", timeout=30, password="arise"); wait("$ ")
+send("doas reboot"); wait("ssword:", timeout=30); send("arise"); time.sleep(6)
+menu = screen_text("boot-menu"); time.sleep(3); menu += screen_text("boot-menu2")
+if "room A" not in menu and "room B" not in menu and "pick a room" not in menu: print(menu[-800:]); fail("the boot menu didn't show by itself after a start that didn't finish")
+login("arise")
+send("doas sh -c 'mount -t vfat -o ro /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo HIDDEN-$((40+2)); umount /mnt'")
+wait("HIDDEN-42", timeout=30, password="arise"); wait("$ ")
+ok("the boot menu is hidden; it showed by itself after a start that didn't finish, and is hidden again after a good start")
+
 #@ part fate needs online
 # FATE's bits (proper build): sound, printing, look packs.
 send("cat /proc/asound/cards; doas sh -c 'amixer get Master >/dev/null && /usr/local/lib/golem/pages sound do up && echo SOUND-$((40+2))'")
@@ -556,6 +584,52 @@ if wait("NO-42-PACK", "PACK-42", timeout=60, password="arise") != "PACK-42":
     wait("$ ", timeout=20, password="arise"); print(screen_text("pack-panel")); fail("the Start panel didn't stay open with the look pack (its messages above)")
 wait("$ ", password="arise")
 ok("look packs: a grayscale pack is imported and used (the Start panel opens with it); a colour picture is refused")
+
+# Decisions about what GOLEM2.0 is made of: no Xorg; our own toolbox from source (only the tools on its list);
+# bash, coreutils, grep, sed and find kept next to it; settings in /etc/golem/settings.conf.
+TOOLS = len([l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "recipe", "toolbox.txt")).read().split("\n") if l.split("#")[0].strip()])
+send(f"ls /usr/bin/Xorg /usr/libexec/Xorg /usr/lib/xorg 2>/dev/null | wc -l | sed s/^/XORG=/; [ ! -e /usr/bin/busybox ] && [ $(/usr/local/bin/busybox --list | wc -l) -ge {TOOLS} ] && echo TOOLBOX-$((40+2)); for c in bash ls cp grep sed find; do [ -x /usr/bin/$c ] || echo MISSING-$c; done; echo KEPT-$((40+2)); ls /etc/golem/settings.conf >/dev/null 2>&1 && ! ls /etc/golem/panel.conf 2>/dev/null && echo SETFILE-$((40+2))")
+wait("XORG=0", timeout=30); wait("TOOLBOX-42", timeout=10)
+if wait("KEPT-42", "MISSING-", timeout=10) != "KEPT-42": fail("an everyday command (bash, coreutils, grep, sed, find) is missing")
+wait("SETFILE-42", timeout=10); wait("$ ")
+ok("no Xorg; our own toolbox built from source with only the listed tools; bash, coreutils, grep, sed and find kept; settings in /etc/golem/settings.conf")
+# The black-and-white filter (MIMIC, off at first) and the night light also tint the text screens.
+def tty_colours(name):
+    mon(f"screendump {name}.ppm"); time.sleep(1)
+    raw = open(f"{name}.ppm", "rb").read(); parts = raw.split(b"\n", 3); w, h = map(int, parts[1].split()); px = parts[3]
+    lit = [(px[i], px[i + 1], px[i + 2]) for i in range(0, min(len(px), w * h * 3), 3) if px[i] + px[i + 1] + px[i + 2] > 120]
+    return lit
+send("doas sh -c 'echo BW=$(/usr/local/bin/golem-setting bw); /usr/local/lib/golem/pages bw show | head -n 3; for i in 1 2 3 4 5 6; do echo GOLEM TINT TEST GOLEM TINT TEST > /dev/tty1; done; /usr/local/bin/golem-setting set nightlight strong >/dev/null; /usr/local/bin/golem-input look; sleep 1'")
+wait("BW=off", timeout=30, password="arise"); wait("$ "); time.sleep(2)
+lit = tty_colours("tty-warm")
+warm = lit and sum(b for r, g, b in lit) < 0.8 * sum(r for r, g, b in lit)
+send("doas sh -c '/usr/local/bin/golem-setting reset nightlight >/dev/null; /usr/local/bin/golem-setting set bw on >/dev/null; /usr/local/bin/golem-input look; sleep 1'"); wait("$ ", password="arise"); time.sleep(2)
+lit = tty_colours("tty-grey")
+grey = lit and all(abs(r - g) < 12 and abs(g - b) < 12 for r, g, b in lit)
+send("doas sh -c '/usr/local/bin/golem-setting reset bw >/dev/null; /usr/local/bin/golem-input look'"); wait("$ ", password="arise")
+if not (warm and grey): fail(f"the text screens weren't tinted (night light warm: {warm}, black and white grey: {grey})")
+ok("the black-and-white filter (off at first, on MIMIC) and the night light also tint the text screens")
+# The keyboard light: levels (a laptop without one says so; the Asus has one).
+send("doas /usr/local/lib/golem/pages keylight show")
+wait("has no light GOLEM2.0 can reach", timeout=30, password="arise"); wait("$ ")
+ok("the keyboard light page: levels where there's a light, and says so plainly where there's none")
+# The ECHO tab: its pages in the Start panel (Chat, Echos, Brains, Permissions, Rules, Diaries, Compare,
+# Extensions, Activity, Usage, Saves and carry, the Lab: 12).
+send("/usr/local/lib/golem/start-pages index | grep -c '^ECHO|' | sed s/^/ECHOPAGES=/")
+wait("ECHOPAGES=12", timeout=30); wait("$ ")
+ok("the ECHO tab has its 12 pages")
+send("doas /usr/local/lib/golem/pages drivers show | grep -c '✓' | sed s/^/DRIVERS=/")
+r = wait("DRIVERS=0", "DRIVERS=", timeout=30, password="arise"); wait("$ ")
+if r == "DRIVERS=0": fail("the Drivers page didn't list the parts and their drivers")
+ok("the Drivers page lists every part and its driver (a missing one marked)")
+# The lock: no key for idle_lock minutes -> the text screens' session ends, and the login asks again.
+send("doas sh -c '/usr/local/bin/golem-setting set idle_lock 1 >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
+time.sleep(80)
+send("for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0 2>/dev/null)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE 'sh|bash|panel' && echo STILL-$((40+2)) || echo LOCKED1-$((40+2))")
+r = wait("LOCKED1-42", "STILL-42", timeout=30); wait("$ ")
+send("doas sh -c '/usr/local/bin/golem-setting reset idle_lock >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
+if r != "LOCKED1-42": fail("after idle_lock minutes the text screen's session didn't end")
+ok("the lock: after idle_lock minutes without a key the text screens' session ends and the login asks the password again")
 
 #@ part gada
 # GADA (item 6): opens on the screen as admin, becomes me at once; type, save (Ctrl+S), quit (Ctrl+Q).
@@ -663,6 +737,23 @@ mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
 
 
+# GADA's F5 runs a file the way /etc/golem/gada-run.txt says (.sh: sh); Shift+F5 asks where to run it (the
+# terminal's "try": Private, Online or Cage); a lot of pasted text makes a file "from outside" (asked about,
+# a room suggested) instead of Trusted (the Council, 4 Dec).
+send("grep -q '^.sh  *sh %f' /etc/golem/gada-run.txt && echo RUNLIST-$((40+2))"); wait("RUNLIST-42", timeout=20); wait("$ ")
+send("printf 'echo TRY > /tmp/try.out; ls ~ > /tmp/try.home\\n' > ~/t1.sh; rm -f /tmp/try.out; doas -n /usr/local/bin/gada /home/lilgolemwitch/t1.sh 2>/tmp/gt5.log & sleep 7"); wait("$ ", timeout=30)
+mon("sendkey shift-f5"); time.sleep(3)
+send("printf 'p\\n' > /tmp/gada-type-now; sleep 3; printf 'arise\\n' > /tmp/gada-type-now; sleep 8; cat /tmp/try.out; grep -c . /tmp/try.home | sed s/^/HOMEFILES=/")
+wait("TRY", timeout=60); r = wait("HOMEFILES=1", "HOMEFILES=", timeout=20); wait("$ ")
+if r != "HOMEFILES=1": fail("Shift+F5 / try ran the file outside its Private room (it saw my files)")
+mon("sendkey ctrl-q"); time.sleep(2)
+send("printf '' > ~/pasted.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/pasted.sh 2>/tmp/gt6.log & sleep 7; printf 'echo 1\\necho 2\\necho 3\\necho 4\\necho 5\\necho 6\\necho 7\\n' > /tmp/gada-paste-now; sleep 2"); wait("$ ", timeout=30)
+mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
+send("sh ~/pasted.sh 2>&1 | grep -c 'Mask stopped'; doas sh -c 'grep -q \"pasted.sh.*suggested room: private\" /home/.mask/asks.txt 2>/dev/null || /usr/local/bin/mask truth 20 | grep -q \"pasted.sh (fingerprint [0-9a-f]*; suggested room: private)\" && echo PASTED-$((40+2))'")
+wait("PASTED-42", timeout=30, password="arise"); wait("$ ")
+send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
+ok("GADA: F5 runs a file as gada-run.txt says; Shift+F5 asks where (Private, Online, Cage) and ran it in the Private room; a lot of pasted text makes a file from outside (asked about, a room suggested)")
+
 #@ part rooms needs online
 # Install onto this PC (PLAN 1.5): the virtual laptop's own empty disk (/dev/vda). Erase and install,
 # (done here, in room A = this build); at the very end the pendrive is unplugged and it starts from the PC's disk.
@@ -710,6 +801,7 @@ send("doas sh -c 'cd /tmp && echo v9 > u.txt && openssl genpkey -algorithm ed255
 wait("NOT signed by my key", timeout=30, password="golemtest"); wait("OTHER-REFUSED-42", timeout=10)
 wait("Not signed (wrong key password?)", timeout=30); wait("Signed by my key.", timeout=30); wait("MINE-42", timeout=10); wait("$ ")
 ok("signed updates: only my key's signature is accepted (another key's is refused; a wrong key password signs nothing)")
+send("doas golem-setting set textsize big"); wait("textsize = big", timeout=30, password="golemtest"); wait("$ ")
 send("doas update from http://10.0.2.2:8000 again")
 wait("Type y", timeout=120, password="golemtest"); send("y")
 r = wait("Key password (to sign):", "Done.", "Update stopped", timeout=900)
@@ -729,6 +821,8 @@ send("grep -o 'golem.room=[ab]' /proc/cmdline"); r = wait("golem.room=b", "golem
 if r != "golem.room=b":
     fail("it started room A again, not the updated room B")
 ok("it started from room B, the updated room")
+send("echo TS=$(/usr/local/bin/golem-setting textsize)"); wait("TS=big", timeout=30); wait("$ ")
+ok("settings live in /etc/golem/settings.conf and the update kept them (text size big)")
 send("cat ~/save-marker || { ls -la /home /home/.saves; cat /run/golem/restore-errors.txt; }"); r = wait("before", "after", "No such", timeout=30); wait("$ ")
 if r != "before": fail("the loaded save didn't bring the file back as it was")
 ok("the loaded save brought your files back as they were (a file changed after saving came back)")

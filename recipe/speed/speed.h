@@ -18,9 +18,9 @@ static double sp_born(void) {                      /* when this program started,
     if (f) fclose(f);
     b[n] = 0; char *p = strrchr(b, ')'); if (!p) return sp_now();
     p += 2;                                        /* field 3 (the state); field 22 is when it started */
-    for (int field = 3; *p && field < 22; p++) if (*p == ' ') field++;
+    for (int field = 3; *p && field < 22; p++) if (*p == ' ') field++;  /* fixed: the kernel's own layout of /proc/self/stat (its 22nd field is the start time) */
     unsigned long long ticks = 0; sscanf(p, "%llu", &ticks);
-    return ticks * 1000.0 / sysconf(_SC_CLK_TCK);
+    return ticks * 1000.0 / sysconf(_SC_CLK_TCK);  /* fixed: thousandths and millionths of a second (a unit, not a choice) */
 }
 static void sp_log(const char *what, double ms) {
     FILE *f = fopen("/run/golem/speed.log", "a");

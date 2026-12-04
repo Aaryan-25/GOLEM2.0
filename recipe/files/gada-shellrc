@@ -17,7 +17,7 @@ __gada_piece() {
     folder) p=${PWD/#$HOME/\~}; printf '%s' "$p" ;;
     git)    b=$(command -v git >/dev/null && git symbolic-ref --short HEAD 2>/dev/null); [ -n "$b" ] && printf '(%s)' "$b" ;;
     result) [ "$__gada_r" = 0 ] && printf '+' || printf 'x%s' "$__gada_r" ;;
-    time)   [ -n "$__gada_ms" ] && [ "$__gada_ms" -ge 2000 ] && printf '%s.%ss' $((__gada_ms / 1000)) $(( (__gada_ms % 1000) / 100 )) ;;
+    time)   [ -n "$__gada_ms" ] && [ "$__gada_ms" -ge 2000 ] && printf '%s.%ss' $((__gada_ms / 1000)) $(( (__gada_ms % 1000) / 100 )) ;;  # fixed: a command's time is shown only from 2 seconds; 1000 thousandths make a second (a unit)
     lantern) [ "$(cat /run/golem/lantern/state 2>/dev/null)" = lit ] && printf 'lit' || printf 'dark' ;;
     user)   printf '%s' "$USER" ;;
     text:*) printf '%s' "${1#text:}" ;;
@@ -25,12 +25,12 @@ __gada_piece() {
 }
 __gada_prompt() {
     __gada_r=$?
-    __gada_ms=; [ -n "$__gada_t0" ] && __gada_ms=$(( (${EPOCHREALTIME/./} - __gada_t0) / 1000 ))
+    __gada_ms=; [ -n "$__gada_t0" ] && __gada_ms=$(( (${EPOCHREALTIME/./} - __gada_t0) / 1000 ))  # fixed: thousandths of a second (a unit)
     __gada_t0=
     printf '\e]133;D;%s\a\e]7;file://%s%s\a' "$__gada_r" "${HOSTNAME:-golem}" "$PWD"
     history -a
     echo "$PWD" >> ~/.local/share/gada/dirs
-    [ $(( RANDOM % 50 )) = 0 ] && { tail -n 2000 ~/.local/share/gada/dirs > ~/.local/share/gada/dirs.new && mv ~/.local/share/gada/dirs.new ~/.local/share/gada/dirs; }
+    [ $(( RANDOM % 50 )) = 0 ] && { tail -n 2000 ~/.local/share/gada/dirs > ~/.local/share/gada/dirs.new && mv ~/.local/share/gada/dirs.new ~/.local/share/gada/dirs; }  # fixed: now and then (1 time in 50) the folder list is trimmed to its newest 2,000 folders
     local pieces=$(cat ~/.config/gada/prompt.txt 2>/dev/null); pieces=${pieces:-$'folder\ngit\nresult\nlantern'}
     local p= x; while IFS= read -r x; do [ -n "$x" ] && { v=$(__gada_piece "$x"); [ -n "$v" ] && p="$p$v "; }; done <<< "$pieces"
     PS1="\[\e]133;A\a\]$p\\$ \[\e]133;B\a\]"

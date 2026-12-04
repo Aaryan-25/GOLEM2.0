@@ -240,6 +240,12 @@ jobs:
           mkdir -p key-app && sudo cp -r /mnt/box/GOLEM-KEY.cmd /mnt/box/golem-key key-app/ && sudo chown -R "$USER" key-app
           sudo umount /mnt/box
           echo "OK: the token was taken and deleted, and the diary is readable in the letterbox"
+          # The Golem Key app's decisions, in the files it ships with:
+          grep -q "window-close=off" key-app/golem-key/key.ps1 && echo "OK: the Golem Key close button does nothing for now (switch off from inside)" || { echo "FAIL: the close button would cut GOLEM2.0 off"; exit 1; }
+          grep -q "'-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg'" key-app/golem-key/key.ps1 && ! grep -qiE "runas|-verb +runas|requireAdministrator" key-app/GOLEM-KEY.cmd key-app/golem-key/key.ps1 \
+            && echo "OK: the Golem Key app never asks for admin rights: Windows' fast mode only if it's on, otherwise slower" || { echo "FAIL: the app might ask for admin rights"; exit 1; }
+          [ -s out/engine-received.txt ] && ! grep -vqE '^[^ ]+  sha256=[0-9a-f]{64}$' out/engine-received.txt \
+            && echo "OK: every MSYS2 package of the app's engine is listed with its checked fingerprint ($(wc -l < out/engine-received.txt) packages)" || { echo "FAIL: the engine's package list is missing or has a package without a fingerprint"; exit 1; }
 
       - name: Keep what the virtual laptop showed
         if: always()

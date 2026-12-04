@@ -69,3 +69,16 @@ speed|heavy_memory_percent|60|20-90|The most memory each heavy job's group may u
 speed|room_memory_percent|80|20-95|The most memory each room (Trusted, Private, Online, and the mods' programs in them) may use. Used from the next start.
 speed|pids_max|4096|256-32768|The most programs each room, cage or heavy job may run at once (stops a runaway that keeps starting copies of itself).
 speed|rescue_key|on|on,off|Ctrl+Alt+Backspace: the rescue key (every heavy job stopped at once, stuck screens ended); works even when the screen is stuck.
+gada|paste_outside_lines|5|1-1000|Pasting more lines than this into a file in GADA marks the file as from outside: it is asked about (a room suggested) instead of going on the map as Trusted by itself.
+gada|gada_tab_width|4|2-8|How many columns a Tab takes in GADA.
+gada|gada_recent|20|5-100|How many recently opened files GADA remembers (the dashboard shows the newest).
+gada|gada_suggestions|5|0-9|How many word suggestions GADA shows while typing (0: none).
+gada|gada_message_seconds|4|1-30|How long a message stays on GADA's bottom line, in seconds.
+gada|gada_cursor_blink_ms|500|0-2000|How fast GADA's cursor blinks, in thousandths of a second (0: it doesn't blink).
+gada|gada_page_lines|30|5-200|How many lines Page Up and Page Down move in GADA.
+gada|gada_crt_lines|3|2-8|The CRT look's scanlines: one dark line every this many pixels.
+gada|gada_terms_save_ms|3000|500-60000|How often GADA writes down its terminals' tabs and folders (so they come back), in thousandths of a second.
+power|sound_step|5|1-25|How much louder or quieter one press makes the sound, in percent (WEAVE > Sound).
+power|brightness_steps|10|2-50|How many steps the screen's brightness has from dark to brightest (WEAVE > Brightness).
+power|charge_stop|80|50-100|Where "stop charging" stops the battery, in percent (on laptops that allow it; WEAVE > Battery).
+terminal|terminal_wheel_lines|3|1-20|How many lines one turn of the mouse wheel scrolls in the terminal.

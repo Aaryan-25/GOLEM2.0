@@ -48,12 +48,12 @@ static LGlyph *L_glyph(int font, int glyph, int px) {          /* a letter's pic
     unsigned char *a = stbtt_GetGlyphBitmap(&L_font[font].info, s, s, glyph, &w, &h, &ox, &oy);
     if (L_sx + w + 2 > L_AW) { L_sx = 0; L_sy += L_rowh + 2; L_rowh = 0; }
     if (L_sy + h + 2 > L_AW) { L_n = 0; L_sx = L_sy = L_rowh = 0; }          /* full: start again */
-    if (L_n == L_cap) { L_cap = L_cap ? L_cap * 2 : 512; L_cache = realloc(L_cache, L_cap * sizeof *L_cache); }
+    if (L_n == L_cap) { L_cap = L_cap ? L_cap * 2 : 512; L_cache = realloc(L_cache, L_cap * sizeof *L_cache); }  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
     LGlyph *g = &L_cache[L_n++]; *g = (LGlyph){font, glyph, px, L_sx, L_sy, w, h, ox, oy};
     if (w && h) {
-        unsigned char *rgba = malloc(w * h * 4);
-        for (int i = 0; i < w * h; i++) { rgba[i*4] = rgba[i*4+1] = rgba[i*4+2] = 255; rgba[i*4+3] = a[i]; }
-        SDL_Rect r = {L_sx, L_sy, w, h}; SDL_UpdateTexture(L_atlas, &r, rgba, w * 4); free(rgba);
+        unsigned char *rgba = malloc(w * h * 4);  /* fixed: a buffer or list size (memory, not a choice) */
+        for (int i = 0; i < w * h; i++) { rgba[i*4] = rgba[i*4+1] = rgba[i*4+2] = 255; rgba[i*4+3] = a[i]; }  /* fixed: the brightest grey (a pixel's full value) */
+        SDL_Rect r = {L_sx, L_sy, w, h}; SDL_UpdateTexture(L_atlas, &r, rgba, w * 4); free(rgba);  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
     }
     stbtt_FreeBitmap(a, NULL);
     L_sx += w + 2; if (h > L_rowh) L_rowh = h;
@@ -63,8 +63,8 @@ static LGlyph *L_glyph(int font, int glyph, int px) {          /* a letter's pic
 static int L_deva(unsigned c) { return (c >= 0x900 && c <= 0x97F) || (c >= 0xA8E0 && c <= 0xA8FF) || (c >= 0x1CD0 && c <= 0x1CFF) || c == 0x200C || c == 0x200D; }
 static unsigned L_next(const char **p) {                       /* one letter from UTF-8 */
     const unsigned char *s = (const unsigned char *)*p; unsigned c = *s++;
-    int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0; if (more) c &= 0x3F >> more;
-    while (more-- && (*s & 0xC0) == 0x80) c = (c << 6) | (*s++ & 0x3F);
+    int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0; if (more) c &= 0x3F >> more;  /* fixed: UTF-8's own encoding maths */
+    while (more-- && (*s & 0xC0) == 0x80) c = (c << 6) | (*s++ & 0x3F);  /* fixed: UTF-8's own encoding maths */
     *p = (const char *)s; return c;
 }
 
@@ -79,9 +79,9 @@ static float L_walk(const char *s, float x, float base, float size, LEach each, 
         hb_buffer_t *buf = hb_buffer_create(); hb_buffer_add_utf8(buf, a, e - a, 0, e - a);
         hb_buffer_guess_segment_properties(buf); hb_shape(L_font[font].hb, buf, NULL, 0);
         unsigned n; hb_glyph_info_t *gi = hb_buffer_get_glyph_infos(buf, &n); hb_glyph_position_t *gp = hb_buffer_get_glyph_positions(buf, &n);
-        float k = L_scale(font, size) * (font ? 0.98f : 1.0f);                 /* (Jaini a touch smaller, to sit with Grenze) */
+        float k = L_scale(font, size) * (font ? 0.98f : 1.0f);                 /* (Jaini a touch smaller, to sit with Grenze) */  /* fixed: Jaini is drawn a touch smaller so it sits with the Latin letters */
         /* small Grenze letters are cramped: a little room between letters and more between words (Council, 3 Dec) */
-        float tight = size < 40 ? (40 - size) / 40 : 0, ls = font ? 0 : size * 0.035f * tight, ws = size * (0.12f + 0.18f * tight);
+        float tight = size < 40 ? (40 - size) / 40 : 0, ls = font ? 0 : size * 0.035f * tight, ws = size * (0.12f + 0.18f * tight);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         for (unsigned j = 0; j < n; j++) {
             if (each) each(font, gi[j].codepoint, x + gp[j].x_offset * k, base - gp[j].y_offset * k, i++, u);
             x += gp[j].x_advance * k + (gp[j].x_advance ? ls : 0) + (a[gi[j].cluster] == ' ' ? ws : 0);
@@ -94,26 +94,26 @@ static float L_width(const char *s, float size) { return L_walk(s, 0, 0, size, N
 
 typedef struct { float size, alpha; } LDraw;
 static void L_put(int font, int glyph, float x, float y, int i, void *u) {
-    LDraw *d = u; int px = (int)(d->size * (font ? 0.98f : 1.0f) + 0.5f);
+    LDraw *d = u; int px = (int)(d->size * (font ? 0.98f : 1.0f) + 0.5f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     LGlyph *g = L_glyph(font, glyph, px); if (!g->w) return;
     float t = L_fx.t, wx = 0, wy = 0, ang = 0;
     if (L_fx.level) {                                       /* the slow writhe: each letter its own way */
-        float a = 0.35f * L_fx.level;
-        wx = a * 0.6f * sinf(t * 0.53f + i * 1.31f); wy = a * sinf(t * 0.71f + i * 0.67f);
-        if (L_fx.level >= 3) ang = 1.2f * sinf(t * 0.37f + i * 0.9f);
+        float a = 0.35f * L_fx.level;  /* fixed: the slow writhe of the letters (the look; animations sets how much) */
+        wx = a * 0.6f * sinf(t * 0.53f + i * 1.31f); wy = a * sinf(t * 0.71f + i * 0.67f);  /* fixed: the slow writhe of the letters (the look; animations sets how much) */
+        if (L_fx.level >= 3) ang = 1.2f * sinf(t * 0.37f + i * 0.9f);  /* fixed: the slow writhe of the letters (the look; animations sets how much) */
     }
     SDL_FRect src = {g->x, g->y, g->w, g->h}, dst = {x + g->ox + wx, y + g->oy + wy, g->w, g->h};
     /* the cursor light: full near it, darker away (still readable) */
     float dx = dst.x - L_fx.lx, dy = dst.y - L_fx.ly, near = expf(-(dx * dx + dy * dy) / (L_fx.lr * L_fx.lr));
-    float lit = 0.45f + 0.55f * near;
+    float lit = 0.45f + 0.55f * near;  /* fixed: how bright letters are near the cursor's light and far from it (the look) */
     Uint8 r, gg, b;
-    if (L_fx.negative) { r = gg = (Uint8)(150 - 130 * lit); b = (Uint8)(155 - 130 * lit); }      /* ink on white */
-    else { r = (Uint8)(110 + 115 * lit); gg = (Uint8)(112 + 117 * lit); b = (Uint8)(120 + 120 * lit); }  /* silver on black */
+    if (L_fx.negative) { r = gg = (Uint8)(150 - 130 * lit); b = (Uint8)(155 - 130 * lit); }      /* ink on white */  /* fixed: the greys of ink on white (face: black-on-white) */
+    else { r = (Uint8)(110 + 115 * lit); gg = (Uint8)(112 + 117 * lit); b = (Uint8)(120 + 120 * lit); }  /* silver on black */  /* fixed: the silver greys of letters on black (face: white-on-black) */
     if (L_fx.level) {                                       /* the soft breathing aura */
-        float breathe = 0.5f + 0.5f * sinf(t * (0.9f + 0.1f * L_fx.level)), rad = 2.5f + 1.0f * L_fx.level;
-        SDL_SetTextureColorMod(L_atlas, r, gg, b); SDL_SetTextureAlphaModFloat(L_atlas, d->alpha * (0.02f + 0.035f * breathe) * lit);
-        for (int k = 0; k < 8; k++) {
-            float a = k * 0.785f; SDL_FRect o = dst; o.x += cosf(a) * rad; o.y += sinf(a) * rad;
+        float breathe = 0.5f + 0.5f * sinf(t * (0.9f + 0.1f * L_fx.level)), rad = 2.5f + 1.0f * L_fx.level;  /* fixed: the aura's breathing (the look; animations sets how much) */
+        SDL_SetTextureColorMod(L_atlas, r, gg, b); SDL_SetTextureAlphaModFloat(L_atlas, d->alpha * (0.02f + 0.035f * breathe) * lit);  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
+        for (int k = 0; k < 8; k++) {  /* fixed: the aura is drawn in 8 directions around each letter */
+            float a = k * 0.785f; SDL_FRect o = dst; o.x += cosf(a) * rad; o.y += sinf(a) * rad;  /* fixed: 8 directions: a full turn in steps of 45 degrees */
             SDL_RenderTextureRotated(L_ren, L_atlas, &src, &o, ang, NULL, SDL_FLIP_NONE);
         }
     }
@@ -124,11 +124,11 @@ static void L_put(int font, int glyph, float x, float y, int i, void *u) {
 /* Draws text with its top-left at (x, top). */
 static float L_draw(const char *s, float x, float top, float size, float alpha) {
     LDraw d = {size, alpha};
-    return L_walk(s, x, top + size * 0.8f, size, L_put, &d);
+    return L_walk(s, x, top + size * 0.8f, size, L_put, &d);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 }
 /* The light moves gently toward where the cursor is (still on Ultra light: it jumps). */
 static void L_light_to(float x, float y, float reach) {
     if (L_fx.lr > 1e8f || !L_fx.level) { L_fx.lx = x; L_fx.ly = y; }
-    else { L_fx.lx += (x - L_fx.lx) * 0.18f; L_fx.ly += (y - L_fx.ly) * 0.18f; }
+    else { L_fx.lx += (x - L_fx.lx) * 0.18f; L_fx.ly += (y - L_fx.ly) * 0.18f; }  /* fixed: how quickly the light follows the cursor (the look) */
     L_fx.lr = reach;
 }

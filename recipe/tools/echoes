@@ -273,7 +273,7 @@ ext)
     allow)  need_echo "$3"; case "$5" in once|always|never) setcard "$3" "perm_$4" "$5"; truth "$3 may use $4: $5"; echo "$3 may use $4: $5." ;;
             *) echo "Use: echoes ext allow ECHO EXT once|always|never"; exit 1 ;; esac ;;
     use)    need_echo "$3"; hands "$3" "$4" "$5" ;;
-    actions) need_echo "$3"; $bb tail -n 30 "$E/echos/$3/actions.txt" 2>/dev/null || echo "Nothing done yet." ;;
+    actions) need_echo "$3"; $bb tail -n 30 "$E/echos/$3/actions.txt" 2>/dev/null || echo "Nothing done yet." ;;  # fixed: shows the newest 30 things an Echo did
     run)    need_echo "$3"; $bb grep -qx "ext=$4" "$E/echos/$3/card.txt" || { echo "Extension $4 is off for $3."; exit 1; }
             x=$E/extensions/$4; shift 4; truth "extension $(basename "$x") run"
             ext_sh "$x" "$@" ;;

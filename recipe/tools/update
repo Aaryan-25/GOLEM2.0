@@ -77,8 +77,8 @@ if /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev/null; then
 fi
 echo "Unpacking..."
 $bb unxz -c system.img.xz > system.img || stop "no space to unpack. Room $here is untouched."
-room_mb=$(( $($bb cat "/sys/class/block/$($bb basename "$($bb readlink -f "$target")")/size") / 2048 ))
-if [ $(( $(/usr/bin/stat -c %s system.img) / 1048576 )) -gt "$room_mb" ]; then      # (versions made before the lock: 1 GB)
+room_mb=$(( $($bb cat "/sys/class/block/$($bb basename "$($bb readlink -f "$target")")/size") / 2048 ))  # fixed: 2048 sectors are 1 MB (a unit)
+if [ $(( $(/usr/bin/stat -c %s system.img) / 1048576 )) -gt "$room_mb" ]; then      # (versions made before the lock: 1 GB)  # fixed: bytes to MB (a unit)
     /usr/bin/e2fsck -fp system.img >/dev/null 2>&1; /usr/bin/resize2fs system.img "${room_mb}M" >/dev/null 2>&1 \
         || stop "this version doesn't fit the locked room."
     $bb dd if=/dev/null of=system.img bs=1M seek="$room_mb" 2>/dev/null

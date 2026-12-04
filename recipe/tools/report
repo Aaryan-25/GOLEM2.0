@@ -88,7 +88,7 @@ if [ "$1" = parts ]; then
           { echo "== GOLEM2.0 part list, sent $($bb date) by version $($bb cat /etc/golem/version)"; $bb cat "$list"; } | $bb base64 -w 0
           printf '"'; [ -n "$old" ] && printf ',"sha":"%s"' "$old"; printf '}'; } > /tmp/parts.json
         code=$(curl -s -o /tmp/parts.answer -w '%{http_code}' -X PUT -H "Authorization: Bearer $tok" --data @/tmp/parts.json "$url")
-        if [ "$code" = 200 ] || [ "$code" = 201 ]; then
+        if [ "$code" = 200 ] || [ "$code" = 201 ]; then  # fixed: 200 and 201 are GitHub's "OK" and "made"
             echo "$seal" > "/home/.parts-sent/$laptop"; result="part list sent (parts/$laptop.txt)"
         else
             result="part list NOT sent: GitHub said $code"
@@ -120,8 +120,8 @@ out=/tmp/report.txt
     for b in /sys/block/*; do echo "${b##*/} $(( $($bb cat "$b/size") / 2048 )) MB"; done
     echo "== Memory";   $bb free -m
     echo "== Drivers loaded"; $bb cat /proc/modules | $bb cut -d' ' -f1 | $bb sort | $bb tr '\n' ' '; echo
-    echo "== Problems the kernel noticed"; $bb dmesg | $bb grep -iE "error|fail|firmware|warn" | $bb tail -n 100
-    echo "== Last 200 kernel messages"; $bb dmesg | $bb tail -n 200
+    echo "== Problems the kernel noticed"; $bb dmesg | $bb grep -iE "error|fail|firmware|warn" | $bb tail -n 100  # fixed: the report keeps the newest 100 problem lines from the kernel
+    echo "== Last 200 kernel messages"; $bb dmesg | $bb tail -n 200  # fixed: the report keeps the newest 200 kernel messages
     [ -n "$1" ] && { echo "== Attached: $1"; $bb cat "$1"; }
 } > "$out" 2>&1
 
@@ -132,5 +132,5 @@ code=$(curl -s -o /tmp/report.answer -w '%{http_code}' -X PUT \
     -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
     --data @/tmp/report.json \
     "https://api.github.com/repos/$REPO/contents/reports/$name.txt")
-if [ "$code" = 201 ]; then echo "Report sent: reports/$name.txt"
+if [ "$code" = 201 ]; then echo "Report sent: reports/$name.txt"  # fixed: 201 is GitHub's "made"
 else echo "Couldn't send (GitHub said $code). Are you online? Is the token right?"; exit 1; fi

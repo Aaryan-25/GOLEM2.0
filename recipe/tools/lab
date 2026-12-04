@@ -23,7 +23,7 @@
 # in the Lab's room (its own kernel group: the Lantern and the Mask see it).
 bb=/usr/local/bin/busybox
 LAB=/home/.lab; R=$LAB/runs; ENG=$LAB/engine; CODE=/usr/local/lib/golem/lab
-PY=3.12.16; PYTAG=20261124; PYSUM=7e1adaea26c959d13aa1120be1ae62a1ea1bb52adcb382679fffe9217e22adff
+PY=3.12.16; PYTAG=20261124; PYSUM=7e1adaea26c959d13aa1120be1ae62a1ea1bb52adcb382679fffe9217e22adff  # fixed: the exact Python build the Lab's engine uses (pinned)
 me=${DOAS_USER:-lilgolemwitch}
 $bb mkdir -p "$R"; $bb chmod 755 "$LAB" "$R"
 truth() { /usr/local/bin/mask log lab "$1" >/dev/null 2>&1; }
@@ -37,6 +37,7 @@ py() {   # py SCRIPT ARGS: in the Lab's room (no internet, as you, nothing else 
     /usr/bin/unshare --net /usr/bin/setpriv --reuid=$uid --regid=$gid --init-groups --no-new-privs --inh-caps=-all --bounding-set=-all \
         /usr/bin/env HOME="$LAB" PYTHONNOUSERSITE=1 "$ENG/bin/python3" "$CODE/$1" "$2" "$3" "$4"
 }
+# fixed-numbers: the methods' descriptions below are plain words (4 bits, the 4 GB card, 5 votes are facts about each method, not choices)
 METHODS='from-scratch|A tiny brain learned from nothing, one letter at a time (like shloka-gpt).|Fails when the data is too small (it memorises) or the brain too big for the data.
 lora|A small add-on learned on top of a brain, which stays as it is (LoRA).|Fails when the task is far from what the brain knows, or the rank is too small.
 qlora|LoRA with the brain squeezed to 4 bits, so medium brains fit the 4 GB card (QLoRA).|Slightly worse than LoRA; needs the NVIDIA card.
@@ -45,6 +46,7 @@ teacher|A big brain teaches a small one of the same family to guess like it (dis
 mix|Mixing two brains of the same shape, weight by weight (lab mix).|Different shapes cannot mix.
 notes|Notes without training (reading its folder before answering) for comparison.|Fails when the notes do not hold the answer.
 squeeze|Squeezing a brain smaller (llama-quantize).|Too much squeezing makes it forget.'
+# end fixed-numbers
 
 case "$1" in
 install)
@@ -95,7 +97,7 @@ runs)  for d in "$R"/*/; do [ -f "$d/settings.txt" ] || continue; n=$($bb basena
            echo "$n  $($bb grep '^method=' "$d/settings.txt" | $bb cut -d= -f2)  $($bb grep -h 'final_' "$d/results.txt" 2>/dev/null | $bb tr '\n' ' ')"; done ;;
 show)  need_run "$2"; $bb cat "$R/$2/settings.txt"; $bb cat "$R/$2/results.txt" 2>/dev/null; $bb cat "$R/$2/notebook.txt" 2>/dev/null ;;
 curve) need_run "$2"; $bb cat "$R/$2/curve.csv" 2>/dev/null ;;
-samples) need_run "$2"; $bb tail -n 20 "$R/$2/samples.txt" 2>/dev/null ;;
+samples) need_run "$2"; $bb tail -n 20 "$R/$2/samples.txt" 2>/dev/null ;;  # fixed: shows the newest 20 samples
 inspect) need_run "$2"; py tiny.py "$R/$2" inspect "$3" ;;
 say)   need_run "$2"; m=$($bb grep '^method=' "$R/$2/settings.txt" | $bb cut -d= -f2)
        [ "$m" = from-scratch ] && py tiny.py "$R/$2" say "$3" || py lora.py "$R/$2" say "$3" ;;

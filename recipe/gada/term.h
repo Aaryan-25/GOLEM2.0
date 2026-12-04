@@ -13,6 +13,7 @@
 #include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
+/* fixed-numbers: the terminal's control codes and text-encoding maths below are the VT100/xterm and UTF-8 standards, not choices (the terminal's own choices are settings: scrollback, history, suggestions) */
 
 #define T_MAXC 400
 typedef struct { char s[16]; uint8_t a; } Cell;           /* a: 1 bold, 2 inverse, 4 dim, 8 underline */
@@ -44,7 +45,7 @@ static Line *t_line(Term *t, long n) {                     /* any line by number
 static void t_clear_line(Line *l, int a) { for (int i = 0; i < T_MAXC; i++) { l->c[i].s[0] = ' '; l->c[i].s[1] = 0; l->c[i].a = a; } l->n = 0; }
 static void t_init(Term *t, int rows, int cols, long scrollback) {
     memset(t, 0, sizeof *t); t->rows = rows; t->cols = cols > T_MAXC ? T_MAXC : cols; t->fd = -1;
-    t->hcap = scrollback < 100 ? 100 : scrollback; t->hist = calloc(t->hcap, sizeof(Line));
+    t->hcap = scrollback < 100 ? 100 : scrollback; t->hist = calloc(t->hcap, sizeof(Line));  /* fixed: a buffer or list size (memory, not a choice) */
     t->scr = calloc(rows, sizeof(Line)); t->alt = calloc(rows, sizeof(Line)); t->main_scr = t->scr;
     for (int i = 0; i < rows; i++) { t_clear_line(&t->scr[i], 0); t_clear_line(&t->alt[i], 0); }
     t->bot = rows - 1;
@@ -68,7 +69,7 @@ static void t_newline(Term *t) { if (t->cy == t->bot) t_scroll_up(t, t->top, t->
 static Block *t_block(Term *t) { return t->nblk ? &t->blk[t->nblk - 1] : NULL; }
 static void t_mark(Term *t, const char *m) {               /* the shell's invisible marks */
     if (m[0] == 'A') {
-        if (t->nblk == t->capblk) { t->capblk = t->capblk ? t->capblk * 2 : 64; t->blk = realloc(t->blk, t->capblk * sizeof(Block)); }
+        if (t->nblk == t->capblk) { t->capblk = t->capblk ? t->capblk * 2 : 64; t->blk = realloc(t->blk, t->capblk * sizeof(Block)); }  /* fixed: a buffer or list size (memory, not a choice) */
         Block *b = &t->blk[t->nblk++]; memset(b, 0, sizeof *b); b->prompt = t_abs(t, t->cy); b->cmd = b->out = b->end = -1; b->code = -1;
         snprintf(b->cwd, sizeof b->cwd, "%s", t->cwd); t->at_prompt = 0;
     } else if (m[0] == 'B' && t_block(t)) { t_block(t)->cmd = t_abs(t, t->cy); t_block(t)->cmd_col = t->cx; t->at_prompt = 1; }
@@ -87,8 +88,8 @@ static void t_mark(Term *t, const char *m) {               /* the shell's invisi
 }
 static void t_osc(Term *t) {
     t->buf[t->bn] = 0;
-    if (!strncmp(t->buf, "133;", 4)) t_mark(t, t->buf + 4);
-    else if (!strncmp(t->buf, "7;", 2)) { const char *p = t->buf + 2; if (!strncmp(p, "file://", 7)) { p += 7; p = strchr(p, '/'); } if (p) snprintf(t->cwd, sizeof t->cwd, "%s", p); }
+    if (!strncmp(t->buf, "133;", 4)) t_mark(t, t->buf + 4);  /* fixed: the length of the word it compares or skips */
+    else if (!strncmp(t->buf, "7;", 2)) { const char *p = t->buf + 2; if (!strncmp(p, "file://", 7)) { p += 7; p = strchr(p, '/'); } if (p) snprintf(t->cwd, sizeof t->cwd, "%s", p); }  /* fixed: the length of the word it compares or skips */
 }
 static void t_put(Term *t, const char *u8, int combining) {
     Line *l = &t->scr[t->cy];

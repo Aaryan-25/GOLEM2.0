@@ -11,6 +11,7 @@ $bb mountpoint -q /run  || $bb mount -t tmpfs run /run
 # The stopwatch (SPEED): how long each part of the start takes (/run/golem/start-times), and the
 # panel's and GADA's open, page and key times (/run/golem/speed.log, written by them as you or admin).
 $bb mkdir -p /run/golem; : >> /run/golem/speed.log; $bb chmod 666 /run/golem/speed.log
+: >> /run/golem/pasted; $bb chmod 666 /run/golem/pasted      # (GADA lists files I pasted a lot of text into: "from outside")
 stamp() { echo "$($bb cut -d' ' -f1 /proc/uptime) $1" >> /run/golem/start-times; }
 stamp begin
 
@@ -50,11 +51,13 @@ rooms
 KEY=/etc/golem/rooms.key
 case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b ;; *) here=a ;; esac
 if [ ! -s "$KEY" ] && /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev/null; then
-    $bb dd if=/dev/urandom of="$KEY" bs=64 count=1 2>/dev/null; $bb chmod 400 "$KEY"
+    $bb dd if=/dev/urandom of="$KEY" bs=64 count=1 2>/dev/null; $bb chmod 400 "$KEY"  # fixed: the room key is 64 random bytes (512 bits)
+    # fixed: the first lock uses a quick key setting (the password is changed at once to the strong one, argon2id)
     printf 'arise' | /usr/bin/cryptsetup luksAddKey --key-file=- --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
         "/run/golem/rooms/$here" "$KEY" 2>/dev/null
 fi
 lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the room key
+    # fixed: the first lock uses a quick key setting (the password is changed at once to the strong one, argon2id)
     /usr/bin/cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
         --key-file "$KEY" "$1" 2>/dev/null
 }
@@ -80,8 +83,8 @@ if [ ! -e /run/golem/rooms/data ]; then
             # Letterbox: 32 GB, or half the free space on a smaller pendrive. Its files (README,
             # your token file, the Golem Key app) wait in memory while it's remade as exFAT.
             start=$($bb cat "/sys/class/block/$box/start"); total=$($bb cat "/sys/class/block/${disk##*/}/size")
-            free=$(( (total - start - 2048) / 2048 ))                             # in MB, after the letterbox's start
-            size=32768; [ $(( free / 2 )) -lt $size ] && size=$(( free / 2 ))
+            free=$(( (total - start - 2048) / 2048 ))                             # in MB, after the letterbox's start  # fixed: 2048 sectors are 1 MB (a unit; the letterbox starts after the first MB)
+            size=32768; [ $(( free / 2 )) -lt $size ] && size=$(( free / 2 ))  # fixed: the letterbox grows to 32 GB (decided 2 Dec), or half the free space on a smaller pendrive
             $bb mkdir -p /run/box /run/boxfiles
             $bb mount -t vfat "/dev/$box" /run/box && $bb cp -a /run/box/. /run/boxfiles/ && $bb umount /run/box
             echo ",${size}M" | /usr/bin/sfdisk -q --no-reread -N "${box##*[!0-9]}" "$disk"
@@ -96,11 +99,12 @@ if [ ! -e /run/golem/rooms/data ]; then
                     seed=/run/box/golem-key/seed.img
                     $bb dd if=/run/golem/rooms/start of="$seed" bs=1M seek=1 2>/dev/null
                     $bb sync; $bb mount -o remount,ro / 2>/dev/null           # a still copy of the room
-                    $bb dd if="/run/golem/rooms/$here" of="$seed" bs=1M seek=257 2>/dev/null   # (written in order, so no conv= needed)
+                    $bb dd if="/run/golem/rooms/$here" of="$seed" bs=1M seek=257 2>/dev/null   # (written in order, so no conv= needed)  # fixed: the pendrive's layout: room A starts at 257 MB (after the 256 MB start room)
                     $bb mount -o remount,rw /
-                    $bb dd if=/dev/zero of="$seed" bs=1M seek=1281 count=1 2>/dev/null
+                    $bb dd if=/dev/zero of="$seed" bs=1M seek=1281 count=1 2>/dev/null  # fixed: the pendrive's layout: the end of the seed's room (1281 MB)
                     printf 'label: gpt\nstart=1MiB, size=256MiB, type=uefi, name=golem-start\nstart=257MiB, size=1024MiB, type=linux, name=golem-a\n' \
                         | /usr/bin/sfdisk -q "$seed"
+                    # fixed: the pendrive's layout: the start room begins 1 MB in
                     lo=$(/usr/bin/losetup -f --show -o 1048576 "$seed") && $bb mkdir -p /run/seedstart && \
                         $bb mount -t vfat "$lo" /run/seedstart && { $bb mkdir -p /run/seedstart/golem
                         echo "set default=0" > /run/seedstart/golem/room.cfg
@@ -132,7 +136,7 @@ if $bb mount "$data" /home 2>/dev/null; then
                 || echo "GOLEM2.0: the save \"$r\" came back with problems: $(/usr/bin/head -c 300 /run/golem/restore-errors.txt)"
         fi
     fi
-    [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }
+    [ -d /home/lilgolemwitch ] || { $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch; }  # fixed: your user's number (1000, the first user)
 else
     echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
 fi
@@ -159,7 +163,7 @@ elif [ $rc = 1 ]; then
         echo "set default=$([ "$other" = a ] && echo 0 || echo 1)" > /run/golem/start-room/golem/room.cfg
         $bb umount /run/golem/start-room; $bb sync
         echo "GOLEM2.0: system files in room $here changed without an update. Going back to room $other..."
-        $bb sleep 3; $bb reboot -f
+        $bb sleep 3; $bb reboot -f  # fixed: 3 seconds to read the message before the restart
     fi
     : > /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
 fi
@@ -229,6 +233,6 @@ vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2
 /usr/local/bin/mask harden >/dev/null 2>&1
 # The boot menu's note: this start finished, so the menu stays hidden next time (the Council, 4 Dec).
 $bb mkdir -p /run/golem/start-room && $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room 2>/dev/null && {
-    [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && /bin/sh /etc/golem/grubenv.sh 0 > /run/golem/start-room/golem/grubenv
+    [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && $bb sh /etc/golem/grubenv.sh 0 "$(/usr/local/bin/golem-setting mods_safe_key)" > /run/golem/start-room/golem/grubenv
     $bb umount /run/golem/start-room; }
 stamp end

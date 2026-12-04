@@ -15,7 +15,7 @@ code=$(curl -s -o /tmp/task.sh -w '%{http_code}' \
     -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
     -H "Accept: application/vnd.github.raw" \
     "https://api.github.com/repos/$REPO/contents/task/next.sh")
-[ "$code" = 200 ] || { echo "Couldn't get the task (GitHub said $code). Are you online?"; exit 1; }
+[ "$code" = 200 ] || { echo "Couldn't get the task (GitHub said $code). Are you online?"; exit 1; }  # fixed: 200 is GitHub's "OK"
 
 echo "================ Claude's task ================"
 $bb cat /tmp/task.sh

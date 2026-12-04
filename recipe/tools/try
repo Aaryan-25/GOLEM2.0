@@ -1,0 +1,20 @@
+#!/usr/local/bin/sh
+# try: run a file from outside safely (the Council, 4 Dec). Asks where it runs, then runs it there:
+#   Private  no internet, its own folder only (it can't see your files)
+#   Online   the internet, its own folder only
+#   Cage     a whole pretend computer (for anything you don't trust at all)
+# Use: try FILE            (asks: p, o or c; anything else = not run)
+#      try FILE ROOM       (ROOM: private, online or cage)
+# GADA's Shift+F5 runs "try" on the open file. It needs your password (it puts the file on the map, in that room).
+f=$1; r=$2
+[ -f "$f" ] || { /usr/bin/sed -n '2,9p' "$0"; exit 1; }
+if [ -z "$r" ]; then
+    echo "Where should ${f##*/} run?"
+    echo "  p  Private: no internet, its own folder only (it can't see your files)"
+    echo "  o  Online: the internet, its own folder only"
+    echo "  c  Cage: a whole pretend computer (for anything you don't trust at all)"
+    printf "p, o or c (anything else: don't run it): "; read -r a
+    case "$a" in p|P) r=private ;; o|O) r=online ;; c|C) r=cage ;; *) echo "Not run."; exit 0 ;; esac
+fi
+case "$r" in private|online|cage) ;; *) echo "Which room? private, online or cage"; exit 1 ;; esac
+exec /usr/bin/doas /usr/local/bin/mask try "$(/usr/bin/realpath "$f")" "$r"

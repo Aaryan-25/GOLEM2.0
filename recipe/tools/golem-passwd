@@ -22,6 +22,7 @@ ask "New password: " > $new
 [ "$(ask "Type it again: ")" = "$($bb cat $new)" ] || { echo "They don't match. Nothing changed."; exit 1; }
 
 if [ $locked = yes ]; then
+    # fixed: the lock's strength: argon2id with 256 MB of memory
     /usr/bin/cryptsetup luksChangeKey -q --key-file $old --pbkdf argon2id --pbkdf-memory 262144 "$room" $new \
         || { echo "Couldn't change the lock. Nothing changed."; exit 1; }
     # The other room has the same lock (updates copy it), so it gets the new password too.
