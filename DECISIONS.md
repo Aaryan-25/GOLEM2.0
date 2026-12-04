@@ -223,3 +223,7 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Close the map's script gap before the first flash**: bash, the toolbox's sh and awk ask the Mask before running a script file.
 - **Hindi typing is phonetic** (`namaste` → नमस्ते), InScript as a setting.
 - **Red alert stays dark red**, the one colour in GOLEM2.0 (a setting can make it black and white).
+- 📝 decided by itself (Finisher): the script check is newer Linux's own (execveat with AT_EXECVE_CHECK), and for a file without x the runner asks mask-law over /run/golem/mask-law.sock; "." / source and piped scripts aren't checked (settings are read that way); bash is built from GNU's source (5.3, like Void's) only to add the check.
+- 📝 decided by itself (Finisher): never hang = golem-guard (zram half the memory; heavy jobs share 10 and at most 60% memory each; rooms at most 80%; 4,096 programs each; warn at 10% memory left, stop the biggest greedy thing at 4%, heavy jobs first; my keys and screens at a higher priority; the rescue key Ctrl+Alt+Backspace); every number a setting (SPEED area).
+- 📝 decided by itself (Finisher): phonetic Hindi shows the word in the message line and puts it in at the space; the Red alert's colour has its own setting (red_alert), apart from the black-and-white filter.
+- 📝 decided by itself (Finisher): the map's repo lines use git's own fingerprint; the test computer's own tools are pinned by exact version.

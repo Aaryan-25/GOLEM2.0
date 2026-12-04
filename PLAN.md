@@ -244,6 +244,34 @@ Faster, with numbers:
 Working:
 - ⏳ Test every change; keep the virtual laptop test covering every feature (and each version once they exist); press through every panel page, not only open/switch/close
 
+## FINISHER (branch `finisher`; takes over the Keeper, Speed and Mapper; 4 Dec)
+Reports in plain words, newest first. Nothing is published; main changes only when everything passes.
+
+- **Step 1, faster tests (done).** The keeper branch's work is finished and running: the test is cut into 9 parts (FATE, Start panel, Lantern, Mask, Lab with Echo and cages, GADA with the terminal, rooms, speed, Golem Key on Windows) that run side by side on separate virtual laptops; FATE, the Start panel and GADA at both the Dell's 1366×768 and the Asus's 1920×1080. The **Check GOLEM2.0** button reuses the last cook when the recipe didn't change, runs only the parts a change touches (every part on main), puts every part's screen pictures on the screens branch, and publishes only on main, only after your yes, only if every part passed. Before: one test of about 45–50 minutes after the cook. Now: the slowest part (rooms: install, update, restarts) sets the time; the other parts finish in 15–25 minutes beside it.
+  - Two fixes the split needed: GADA's Markdown-panel test switches the extension on itself (it relied on the Lab part); every part now syncs before the virtual laptop is switched off (the short Start part lost its boot diary).
+- **Step 2, merge (done on finisher).** builder (finished 4 Dec 3:44), speed, mapper and main are merged into one branch. Clashes were only in text (PLAN, DECISIONS: the newer wording kept) and two small code spots (the Start panel's start-mode switch; a start-script line: both kept). Every GitHub helper the workflows use is now pinned by exact commit. The merged cook passed.
+- **Step 3, the map (done).** MAP.md's machine part now holds every repo file (git fingerprints each one at every commit) and folder rules for everything the cook makes; the cook fills in the fingerprint, room and source of every one of the **8,592 cooked files** and puts that map into the system (the Mask's built-in map). The cook now **stops** if a cooked file isn't covered (it was 5 shortcuts: /bin, /lib, /lib32, /lib64, /sbin, now mapped). Every download is pinned: GOLEM2.0's own parts by fingerprint (bash's source newly pinned); the test computer's own tools (never inside GOLEM2.0) by exact version.
+  - **Nothing GOLEM2.0 needs is blocked:** after every part of the test, the truth log is checked: the only things the map law may have stopped are the ones the tests stopped on purpose.
+- **Step 4, the script gap (done).** bash, the toolbox's sh and awk now ask the Mask before running a script file they're given (`sh file`, `bash file`, `awk -f file`): first with newer Linux's own check (the file is opened as if it were a program, so the map law sees it); for a file without the "runnable" mark, they ask the Mask directly. Not on the map → refused, and the Mask asks you its room once, like for programs. bash is now built from GNU's source (same version 5.3 as Void's) only to add this check. The test: an unmapped script is refused by sh, bash and awk, with and without the mark; once mapped Trusted it runs.
+  - Not checked, on purpose (said plainly): files read with `.`/`source` (GOLEM2.0's own settings are read that way) and a script piped in (`cat file | sh`). ❓ for the Council below.
+  - `doas task` now runs Claude's task as text after you've seen it and typed y (it isn't a file the map needs to hold).
+- **Step 5, never hang (built; being checked).** `golem-guard`: compressed memory (zram, zstd, half the memory) used before anything freezes; my keys, FATE, the Start panel, GADA and the terminal get a higher priority every few seconds; the heavy jobs (Echo, the Lab, cages, Asus sync, Mask scans) get a share of 10 (everything else 100) and at most 60% of the memory each; the rooms at most 80%; every room, cage and heavy job at most 4,096 programs; a memory guard every half second (warns at 10% left, at 4% stops the biggest greedy thing, heavy jobs first, and says so with a Red alert); **the rescue key Ctrl+Alt+Backspace** stops every heavy job at once and ends a stuck FATE/GADA, even when the screen hangs. Every number is a setting (new SPEED area). The stress test (slow pendrive, 2 processor eaters, Echo, a cage, memory filling up) is now a test part with must-pass checks.
+  - First stress run: the text port kept answering under full load (0.3 s), the guard stepped in twice, the rescue key worked, a start without a security chip worked; compressed memory and the shares didn't switch on (fixed: each switch alone now, and it reports each step). Page change without sand: 0.038 s (target 0.05 s ✅). Cold start: 10.75 s on GitHub's virtual laptop (target 10 s), of which 5 s is the boot menu's wait (❓ below).
+- **Step 6, small changes (done).** Hindi typing in the terminal is **phonetic** (Alt+H, then type how it sounds: `namaste` → नमस्ते; the word shows in the message line while typing and goes in at the space, like a phone keyboard), InScript as a setting (`hindi_typing`). The Red alert is dark red; a new setting `red_alert` makes it black and white (the black-and-white filter no longer greys it on its own). 📝 decided by itself.
+- **Step 7, the goal board as the kitchen's gate (done).** check.yml runs the board first: if a file isn't in MAP.md or a download isn't fingerprinted, nothing is cooked; the cook itself stops on an unmapped cooked file; publishing also needs every test part passed. Code checkers and decision links still only warn (the full board comes after the flash).
+- **Step 8, safety self-check (built; being checked).** Tested now: unlock with the right password; **a wrong password opens nothing and it asks again**; password change (login and lock); saves made, loaded, files back; the update into the other room with the password kept; the start check going back to the other room; verified start with the security chip (and a changed start caught); **a laptop without a security chip still starts**; **signed updates: another key's signature is refused, a wrong key password signs nothing**; the map law blocks nothing GOLEM2.0 needs. The automatic save before updates (Golem Key app only) is checked by reading the code; its own test comes with the app's update test after the flash.
+
+📝 decided by itself (Finisher, 4 Dec):
+- The test computer's own tools (PyTorch, the Lab's packages, pyflakes; never inside GOLEM2.0) are pinned by exact version; tiny-gpt2's files by fingerprint.
+- Repo files on MAP.md carry git's own fingerprint ("-"): a fingerprint per repo file would break the gate on every PLAN.md edit.
+- Phonetic Hindi shows the word as a preview and puts it in at the space (deleting half-made Hindi letters in the shell isn't reliable).
+- The Red alert's colour has its own setting; the general black-and-white filter no longer changes it.
+- bash is built from source (same version as Void's) only for the Mask's script check.
+
+❓ for the Council:
+- The boot menu waits 5 s (half the 10 s cold-start target): keep 5 s, make it 1 s, or hide it (Esc shows it)? (It's something you use, so it waits for you.)
+- Should `.`/`source` also ask the Mask? It would need every settings file on the map; for now it doesn't.
+
 ## SPEED (branch `speed`, from builder ec5151a): never hang, quick as a snap
 ⏸️ **Stopped by Aaryan (3 Dec, 18:29) after step 1's first part. Nothing cooked or tested yet; no "before" numbers yet.**
 
@@ -262,7 +290,7 @@ Next, when Aaryan says go: hook tests/speed.py into test.yml, cook + test for th
 New files for MAPPER: `recipe/speed/speed.h` (the stopwatch, built into the panel and GADA), `tests/speed.py` (the goal board's speed and stress test).
 
 ## Waiting on me (Aaryan)
-- SPEED: say "go" to continue; and choose the boot menu wait (now 5 s: 1 s, or hidden with Esc to show). A minute.
+- FINISHER (via the Council): the boot menu wait (5 s now: keep, 1 s, or hidden with Esc). A minute.
 Each chat that needs me adds a line here: which chat, what, how long it takes.
 - 💤 When the proper build is ready (not before): flash it, start the Dell and the Asus from the pendrive once each and go online (the part lists send themselves), then try the Golem Key app in Windows
 - 💤 Make the GitHub token for golem-reports (only needed from the proper build on)
