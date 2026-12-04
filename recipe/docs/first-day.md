@@ -9,7 +9,7 @@ Where am I: GOLEM2.0's guides > First day. Back: [Start here](start.md). Words: 
 
 ## The first start
 1. Start from the pendrive ([Flashing guide](flashing.md), step 6). The first start takes a minute or two longer.
-2. The login: user `lilgolemwitch`, password `arise`.
+2. At `GOLEM2.0: your password:` type `arise` (nothing shows while you type). It then logs you in by itself as `lilgolemwitch`. Later logins (after the lock, or after logging out) ask the same password.
 3. The Start panel opens by itself: CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER. Choose with the arrows and Enter.
 
 ## The first ten minutes

@@ -115,7 +115,7 @@ stamp: a8a48db0f4b6
 simple: The battery's charge and health, and charging limits.
 common: Stop charging at 80% to keep the battery healthy.
 note: On the Asus the NVIDIA card shows here too: asleep when not used, so it doesn't drain the battery. On the Dell the charge limit is set in the BIOS.
-stamp: 94ba906c7fc9
+stamp: daf84f99be8c
 === keyboard
 simple: Key repeat, and the touchpad on or off.
 common: Switch the touchpad off while typing.
@@ -245,7 +245,7 @@ stamp: f2496e0d4720
 simple: Every key of GOLEM2.0 in one list.
 common: Look up a key.
 note: The keys under "Anywhere" work even when a program is stuck.
-stamp: b2a77aacdba6
+stamp: c8db753a4596
 === principles
 simple: The four rules GOLEM2.0 was built by.
 common: Read them.

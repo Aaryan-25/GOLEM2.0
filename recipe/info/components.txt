@@ -63,7 +63,7 @@ Only keyboards, mice and headphones are meant for it. Headphones' microphones (c
 recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/panel/pages (bluetooth). Tests: tests/drive.py "Bluetooth: off at every start".
 === mask
 files: recipe/tools/mask recipe/mask/law.c recipe/mask/watch.c recipe/mask/ask-mask.h recipe/files/start
-stamp: eec9bd50d3f2
+stamp: 41359d34b205
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
 How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block; Enter takes the suggested one). SPELL > Truth log shows everything it saw. SPELL > Running lists paused programs.
@@ -206,7 +206,7 @@ lab_steps (500), lab_seed (1), lab_card_gb (4). TRUE NAME > Settings: Lab.
 # Truth log
 Every run started, stopped and turned into an Echo.
 # Limits and known problems
-Its real NVIDIA test is on the Asus after the flash (the NVIDIA driver comes with Echo).
+Its real NVIDIA test is on the Asus after the flash (this version has no NVIDIA driver; Echo uses the processor).
 # Troubleshooting
 "won't fit": lab fit RUN says how much memory it needs; lower the block size or use qlora.
 # Code and tests
@@ -325,7 +325,7 @@ idle_dim, idle_lock, key_repeat, brightness_steps, sound_step, charge_stop (TRUE
 # Truth log
 Nothing of its own.
 # Limits and known problems
-The Asus's HDMI port may not work until the NVIDIA driver comes with Echo.
+The Asus's HDMI port may not work: it is wired to the NVIDIA card, which has no driver in this version.
 # Troubleshooting
 "No Wi-Fi card found": WEAVE > Drivers. "Airplane mode is on": press the airplane Fn key.
 # Code and tests

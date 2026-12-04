@@ -28,7 +28,7 @@ Start GOLEM2.0 once from the boot menu (on your own laptop). That first start gr
 - Windows sees only GOLEMBOX.
 
 ## Closing it
-From inside: SPELL > Power > Switch off, or `doas poweroff`. Closing the window also shuts it down properly (a few seconds).
+Always from inside: SPELL > Power > Switch off, SLUMBER on the Start panel, or `doas poweroff`. The window's own close button does nothing on purpose: closing it there would be like pulling the plug. Wait until the window closes by itself, then unplug the pendrive.
 
 ## If something goes wrong
 - Nothing happens on double-click: start GOLEM2.0 once from the boot menu first.

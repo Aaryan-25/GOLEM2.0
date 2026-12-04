@@ -437,7 +437,7 @@ battery.show)
     full=$($bb cat "$b/energy_full" 2>/dev/null || $bb cat "$b/charge_full" 2>/dev/null); design=$($bb cat "$b/energy_full_design" 2>/dev/null || $bb cat "$b/charge_full_design" 2>/dev/null)
     [ -n "$full" ] && [ -n "$design" ] && txt "Health" "$(( full * 100 / design ))% of new" "How much it holds compared with when it was new."
     for d in /sys/bus/pci/devices/*; do [ "$($bb cat "$d/vendor" 2>/dev/null)" = 0x10de ] && [ "$($bb cat "$d/class" | $bb cut -c1-4)" = 0x03 ] && \
-        txt "NVIDIA card" "$($bb cat "$d/power/runtime_status" 2>/dev/null)" "Asleep (suspended) when not used, so it doesn't drain the battery. Its driver comes with Echo."; done
+        txt "NVIDIA card" "$($bb cat "$d/power/runtime_status" 2>/dev/null)" "Asleep (suspended) when not used, so it doesn't drain the battery. This version has no driver for it: Echo uses the processor (Intel graphics run the screen)."; done
     if [ -f "$b/charge_control_end_threshold" ]; then
         row "Stop charging at" "$($bb cat "$b/charge_control_end_threshold")%" limit "Enter: $(get charge_stop 80)% (kinder to the battery; the charge_stop setting) or 100%. Kept after a restart."
     else txt "Stop charging early" "not allowed by this laptop" "On the Dell: set it in the BIOS (F2 > Power Management > Primary Battery Charge Configuration > Custom)."; fi ;;
@@ -527,7 +527,7 @@ about.show)
 allkeys.show)
     txt "Q / E" "tabs" ""; txt "Up / Down" "move" ""; txt "Enter or Right" "choose" ""; txt "Esc or Left" "back, or leave the panel" ""
     txt "F" "find anything: type a word, Enter jumps to the page" ""; txt "Space x3" "dismiss a red alert" ""
-    txt "Alt+F1 ... Alt+F6" "text screens" ""; txt "Ctrl+Alt+Del" "restart" ""
+    txt "Ctrl+Alt+F1 ... F6" "text screens" ""; txt "Ctrl+Alt+Del" "restart" ""
     txt "Anywhere, any screen" "" "These work even when a program is stuck:"
     txt "Ctrl+Alt+Esc" "panic key" "The Lantern goes dark at once, every USB device is cut (not the laptop's own keyboard and touchpad), Bluetooth off."
     txt "Ctrl+Alt+Backspace" "rescue key" "Every heavy job (Echo, the Lab, cages, sync, scans) stops; a stuck screen is ended."

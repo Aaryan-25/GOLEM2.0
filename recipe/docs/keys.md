@@ -20,7 +20,7 @@ Every key on one page. In FATE: TRUE NAME > All keys shows the same.
 | Fn + light keys | Screen light up or down |
 | Fn + sound keys | Louder, quieter, mute |
 | Fn + airplane key | Airplane mode: every radio (Wi-Fi, Bluetooth) off, or back on |
-| Alt+F1 ... Alt+F6 | The text screens |
+| Ctrl+Alt+F1 ... Ctrl+Alt+F6 | The text screens (the second to sixth ask your password) |
 | Ctrl+Alt+Del | Restart |
 
 ## At the start

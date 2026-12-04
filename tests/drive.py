@@ -773,6 +773,10 @@ grey = lit and all(abs(r - g) < 12 and abs(g - b) < 12 for r, g, b in lit)
 send("doas sh -c '/usr/local/bin/golem-setting reset bw >/dev/null; /usr/local/bin/golem-input look'"); wait("$ ", password="arise"); mon("sendkey ctrl-alt-f1")
 if not (warm and grey): fail(f"the text screens weren't tinted (night light warm: {warm}, black and white grey: {grey})")
 ok("the black-and-white filter (off at first, on MIMIC) and the night light also tint the text screens")
+# The other text screens (Alt+F2 ... Alt+F6) each show a login that asks the password (never by itself).
+send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(cat $p/comm 2>/dev/null)\" = login ] && readlink $p/fd/0; done' | grep -c '^/dev/tty[2-6]$' | sed s/^/GETTYS$((40+2))=/")
+wait("GETTYS42=5", timeout=30, password="arise"); wait("$ ")
+ok("Alt+F2 ... Alt+F6: a login on each text screen, and it asks the password")
 # The keyboard light: levels (a laptop without one says so; the Asus has one).
 send("doas /usr/local/lib/golem/pages keylight show")
 wait("has no light GOLEM2.0 can reach", timeout=30, password="arise"); wait("$ ")

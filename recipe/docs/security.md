@@ -54,11 +54,11 @@ Said plainly:
 ## Checking one before switching it on
 1. Read its card (card.txt): what it says it changes or plugs into.
 2. Read its code. It's plain text: a shell script is short. Anything that downloads or runs other things deserves a second look.
-3. Try it in a Cage first (`cage put NAME FOLDER`, then `cage run`), or switch it on and watch WEAVE > Live connections and SPELL > Truth log.
+3. Try it in a Cage first (`doas cage new test`, `doas cage put test FILE`, then `doas cage start test`), or switch it on and watch WEAVE > Live connections and SPELL > Truth log.
 4. Make a save first.
 
 ## If one misbehaves
 1. Switch it off (MIMIC > Mods, or TRUE NAME > Extensions).
-2. Things still wrong: restart in **safe mode** (hold Esc at the start), every mod off.
+2. Things still wrong: restart in **safe mode**, every mod off: hold Esc as it starts, then choose "safe mode" in GOLEM2.0's menu.
 3. Read SPELL > Truth log for what it did.
 4. Load a save from before it.

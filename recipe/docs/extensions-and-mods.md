@@ -16,10 +16,10 @@ Neither can touch the guards. The [Security guide](security.md) says what they c
 
 ## Extensions: the reference
 An extension is a folder:
-- `card.txt`: `name=`, `does=` (plain words), `plugs=` (echo, gada, terminal, fate, start, lantern-read, mask-read), `room=` (private, online; private if not said).
+- `card.txt`: `name=`, `does=` (plain words), `plugs=` (echo, gada, terminal, fate, start, and lantern or mask to read only), `touches=` (what it touches, in plain words), `room=` (private, online, trusted or cage; private if not said).
 - `run`: its working part (a script or program). It runs in its room.
-It talks in short notes, one per line. GOLEM2.0 sends: `open`, `text`, `failed`, `prompt`, `use`, `page`, `key`, `input`. The extension answers: `show`, `heading`, `code`, `picture`, `prompt`, `suggest`, `say`, and ends each answer with `done`. A `suggest` (a command) runs only after your y.
-Switch one on: TRUE NAME > Extensions, or `golem-ext on NAME`. The full guide: `golem-ext guide`.
+It talks in short notes, one per line. GOLEM2.0 sends, for example: `hello PLACE`, `open PATH` (then the file as `text` lines), `select`, `save`, `failed` (a terminal command that failed), `key`, `input`, `prompt`, `use`, `page`, `lantern`, `mask`. The extension answers: `show`, `heading`, `code`, `clear`, `picture`, `prompt`, `suggest`, `say`, and ends each answer with `done`. Every note is in the full guide. A `suggest` (a command) runs only after your y.
+Switch one on: TRUE NAME > Extensions, or `doas golem-ext on NAME` (your password is the yes). The full guide: `golem-ext guide`.
 
 ## Writing an extension
 1. `doas golem-ext examples` copies three examples in (a clock, a calculator, a Markdown preview), each off until you switch it on. Their folders are in /usr/local/share/golem/extension-examples.
@@ -36,7 +36,7 @@ Clashes (two mods changing one setting) are listed on MIMIC > Mods.
 ## Making a mod
 1. Make a folder in ~/mods with a card.txt and what it changes.
 2. MIMIC > Mods > Add NAME (it comes in off), switch it on, set its load order.
-3. Something wrong: switch it off, or start in safe mode (hold Esc at the start).
+3. Something wrong: switch it off, or start in safe mode: hold Esc as it starts, then choose "safe mode".
 
 ## Safety
 - Locked, never moddable: the Lantern, the Mask (rooms, cages), encryption, the start check, the map law, update checks. A mod trying is refused and logged.

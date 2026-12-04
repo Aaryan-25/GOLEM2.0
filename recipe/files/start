@@ -252,8 +252,8 @@ stamp mask-checked
 # Never hang (the Council, 3 Dec): compressed memory, my keys and screens first, heavy jobs last, hard
 # limits for every room and cage (golem-guard setup; golem-guard watch keeps the memory guard running).
 /usr/local/bin/golem-guard setup >> /run/golem/guard.log 2>&1
-# The Asus's NVIDIA card (the Auditor's later item, done before the flash): with no driver for it yet (it comes with
-# Echo), it would stay awake and drain the battery. Let the kernel put it (and its sound part) to sleep when idle;
+# The Asus's NVIDIA card (the Auditor's later item, done before the flash): with no driver for it in this version
+# (Echo uses the processor), it would stay awake and drain the battery. Let the kernel put it (and its sound part) to sleep when idle;
 # its slot then cuts its power (D3cold). Nothing else of the laptop is touched.
 for d in /sys/bus/pci/devices/*; do
     [ "$($bb cat "$d/vendor" 2>/dev/null)" = 0x10de ] || continue      # fixed: NVIDIA's own maker number (PCI)

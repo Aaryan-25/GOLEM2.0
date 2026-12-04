@@ -15,7 +15,7 @@ Where am I: GOLEM2.0's guides > Handbook. Back: [Start here](start.md). Words: [
 ## The screens
 - **The Start panel** opens after login: CONTINUE (back to where you were), GADA (editor and terminal), ECHO (your AIs), FATE (the Control Panel), MEMORIES, SLUMBER (sleep, restart, switch off). No password needed.
 - **FATE** (the Control Panel) asks your password, because it can change the system. Its tabs: SPELL (the system), WEAVE (the laptop and the outside), MIMIC (the look, the map, mods), TRUE NAME (settings, extensions, about, keys).
-- **Text screens**: Alt+F1 to Alt+F6. Ctrl+Alt+T opens the terminal full screen.
+- **Text screens**: Ctrl+Alt+F1 to Ctrl+Alt+F6 (Alt+F1 to Alt+F6 also work on a text screen). The first is where you started; the others each ask your password. Ctrl+Alt+T opens the terminal full screen.
 - Every page has an Info (press I): simple first, Tab for the deep layer.
 
 ## The Lantern every day

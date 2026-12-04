@@ -5,6 +5,12 @@
 
 # 2. Show the login screen on the first screen. If you log out, show it again.
 tty1::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tty1   # (one password per start)
+# The other text screens (Alt+F2 ... Alt+F6): a login that always asks your password.
+tty2::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tty2
+tty3::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tty3
+tty4::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tty4
+tty5::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tty5
+tty6::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tty6
 
 # 2b. A login on the text port too, only if the computer has one (the virtual test laptop does).
 ::respawn:/etc/golem/serial-login
