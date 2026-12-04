@@ -207,7 +207,7 @@ claude.show)
     row "Send a report" "" report "Sends what GOLEM2.0 sees now to golem-reports, for Claude."
     row "Show Claude's task" "" show "Shows the task Claude left in golem-reports (nothing runs yet)."
     [ -s /run/golem/task-shown ] && sure "Run it" "" run "Enter twice: runs the task you just read."
-    row "Part list at start" "$(get parts_send auto)" partsmode "auto: sent by itself when GOLEM2.0 goes online (only if parts changed). ask: on a new laptop, ask first."
+    row "Part list at start" "$(get parts_send off)" partsmode "off (at first): only when you send it. auto: sent by itself when GOLEM2.0 goes online (only if parts changed). ask: on a new laptop, ask first."
     row "Send the part list now" "" partsnow "Sends this laptop's part list (serials and MAC included) to golem-reports."
     ask "Ask Claude online" "" ask "Type your question, then Enter. Only your words go (through golem-reports); the answer comes back here."
     /usr/local/bin/ask 2>/dev/null | while read -r n st q; do
@@ -220,7 +220,7 @@ claude.do)
                  show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;  # fixed: the page shows the last few lines of what the tool said
                  run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;  # fixed: the page shows the last few lines of what the tool said
                  ask) /usr/local/bin/ask "$in" ;;
-                 partsmode) set_ parts_send "$(cycle parts_send "auto ask")"; echo "Part list at start: $(get parts_send auto)" ;;
+                 partsmode) set_ parts_send "$(cycle parts_send "off ask auto")"; echo "Part list at start: $(get parts_send off)" ;;
                  partsnow) /usr/local/bin/report parts 2>&1 | $bb tail -n 2 ;;
                  read\ *) /usr/local/bin/ask read "${act#read }" | $bb tail -n 12 ;; esac ;;  # fixed: the page shows the last few lines of what the tool said
 
@@ -266,7 +266,6 @@ lantern.show)
     for v in /etc/golem/lantern/vpn/*; do [ -f "$v" ] || continue
         row "VPN: ${v##*/}" "$([ "${v##*/}" = "$von" ] && echo on || echo off)" "vpn ${v##*/}" "Enter: on or off. While it's on, everything goes through it (nothing can go around it)."; done
     ask "Add a VPN" "" vpnadd "Type where its file is (WireGuard .conf or OpenVPN .ovpn), then Enter."
-    row "Relays for the Asus, far away" "$(get asus_relays on)" relays "Enter: on or off. Direct first; far away, Tailscale's relays carry the locked traffic (each use is in the truth log)."
     row "Blocklist" "$(get lantern_blocklist on)" blocklist "Tracker and advert sites (about 80,000) answer \"nowhere\"."
     ask "Block a site" "" block "Type a site name (like example.com), then Enter. It and everything under it are blocked."
     ask "Unblock a site" "" unblock "Type a site name from your own list, then Enter."
@@ -280,7 +279,6 @@ lantern.do)
         vpn\ *) if [ "$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)" = "${act#vpn }" ]; then /usr/local/bin/lantern vpn off
                 else /usr/local/bin/lantern vpn on "${act#vpn }"; fi ;;
         vpnadd) /usr/local/bin/lantern vpn add "$in" ;;
-        relays) /usr/local/bin/asus relays "$(cycle asus_relays "on off")" ;;
         block|unblock) /usr/local/bin/lantern $act "$in" ;;
     esac ;;
 

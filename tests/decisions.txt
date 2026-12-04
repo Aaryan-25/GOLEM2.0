@@ -140,7 +140,7 @@ the VPN takes WireGuard (.conf) and OpenVPN (.ovpn) files; w | test: VPN: on, ev
 the toolbox's pgrep -x never matched programs started by the | rule
 online AI = doas ask through golem-reports (only the typed w | test: online AI: a question goes to golem-reports
 Reaching the Asus: direct only, no relays (Builder's ❓). I d | test: the Asus cloud: my own Headscale
-Long distances use Tailscale's relays, automatically (replac | test: the Asus tunnel's relays
+Long distances use Tailscale's relays, automatically (replac | replaced: no online backer (4 Dec 18:59): relays off for good, tested as: nothing phones home
 Python only inside the Lab's room on the Asus (Builder's ❓): | test: the Lab's layers
 Reuse existing open code when it costs fewer tokens (CHATS.m | rule
 Screens are checked by the Council's eyes (Builder's ❓ on GA | rule

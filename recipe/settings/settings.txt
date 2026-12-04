@@ -20,9 +20,8 @@ power|idle_dim|2|1-60|Minutes without a key before the screen dims.
 power|idle_lock|5|1-120|Minutes without a key before the screen locks.
 keys|key_repeat|normal|slow,normal,fast|How soon and how quickly a held key repeats.
 lantern|lantern_blocklist|on|on,off|Trackers and ads from the blocklist answer nowhere.
-lantern|asus_relays|on|on,off|Reach the Asus through Tailscale's relays when a direct path fails.
 lantern|asus_sync_minutes|5|1-120|How often the chosen folders sync with the Asus.
-lantern|parts_send|auto|auto,ask|Send the laptop's part list at start by itself, or ask first.
+lantern|parts_send|off|off,ask,auto|The laptop's part list: off (it goes only when you send it: doas report parts), ask on a new laptop, or sent by itself when GOLEM2.0 goes online.
 mask|mask_ransom_files|150|20-2000|How many of my files a program may change...
 mask|mask_ransom_seconds|10|2-120|...in this many seconds before it's paused (the ransomware stop).
 mask|mask_law_quiet_seconds|30|5-600|How long the map's guard waits before saying again that the same program was stopped.

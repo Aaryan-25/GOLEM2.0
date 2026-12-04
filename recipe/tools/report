@@ -71,6 +71,10 @@ if [ "$1" = parts ]; then
     # Remember (in the data room, so updates keep it) what was sent, to send again only if parts change.
     $bb mkdir -p /home/.parts-sent
     seal=$($bb sha256sum "$list" | $bb cut -d' ' -f1)
+    mode=$($bb grep '^parts_send=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2)
+    if [ "$2" = auto ] && [ "${mode:-off}" = off ]; then
+        echo "part list not sent: it goes only when you send it (doas report parts)"; exit 0      # (nothing phones home)
+    fi
     if [ "$2" = auto ] && [ "$($bb cat "/home/.parts-sent/$laptop" 2>/dev/null)" = "$seal" ]; then
         result="part list already sent earlier, nothing changed (parts/$laptop.txt)"
     elif [ "$2" = auto ] && [ ! -e "/home/.parts-sent/$laptop" ] \

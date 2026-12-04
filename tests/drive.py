@@ -467,18 +467,26 @@ ok("the part list shows part names (the trimmed hardware name list still works)"
 send("doas sh -c 'mount -t exfat /run/golem/rooms/box /mnt && grep -q part.list /mnt/GOLEM-DIARY.TXT && echo DIARY-$((40+2)); umount /mnt'")
 wait("DIARY-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot diary in the letterbox notes what happened to the part list")
-# The part list: sent the first time on each laptop and again only if its parts change, one file per
-# laptop (parts/LAPTOP.txt): with the same parts already sent, it isn't sent again.
-send("doas sh -c 'r=/usr/local/bin/report; $r parts auto >/dev/null 2>&1; l=$(ls /home/.parts-sent 2>/dev/null | head -n 1); n=$(echo \"$(cat /sys/class/dmi/id/sys_vendor) $(cat /sys/class/dmi/id/product_name)\" | tr -cs \"A-Za-z0-9\\n\" - | tr -d \"\\n\"); n=${n%-}; sha256sum /tmp/parts.txt | cut -d\" \" -f1 > /home/.parts-sent/$n; $r parts auto'")
+# The part list: off at first (nothing phones home: it goes only when I send it); with "auto" it's sent the first
+# time on each laptop and again only if its parts change, one file per laptop (parts/LAPTOP.txt).
+send("doas /usr/local/bin/report parts auto"); wait("it goes only when you send it", timeout=60, password="arise"); wait("$ ")
+send("doas sh -c '/usr/local/bin/golem-setting set parts_send auto >/dev/null; r=/usr/local/bin/report; $r parts auto >/dev/null 2>&1; n=$(echo \"$(cat /sys/class/dmi/id/sys_vendor) $(cat /sys/class/dmi/id/product_name)\" | tr -cs \"A-Za-z0-9\\n\" - | tr -d \"\\n\"); n=${n%-}; mkdir -p /home/.parts-sent; sha256sum /tmp/parts.txt | cut -d\" \" -f1 > /home/.parts-sent/$n; $r parts auto; /usr/local/bin/golem-setting reset parts_send >/dev/null'")
 wait("already sent earlier, nothing changed (parts/", timeout=120, password="arise"); wait("$ ")
 ok("the part list: sent once per laptop, again only when its parts change, as parts/LAPTOP.txt")
 send("doas sh -c 'rm -rf /home/.parts-sent; /usr/local/bin/golem-setting set parts_send ask >/dev/null; /usr/local/bin/report parts auto; /usr/local/bin/golem-setting reset parts_send >/dev/null; rm -f /run/golem/alert'")
 wait("you chose to be asked first", timeout=120, password="arise"); wait("$ ")
 ok("the part list sends by itself, and a switch makes it ask first on a new laptop")
-# Long distances: Tailscale's relays only when direct fails, shown by the Lantern, with a switch to turn them off.
-send("doas sh -c 's=/usr/local/bin/golem-setting; echo R1=$($s asus_relays); $s set asus_relays off >/dev/null; echo R2=$($s asus_relays); $s reset asus_relays >/dev/null; grep -c relay /usr/local/bin/asus'")
-wait("R1=on", timeout=30, password="arise"); wait("R2=off", timeout=10); wait("$ ")
-ok("the Asus tunnel's relays: on by default (direct first), one switch turns them off")
+# No online backer (THE LAST UPDATE, 4 Dec): Tailscale's relays are off for good (direct only, through my own
+# Headscale), its log upload is off, and with the Lantern lit and nothing started, nothing connects anywhere.
+send("/usr/local/bin/asus relays; grep -c 'no-logs-no-support' /usr/local/bin/asus | sed s/^/NOLOGS=/; grep -c 'controlplane.tailscale.com' /usr/local/bin/asus | sed s/^/TSURL=/")
+wait("Relays: off for good", timeout=30); wait("NOLOGS=1", timeout=10); wait("TSURL=0", timeout=10); wait("$ ")
+send("doas sh -c 'wc -l < /home/.lantern/connections.txt 2>/dev/null || echo 0' | sed s/^/BEFORE=/"); wait("BEFORE=", timeout=30, password="arise"); wait("$ ")
+before = re.findall(r"BEFORE=(\d+)", seen)[-1] if re.findall(r"BEFORE=(\d+)", seen) else "0"
+time.sleep(240)       # (a quiet stretch with the Lantern lit: nothing started, so nothing may connect)
+send(f"doas sh -c 'n=$(wc -l < /home/.lantern/connections.txt 2>/dev/null || echo 0); [ $n -le {before} ] && echo QUIET-$((40+2)) || {{ tail -n $((n - {before})) /home/.lantern/connections.txt; echo CALLED-$((40+2)); }}'")
+if wait("QUIET-42", "CALLED-42", timeout=60, password="arise") != "QUIET-42": fail("something connected out that I didn't start (above)")
+wait("$ ")
+ok("nothing phones home: relays off for good, Tailscale's log upload off, and a lit Lantern stayed quiet with nothing started")
 
 #@ part fate
 # ---- The Control Panel: open it, read the screen, press keys, try every animation level ----
