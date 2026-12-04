@@ -159,8 +159,8 @@ send("doas wifi list"); wait("The Lantern is dark. Light it first", password="ar
 send("doas wifi 'Cafe Net' 'secret-pw-42'"); wait("Don't put the password on the command line", password="arise"); wait("$ ")
 send("doas env WIFI_TEST=/run/wifi-test.conf WIFI_PW=sec-ret-7 /usr/local/bin/wifi 'Cafe Net'; doas sh -c 'grep -q \"key_mgmt=SAE WPA-PSK\" /run/wifi-test.conf && grep -q ieee80211w=1 /run/wifi-test.conf && grep -q sae_password /run/wifi-test.conf && grep -q ssid=43616665204e6574 /run/wifi-test.conf && [ $(stat -c %a /run/wifi-test.conf) = 600 ] && echo WPA3-$((40+2)); rm -f /run/wifi-test.conf'")
 wait("WPA3-42", timeout=30, password="arise"); wait("$ ")
-send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' | bash --rcfile /etc/golem/gada-shellrc -i >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST=/")
-if wait("INHIST=0", "INHIST=", timeout=30) != "INHIST=0": fail("a Wi-Fi password stayed in the terminal's history")
+send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' > /tmp/hcmds; doas mask map /tmp/hcmds trusted >/dev/null; bash --rcfile /etc/golem/gada-shellrc -i < /tmp/hcmds >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST=/")
+if wait("INHIST=0", "INHIST=", timeout=30, password="arise") != "INHIST=0": fail("a Wi-Fi password stayed in the terminal's history")
 wait("$ ")
 ok("Wi-Fi: the password is never on the command line or in the history (it asks), and WPA3-only networks can join (SAE)")
 # Bluetooth (THE LAST UPDATE): off at start, no helper running; pairing only with my typed yes; the helpers start
@@ -390,6 +390,16 @@ send("doas sh -c 'grep -c \"gap.sh\" /home/.mask/asks.txt; /usr/local/bin/mask m
 wait("RAN-42", timeout=60, password="arise"); wait("MAPPED-42", timeout=30); wait("$ ")
 send("printf 'echo hi\\n' > ~/gap2.sh; sh ~/gap2.sh 2>&1 | grep -q 'the Mask stopped' && echo STOPPED-$((40+2))")
 wait("STOPPED-42", timeout=30); wait("$ ")
+# A script piped in ("cat file | sh", "curl ... | sh") or fed from a file ("sh < file") is asked about too (the
+# Auditor's later item, done before the flash): not on the map, stopped (truth log); the same text as a mapped file runs.
+send("echo 'echo PIPED-RAN-$((40+2))' | sh; echo 'echo PIPED-RAN-$((40+2))' | bash; sh < ~/gap2.sh; cat ~/gap.sh | sh; echo PIPE-$((40+2))")
+r = wait("PIPED-RAN-42", "hi\r", "RAN-42", timeout=60)
+if r != "RAN-42": fail("a script piped into a shell ran without being on the map")
+wait("PIPE-42", timeout=30); wait("$ ")
+send("doas sh -c '/usr/local/bin/mask truth 30 | grep -c \"piped into a shell\" | sed s/^/PIPEDLOG=/; rm -f /run/golem/alert'")
+if wait("PIPEDLOG=0", "PIPEDLOG=", timeout=30, password="arise") == "PIPEDLOG=0": fail("a stopped piped script left no truth-log line")
+wait("$ ")
+ok("a script piped into sh or bash (or fed from a file) is asked about: not on the map, stopped; the same text as a mapped file runs")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("the script gap is closed: sh, bash and awk ask the Mask before running a script file (with or without x); once mapped Trusted it runs")
 # "." and source ask the Mask too; admin-only settings count as on the map; trust what I make (the Council, 4 Dec):

@@ -217,6 +217,7 @@ static int decide(pid_t pid, int fd, const char *path, char kind) {
     }
     if (kind == 'x') { recent[nrecent % 64].pid = pid; recent[nrecent % 64].at = now_ms(); nrecent++; }  /* fixed: the list's size */
     if (real_system_file(fd, path)) return FAN_ALLOW;           /* a system file, on the built-in map, really that file */
+    int piped = !strncmp(path, "/memfd:golem-piped-script", 25);  /* fixed: the length of the word it compares or skips */
     if (kind == 's' && admin_only(fd, path)) return FAN_ALLOW;  /* an admin-only settings file (on the map by rule) */
     deadline = now_ms() + setting_i("mask_check_ms", 2000);
     const char *sum = fingerprint(fd); deadline = 0; char room;
@@ -229,7 +230,7 @@ static int decide(pid_t pid, int fd, const char *path, char kind) {
         if (!sum) return FAN_DENY;
         load_mine(); room = find(my_map, nmy, sum);
     }
-    if (!room && sum[0] != '-' && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 't'; }
+    if (!room && !piped && sum[0] != '-' && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 't'; }
     switch (room) {
     case 't': return FAN_ALLOW;
     case 'p': case 'o': {
@@ -238,7 +239,8 @@ static int decide(pid_t pid, int fd, const char *path, char kind) {
         say("ROOM", path, sum, r); return FAN_DENY; }
     case 'c': say("CAGE", path, sum, "cage"); return FAN_DENY;
     case 'b': say("BLOCKED", path, sum, "block"); return FAN_DENY;
-    default:  say("ASK", path, sum, suggest(path, fd)); return FAN_DENY;
+    default:  if (piped) { say("PIPED", path, sum, "-"); return FAN_DENY; }   /* (nothing to give a room: it isn't a file) */
+              say("ASK", path, sum, suggest(path, fd)); return FAN_DENY;
     }
 }
 
