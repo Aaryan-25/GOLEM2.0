@@ -213,3 +213,5 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Close the map's script gap before the first flash**: bash, the toolbox's sh and awk ask the Mask before running a script file.
 - **Hindi typing is phonetic** (`namaste` → नमस्ते), InScript as a setting.
 - **Red alert stays dark red**, the one colour in GOLEM2.0 (a setting can make it black and white).
+- **The boot menu is hidden** (Finisher's ❓): GOLEM2.0 starts at once; hold Esc to see the menu; it shows by itself if the last start failed.
+- **`.`/`source` ask the Mask too** (Finisher's ❓): every file a shell reads in this way must be on the map.
