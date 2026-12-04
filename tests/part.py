@@ -24,7 +24,7 @@ if part != "all":
         sys.exit(f"FAIL: drive.py has no part called {part!r}")
 # The map law never blocks GOLEM2.0 itself (the first flash's safety check): after the part, the truth log may
 # only show programs stopped that the tests stopped on purpose.
-lines.append('send("doas sh -c \'/usr/local/bin/mask truth 100000 | grep \\"NOT ON THE MAP\\" | grep -v -e /home/lilgolemwitch/prog-x -e /home/lilgolemwitch/gap -e /home/lilgolemwitch/src.sh -e /home/lilgolemwitch/termmade.sh -e /home/lilgolemwitch/pasted.sh -e /home/lilgolemwitch/t1.sh -e /home/lilgolemwitch/prog -e golem-fake -e /tmp/gada-run\' > /tmp/maplaw.txt; cat /tmp/maplaw.txt; [ -s /tmp/maplaw.txt ] && echo MAPBAD-$((40+2)) || echo MAPOK-$((40+2))")')
+lines.append('send("doas sh -c \'/usr/local/bin/mask truth 100000 | grep \\"NOT ON THE MAP\\" | grep -v -e /home/lilgolemwitch/prog-x -e /home/lilgolemwitch/gap -e /home/lilgolemwitch/src.sh -e /home/lilgolemwitch/termmade.sh -e /home/lilgolemwitch/pasted.sh -e /home/lilgolemwitch/t1.sh -e /home/lilgolemwitch/prog -e golem-fake -e prog-y -e /home/.rooms/trusted/bin/prog -e /home/.rooms/trusted/bin/big -e /tmp/gada-run\' > /tmp/maplaw.txt; cat /tmp/maplaw.txt; [ -s /tmp/maplaw.txt ] && echo MAPBAD-$((40+2)) || echo MAPOK-$((40+2))")')
 pw = "golemtest" if part in ("rooms", "all") else "arise"      # (the rooms part changes the password)
 lines.append('if wait("MAPOK-42", "MAPBAD-42", timeout=60, password="' + pw + '") != "MAPOK-42": fail("the map law stopped something GOLEM2.0 needs (see above)")')
 lines.append('wait("$ "); ok("the map law stopped nothing GOLEM2.0 needs")')

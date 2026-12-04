@@ -14,7 +14,7 @@ tty1::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tt
 ::respawn:/usr/local/bin/golem-guard watch
 ::respawn:/usr/local/bin/golem-watch
 # (the map is the law: nothing starts that isn't on the map; only the powers it needs)
-::respawn:/usr/bin/setpriv --bounding-set=-all,+sys_admin,+dac_override,+dac_read_search,+sys_ptrace --no-new-privs /usr/local/bin/mask-law
+::respawn:/usr/bin/setpriv --bounding-set=-all,+sys_admin,+dac_override,+dac_read_search,+sys_ptrace,+ipc_lock,+sys_nice --no-new-privs /usr/local/bin/mask-law
 # (the Mask's watch in its own room: only the powers it needs)
 ::respawn:/usr/bin/setpriv --bounding-set=-all,+sys_admin,+kill,+sys_ptrace,+dac_override,+dac_read_search --no-new-privs /usr/local/bin/mask-watch
 

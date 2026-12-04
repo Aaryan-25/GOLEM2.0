@@ -190,3 +190,4 @@ Running code from the internet safely: GADA's Shift+F5 and t | test: Shift+F5 as
 The Info tabs must be 10/10 before the first flash (moved fr | test: every page and part has its Info; the Info is up to date with its code
 Also before the first flash: every setting and the goal boar | test: no hidden numbers; every decision is linked to the test that proves it
 📝 decided by itself (Finisher, the Auditor's items 1 and 2): | test: the laptop's own keyboard (a USB one, built-in) is never cut; the lock screen hides the screen and nothing stops
+📝 decided by itself (Finisher, the Auditor's items 3, 4, 8 a | test: the data room opens with my password alone; a first start cut off halfway; the Mask never freezes the laptop; the guard holes are closed

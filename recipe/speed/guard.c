@@ -19,6 +19,7 @@
 #include <dirent.h>
 #include <signal.h>
 #include <stdio.h>
+#include <utime.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -159,6 +160,24 @@ static int psi_full10(void) {               /* % of the last 10 s when every pro
     return (int)v;
 }
 
+/* The map's guard (mask-law) must never hold the laptop (the Auditor's item 8): it says it's alive every few
+   seconds (/run/golem/mask-law.alive); silent for mask_stuck_seconds, it is ended (its questions are let go by
+   the kernel, nothing waits on it any more) and the start list (inittab) starts it again at once. */
+static void mask_alive(void) {
+    struct stat st; if (stat("/run/golem/mask-law.alive", &st)) return;
+    if (time(0) - st.st_mtime < setting("mask_stuck_seconds", 10)) return;
+    DIR *d = opendir("/proc"); struct dirent *e; int ended = 0;
+    while (d && (e = readdir(d))) {
+        pid_t pid = atoi(e->d_name); char c[64];
+        if (pid > 1 && comm_of(pid, c, sizeof c) && !strcmp(c, "mask-law")) { kill(pid, SIGKILL); ended++; }
+    }
+    if (d) closedir(d);
+    if (ended) {
+        char t[200]; snprintf(t, sizeof t, "the map's guard (mask-law) gave no sign of life for %ld s: restarted so nothing freezes", (long)(time(0) - st.st_mtime));
+        say(t, "The map's guard was stuck and was restarted (nothing froze). Programs that started meanwhile weren't checked: look at the truth log.");
+    }
+    utime("/run/golem/mask-law.alive", NULL);      /* (one restart, then it says it's alive again itself) */
+}
 static int watch(void) {
     mlockall(MCL_CURRENT | MCL_FUTURE);       /* (it must never wait for its own memory) */
     setpriority(PRIO_PROCESS, 0, -15);
@@ -180,6 +199,7 @@ static int watch(void) {
             char t[160]; snprintf(t, sizeof t, "memory low: %d%% left (the biggest greedy thing is stopped at %d%%)", pct, setting("guard_stop_percent", 4));
             say(t, NULL); warned = time(0);
         }
+        mask_alive();
         if (time(0) - last_first >= 3) { first_in_line(); last_first = time(0); }  /* fixed: my keys and screens are put first again every 3 s (new ones get it soon) */
         usleep(500000);  /* fixed: a short pause for the screen or a helper to catch up */
     }

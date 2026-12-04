@@ -132,7 +132,9 @@ run)    # mask run PROGRAM [ARGS]: in its room, as the map says
         f=$(/usr/bin/realpath "$1"); shift; sum=$($bb sha256sum "$f" | $bb cut -d' ' -f1)
         r=$($bb awk -v s="$sum" '$2 == s {print $1; exit}' "$M/map.txt" 2>/dev/null)
         case "$r" in
-        trusted) exec /usr/local/bin/room trusted "$f" "$@" ;;
+        trusted)                 # (my home can't run programs itself: a root-owned copy in Trusted's folder runs)
+            d=/home/.rooms/trusted/bin; $bb mkdir -p "$d"; $bb cp "$f" "$d/"; $bb chmod 755 "$d/${f##*/}"
+            exec /usr/local/bin/room trusted "$d/${f##*/}" "$@" ;;
         private|online)          # (its room can't see my files: it gets its own copy in the room's folder)
             me=${DOAS_USER:-lilgolemwitch}; d=/home/.rooms/$r/bin; $bb mkdir -p "$d"; $bb cp "$f" "$d/"; $bb chown -R "$me" "$d"
             exec /usr/local/bin/room "$r" "/home/$me/bin/${f##*/}" "$@" ;;

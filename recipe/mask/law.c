@@ -28,6 +28,8 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,10 +63,14 @@ static void sha_block(Sha *c) {
     }
     c->s[0] += a; c->s[1] += b; c->s[2] += cc; c->s[3] += d; c->s[4] += e; c->s[5] += f; c->s[6] += g; c->s[7] += h;
 }
+static long deadline;                         /* the time limit of the check in hand (ms; 0 = none) */
+static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000; }  /* fixed: ms in a second, ns in a ms (units) */
+static int too_slow;                          /* the last fingerprint ran past the time limit */
 static void sha_fd(int fd, char out[65]) {
     Sha c = {.s = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19}};
-    uint8_t buf[65536]; ssize_t n; off_t off = 0;
+    uint8_t buf[65536]; ssize_t n; off_t off = 0; too_slow = 0;
     while ((n = pread(fd, buf, sizeof buf, off)) > 0) {
+        if (deadline && now_ms() > deadline) { too_slow = 1; out[0] = 0; return; }   /* (never freeze: past the limit, stop reading) */
         off += n;
         for (ssize_t i = 0; i < n; i++) { c.d[c.l++] = buf[i]; if (c.l == 64) { sha_block(&c); c.bl += 512; c.l = 0; } }  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
     }
@@ -78,7 +84,7 @@ static void sha_fd(int fd, char out[65]) {
 
 /* ---------- The maps ---------- */
 typedef struct { char *key; char room; } Entry;            /* key: a path (system) or a fingerprint (mine) */
-static Entry *sys_map, *my_map; static int nsys, nmy;
+static Entry *sys_map, *my_map, *my_paths; static int nsys, nmy, npaths;   /* my_paths: the map's last answer for a path */
 static int cmp(const void *a, const void *b) { return strcmp(((Entry *)a)->key, ((Entry *)b)->key); }
 static char find(Entry *m, int n, const char *k) { Entry e = {(char *)k, 0}, *r = bsearch(&e, m, n, sizeof e, cmp); return r ? r->room : 0; }
 static void add(Entry **m, int *n, int *cap, const char *k, char room) {
@@ -105,11 +111,20 @@ static void load_mine(void) {     /* ROOM FINGERPRINT PATH; room: trusted online
     if (st.st_mtim.tv_sec == my_when.tv_sec && st.st_mtim.tv_nsec == my_when.tv_nsec && st.st_ino == my_ino && st.st_size == my_size) return;
     my_when = st.st_mtim; my_ino = st.st_ino; my_size = st.st_size;
     for (int i = 0; i < nmy; i++) free(my_map[i].key);
-    nmy = 0; static int cap;
-    FILE *f = fopen(MYMAP, "r"); char room[16], sum[80], line[PATH_MAX + 120];  /* fixed: a list or buffer size (memory, not a choice) */
-    while (f && fgets(line, sizeof line, f)) if (sscanf(line, "%15s %79s", room, sum) == 2 && strlen(sum) == 64) add(&my_map, &nmy, &cap, sum, room[0] == 'p' ? 'p' : room[0]);  /* fixed: a fingerprint is 64 letters long */
+    for (int i = 0; i < npaths; i++) free(my_paths[i].key);
+    nmy = 0; npaths = 0; static int cap, pcap;
+    FILE *f = fopen(MYMAP, "r"); char room[16], sum[80], line[PATH_MAX + 120], path[PATH_MAX];  /* fixed: a list or buffer size (memory, not a choice) */
+    while (f && fgets(line, sizeof line, f)) {
+        int k = sscanf(line, "%15s %79s %4095[^\n]", room, sum, path);  /* fixed: a path's longest length (Linux's own) */
+        if (k < 2 || strlen(sum) != 64) continue;  /* fixed: a fingerprint is 64 letters long */
+        add(&my_map, &nmy, &cap, sum, room[0]);
+        if (k == 3) {                              /* (a later line for the same path is the newer answer) */  /* fixed: three fields: room, fingerprint, path */
+            Entry *e = NULL; for (int i = 0; i < npaths; i++) if (!strcmp(my_paths[i].key, path)) e = &my_paths[i];
+            if (e) e->room = room[0]; else add(&my_paths, &npaths, &pcap, path, room[0]);
+        }
+    }
     if (f) fclose(f);
-    qsort(my_map, nmy, sizeof *my_map, cmp);
+    qsort(my_map, nmy, sizeof *my_map, cmp); qsort(my_paths, npaths, sizeof *my_paths, cmp);
 }
 
 /* Fingerprints of files already seen, so each program is read only once until it changes. */
@@ -120,7 +135,7 @@ static const char *fingerprint(int fd) {
     for (int i = 0; i < 512; i++) if (seen[i].ino == st.st_ino && seen[i].dev == st.st_dev && seen[i].size == st.st_size  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
         && seen[i].mt.tv_sec == st.st_mtim.tv_sec && seen[i].mt.tv_nsec == st.st_mtim.tv_nsec) return seen[i].sum;
     Seen *s = &seen[nseen_i++ % 512]; s->dev = st.st_dev; s->ino = st.st_ino; s->mt = st.st_mtim; s->size = st.st_size;  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
-    sha_fd(fd, s->sum); return s->sum;
+    sha_fd(fd, s->sum); if (too_slow) { s->ino = 0; s->dev = 0; return NULL; } return s->sum;
 }
 
 /* settings: read straight from the file (never a program start) */
@@ -188,7 +203,6 @@ static int real_system_file(int fd, const char *path) {
 /* The program loader (ld-linux) may start only as the helper the kernel brings in for a program it has just
  * been asked about; started by itself ("ld-linux.so PROGRAM") it would run PROGRAM without asking. */
 static struct { pid_t pid; long at; } recent[64]; static int nrecent;   /* fixed: a list size (memory, not a choice) */
-static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000 + t.tv_nsec / 1000000; }  /* fixed: thousandths of a second (a unit) */
 static int loader(const char *path) { const char *b = strrchr(path, '/'); return b && !strncmp(b + 1, "ld-linux", 8); }  /* fixed: the length of "ld-linux" */
 static int just_started(pid_t pid) {      /* was this process asked about its program a moment ago? (then the loader is its helper) */
     long t = now_ms();
@@ -204,9 +218,18 @@ static int decide(pid_t pid, int fd, const char *path, char kind) {
     if (kind == 'x') { recent[nrecent % 64].pid = pid; recent[nrecent % 64].at = now_ms(); nrecent++; }  /* fixed: the list's size */
     if (real_system_file(fd, path)) return FAN_ALLOW;           /* a system file, on the built-in map, really that file */
     if (kind == 's' && admin_only(fd, path)) return FAN_ALLOW;  /* an admin-only settings file (on the map by rule) */
-    const char *sum = fingerprint(fd); if (!sum) return FAN_DENY;
-    load_mine(); char room = find(my_map, nmy, sum);
-    if (!room && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 't'; }
+    deadline = now_ms() + setting_i("mask_check_ms", 2000);
+    const char *sum = fingerprint(fd); deadline = 0; char room;
+    if (!sum && too_slow) {                    /* (never freeze: past the time limit, the map's last answer for this path) */
+        load_mine(); room = find(my_paths, npaths, path);
+        say("SLOW", path, "-", room == 't' ? "trusted" : room == 'p' ? "private" : room == 'o' ? "online" : room == 'c' ? "cage" : room == 'b' ? "block" : "none");
+        if (!room) return FAN_DENY;
+        sum = "-";
+    } else {
+        if (!sum) return FAN_DENY;
+        load_mine(); room = find(my_map, nmy, sum);
+    }
+    if (!room && sum[0] != '-' && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 't'; }
     switch (room) {
     case 't': return FAN_ALLOW;
     case 'p': case 'o': {
@@ -269,6 +292,8 @@ int main(void) {
     if (fan < 0) { perror("mask-law: fanotify"); return 1; }
     load_system(); if (!nsys) { fprintf(stderr, "mask-law: the built-in map is missing\n"); return 1; }
     mark_all(); open_ask(); say("STARTED", "-", NULL, NULL);
+    mlockall(MCL_CURRENT | MCL_FUTURE); setpriority(PRIO_PROCESS, 0, -15);   /* (it must never wait for memory or a turn) */  /* fixed: as high as the keys' helper (golem-input) */
+    int alive = open("/run/golem/mask-law.alive", O_WRONLY | O_CREAT | O_CLOEXEC, 0644);   /* the guard watches this: stuck = restarted */
     char buf[8192] __attribute__((aligned(__alignof__(struct fanotify_event_metadata))));
     pid_t self = getpid(); time_t last = 0;
     for (;;) {
@@ -286,6 +311,7 @@ int main(void) {
                 close(m->fd);
             }
         }
+        if (alive >= 0) futimens(alive, NULL);                    /* (I'm alive: the guard checks this) */
         if (time(0) - last >= 5) { mark_all(); last = time(0); }  /* fixed: it looks for new disks to guard every 5 s */
     }
 }

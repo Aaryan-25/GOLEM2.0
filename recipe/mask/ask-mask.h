@@ -5,7 +5,8 @@
  *
  * How: first newer Linux's own check (6.14 and later: execveat with AT_EXECVE_CHECK opens the file as if
  * to run it, so mask-law gets asked exactly like for a program start). A file not marked runnable (no x)
- * can't be checked that way, so then it asks mask-law itself, over /run/golem/mask-law.sock.
+ * can't be checked that way, nor a file in my home or /tmp (nothing runs from there as a program): then it
+ * asks mask-law itself, over /run/golem/mask-law.sock.
  * No Mask running (the kitchen, inside a cage, very early in the start): there's nobody to ask, so it runs,
  * the same as for programs.
  * A file read with "." or "source" is always asked about over the socket (it isn't a program start).
@@ -15,12 +16,16 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/syscall.h>
 #include <sys/time.h>
 #include <sys/un.h>
 #include <unistd.h>
 #ifndef AT_EMPTY_PATH
 #define AT_EMPTY_PATH 0x1000
+#endif
+#ifndef ST_NOEXEC
+#define ST_NOEXEC 8      /* fixed: Linux's own number for "this disk can't run programs" */
 #endif
 #ifndef AT_EXECVE_CHECK
 #define AT_EXECVE_CHECK 0x10000
@@ -34,7 +39,9 @@ static int golem_mask_says_no(int fd, char kind)
         char *none[] = { 0 };
         if (syscall(SYS_execveat, fd, "", none, none, AT_EMPTY_PATH | AT_EXECVE_CHECK) == 0) return 0;
         int e = errno; struct stat st;
-        int not_runnable = e == EACCES && !fstat(fd, &st) && S_ISREG(st.st_mode) && !(st.st_mode & 0111);
+        struct statvfs v;                    /* (my home, /tmp: nothing runs from there as a program, so ask instead) */
+        int not_runnable = e == EACCES && !fstat(fd, &st) && S_ISREG(st.st_mode)
+                           && (!(st.st_mode & 0111) || (!fstatvfs(fd, &v) && (v.f_flag & ST_NOEXEC)));
         if (e != EINVAL && e != ENOSYS && !not_runnable) return 1; /* the Mask (or the kernel) said no */
     }
     /* Older Linux, or no x on the file: ask mask-law itself, handing it the open file. */
