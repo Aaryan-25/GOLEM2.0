@@ -11,6 +11,7 @@ poweroff      # switch off
 sh            # the command line
 
 # Disks and the system
+blkid         # tells whether a room is empty or already holds something (the first start, made safe to repeat)
 mount
 umount
 mountpoint
@@ -42,6 +43,7 @@ pgrep
 sleep
 
 # Working with text and files (used by GOLEM2.0's own scripts)
+cmp           # are two files the same? (the data room's lock header copy is refreshed only when it changed)
 cat
 cut
 sort

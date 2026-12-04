@@ -131,6 +131,10 @@ ok("the starter-pack maker (dracut) is off the system; the starter pack itself i
 send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /run/golem/rooms/box))/size); [ $n -gt 4194304 ] && mount -t exfat /run/golem/rooms/box /mnt && ls /mnt/README.TXT /mnt/GOLEM-KEY.cmd /mnt/golem-key/key.ps1 /mnt/golem-key/engine/qemu-img.exe && [ $(stat -c %s /mnt/golem-key/seed.img) -eq $((1282*1048576)) ] && echo BIGBOX-$((40+2)); umount /mnt'")
 wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
 ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, kept its files and has the Golem Key app with its seed")
+if os.environ.get("CUT_FIRST_START"):
+    send("cat /run/golem/first-start-resumed; doas sh -c 'mount -t exfat -o ro /run/golem/rooms/box /mnt && ls /mnt/packs/echo-pack.tar.xz /mnt/packs/gada-pack.tar.xz && echo PACKS-$((40+2)); umount /mnt; mount -t vfat -o ro /run/golem/rooms/start /mnt; [ -e /mnt/golem/first-start ] || echo NOTE-GONE-$((40+2)); umount /mnt; ls -d /home/lilgolemwitch && mountpoint -q /home && ! grep -q \" /home tmpfs\" /proc/mounts && echo HOME-ROOM-$((40+2))'")
+    wait("came back from the staging copy", timeout=30); wait("PACKS-42", timeout=30, password="arise"); wait("NOTE-GONE-42", timeout=30); wait("HOME-ROOM-42", timeout=30); wait("$ ")
+    ok("a first start cut off halfway (power gone) went on at the next start: the letterbox's files and packs all there, my home in the data room")
 send("laptop; laptop check")
 if wait("ALL LAPTOPS OK", "MISSING", timeout=30) != "ALL LAPTOPS OK":
     wait("$ "); fail("a laptop card's driver or firmware is missing on the system")

@@ -50,11 +50,14 @@ rooms
 # Install copy the lock to new rooms. The system room also takes it on that first start.
 KEY=/etc/golem/rooms.key
 case "$($bb cat /proc/cmdline)" in *golem.room=b*|*=golem-b\ *) here=b ;; *) here=a ;; esac
-if [ ! -s "$KEY" ] && /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev/null; then
-    $bb dd if=/dev/urandom of="$KEY" bs=64 count=1 2>/dev/null; $bb chmod 400 "$KEY"  # fixed: the room key is 64 random bytes (512 bits)
-    # fixed: the first lock uses a quick key setting (the password is changed at once to the strong one, argon2id)
-    printf 'arise' | /usr/bin/cryptsetup luksAddKey --key-file=- --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
-        "/run/golem/rooms/$here" "$KEY" 2>/dev/null
+if /usr/bin/cryptsetup isLuks "/run/golem/rooms/$here" 2>/dev/null; then
+    [ -s "$KEY" ] || { $bb dd if=/dev/urandom of="$KEY" bs=64 count=1 2>/dev/null; $bb chmod 400 "$KEY"; $bb sync; }  # fixed: the room key is 64 random bytes (512 bits)
+    # (also when a first start was cut off between making the key and adding it: done again, safely)
+    if ! /usr/bin/cryptsetup open --test-passphrase --key-file "$KEY" "/run/golem/rooms/$here" 2>/dev/null; then
+        # fixed: the first lock uses a quick key setting (the password is changed at once to the strong one, argon2id)
+        printf 'arise' | /usr/bin/cryptsetup luksAddKey --key-file=- --pbkdf pbkdf2 --pbkdf-force-iterations 1000 \
+            "/run/golem/rooms/$here" "$KEY" 2>/dev/null
+    fi
 fi
 lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the room key, and with your password too
     # fixed: the first lock uses a quick key setting (the password is changed at once to the strong one, argon2id)
@@ -72,7 +75,12 @@ lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the ro
 # On the very first start it doesn't exist yet, so it's made from the pendrive's free space.
 # Just before that, on the pendrive, the small letterbox grows into the big one (32 GB, exFAT)
 # and gets the Golem Key app ready. (Inside the app, its own pendrive gets room B here instead.)
-if [ ! -e /run/golem/rooms/data ]; then
+# A first start cut off halfway (power gone) is safe to repeat (the Auditor's item 4): the letterbox's files
+# wait in a staging copy at the far end of the pendrive (noted in the start room, golem/first-start) until
+# the new letterbox holds them; the data room is made, locked and formatted only where that isn't done yet.
+FS=/run/golem/fs-start; $bb mkdir -p $FS
+$bb mount -t vfat /run/golem/rooms/start $FS 2>/dev/null
+if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
     part=$($bb readlink -f /run/golem/rooms/start)                 # e.g. /dev/sdb1
     disk=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${part##*/}/..")")   # e.g. /dev/sdb
     newroom() {   # newroom SIZE NAME: a new room in the free space (SIZE empty = all of it)
@@ -92,7 +100,29 @@ if [ ! -e /run/golem/rooms/data ]; then
             free=$(( (total - start - 2048) / 2048 ))                             # in MB, after the letterbox's start  # fixed: 2048 sectors are 1 MB (a unit; the letterbox starts after the first MB)
             size=32768; [ $(( free / 2 )) -lt $size ] && size=$(( free / 2 ))  # fixed: the letterbox grows to 32 GB (decided 2 Dec), or half the free space on a smaller pendrive
             $bb mkdir -p /run/box /run/boxfiles
-            $bb mount -t vfat "/dev/$box" /run/box && $bb cp -a /run/box/. /run/boxfiles/ && $bb umount /run/box
+            if [ -s $FS/golem/first-start ]; then        # (a first start cut off: the files come back from the staging copy)
+                read -r soff ssize ssum < $FS/golem/first-start
+                got=$($bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
+                if [ "$got" = "$ssum" ]; then
+                    $bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb tar -xf - -C /run/boxfiles
+                    echo "GOLEM2.0: the last first start was cut off; going on from where it stopped."
+                    echo "the letterbox's files came back from the staging copy" > /run/golem/first-start-resumed
+                fi
+            elif $bb mount -t vfat "/dev/$box" /run/box; then
+                $bb cp -a /run/box/. /run/boxfiles/; $bb umount /run/box
+                # The staging copy: a tar of the letterbox's files at the far end of the pendrive (where the data
+                # room will be later), and a note of where it is. Only if it fits well past the new letterbox.
+                (cd /run/boxfiles && $bb tar -cf /run/box.tar .)
+                ssize=$(( $($bb wc -c < /run/box.tar) / 1048576 + 1 ))                 # fixed: bytes in a MB (a unit)
+                soff=$(( total / 2048 - ssize - 64 ))                                     # fixed: 2048 sectors in a MB (a unit), 64 MB kept clear of the pendrive's last bytes (the backup partition table)
+                if [ $soff -gt $(( start / 2048 + size + 1024 )) ]; then                  # fixed: at least 1 GB past the new letterbox's end
+                    $bb dd if=/run/box.tar of="$disk" bs=1M seek="$soff" conv=notrunc,fsync 2>/dev/null
+                    ssum=$($bb dd if="$disk" bs=1M skip="$soff" count="$ssize" 2>/dev/null | $bb sha256sum | $bb cut -d' ' -f1)
+                    $bb mkdir -p $FS/golem; echo "$soff $ssize $ssum" > $FS/golem/first-start.new && $bb mv $FS/golem/first-start.new $FS/golem/first-start; $bb sync
+                    echo "<2>golem: letterbox files kept safe" > /dev/kmsg     # (the test cuts the power right here)
+                fi
+                $bb rm -f /run/box.tar
+            fi
             echo ",${size}M" | /usr/bin/sfdisk -q --no-reread -N "${box##*[!0-9]}" "$disk"
             /usr/bin/partx -u "$disk" 2>/dev/null; /usr/bin/udevadm settle
             /usr/bin/mkfs.exfat -q -L GOLEMBOX "/dev/$box" >/dev/null
@@ -113,7 +143,7 @@ if [ ! -e /run/golem/rooms/data ]; then
                     # fixed: the pendrive's layout: the start room begins 1 MB in
                     lo=$(/usr/bin/losetup -f --show -o 1048576 "$seed") && $bb mkdir -p /run/seedstart && \
                         $bb mount -t vfat "$lo" /run/seedstart && { $bb mkdir -p /run/seedstart/golem
-                        echo "set default=0" > /run/seedstart/golem/room.cfg
+                        echo "set default=0" > /run/seedstart/golem/room.cfg; $bb rm -f /run/seedstart/golem/first-start
                         [ "$here" = a ] || $bb cp /run/seedstart/golem/b/* /run/seedstart/golem/a/   # (its room A = this room)
                         $bb umount /run/seedstart; }
                     [ -n "$lo" ] && /usr/bin/losetup -d "$lo"
@@ -122,13 +152,22 @@ if [ ! -e /run/golem/rooms/data ]; then
             fi
             $bb rm -rf /run/boxfiles
         fi
-        newroom "" golem-data
+        [ -e /run/golem/rooms/data ] || newroom "" golem-data
         /usr/bin/partx -a "$disk" 2>/dev/null; /usr/bin/udevadm settle; rooms
-        # Locked with the room key (below), so it opens by itself once your password opened the system.
-        lockroom /run/golem/rooms/data && /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data \
-            && /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/mapper/golem-data
     fi
 fi
+# The data room made, locked and formatted, each only if not done yet (so a cut-off first start just goes on).
+# Locked with the room key (below), so it opens by itself once your password opened the system.
+if [ -e /run/golem/rooms/data ]; then
+    if ! /usr/bin/cryptsetup isLuks /run/golem/rooms/data 2>/dev/null && [ -z "$($bb blkid /run/golem/rooms/data 2>/dev/null)" ]; then
+        lockroom /run/golem/rooms/data      # (empty and never locked: nothing on it to lose)
+    fi
+    [ -e /dev/mapper/golem-data ] || /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data 2>/dev/null
+    [ -e /dev/mapper/golem-data ] && [ -z "$($bb blkid /dev/mapper/golem-data 2>/dev/null)" ] \
+        && /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/mapper/golem-data
+    [ -e /dev/mapper/golem-data ] && $bb rm -f $FS/golem/first-start      # the first start is done: no more staging copy
+fi
+$bb umount $FS 2>/dev/null; $bb sync
 [ -e /dev/mapper/golem-data ] || /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data 2>/dev/null
 data=/dev/mapper/golem-data; [ -e "$data" ] || data=/run/golem/rooms/data                  # (an older, unlocked data room)
 if $bb mount "$data" /home 2>/dev/null; then
@@ -153,7 +192,11 @@ if $bb mount "$data" /home 2>/dev/null; then
     done
     $bb mount -o remount,noexec,nosuid,nodev /run
 else
-    echo "GOLEM2.0: data room not available; your files stay inside the system room for now."
+    # Never into the system room (the Auditor's item 4): /home is kept in memory only, and a Red alert says so.
+    $bb mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /home
+    $bb mkdir /home/lilgolemwitch; $bb chown 1000:1000 /home/lilgolemwitch   # fixed: your user's number (1000, the first user)
+    echo "GOLEM2.0: the data room couldn't be opened; nothing you save now is kept (it lives in memory only)."
+    echo "Your data room couldn't be opened, so nothing you save now is kept (it lives in memory only). Your files aren't lost: see the Rescue guide, 'The data room won't open'." >> /run/golem/check-failed
 fi
 
 stamp rooms-open
@@ -180,12 +223,12 @@ elif [ $rc = 1 ]; then
         echo "GOLEM2.0: system files in room $here changed without an update. Going back to room $other..."
         $bb sleep 3; $bb reboot -f  # fixed: 3 seconds to read the message before the restart
     fi
-    echo "System files changed without an update, in both rooms. Look at the truth log (SPELL > Truth log)." > /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
+    echo "System files changed without an update, in both rooms. Look at the truth log (SPELL > Truth log)." >> /run/golem/check-failed     # (golem-watch raises the Red alert once it runs)
 else
     # rc 2: the start room has no fingerprint for this room's file list (golem/a.sum or b.sum is missing):
     # the start check couldn't run. Never a silent skip (the Auditor, 4 Dec): a truth-log line and a Red alert.
     /usr/local/bin/mask log mask "START CHECK COULDN'T RUN in room $here: $(echo "$out" | $bb tr '\n' ' ')"
-    echo "The start check couldn't run: room $here's fingerprint (golem/$here.sum) is missing from the start room. Don't trust this start; see the Rescue guide." > /run/golem/check-failed
+    echo "The start check couldn't run: room $here's fingerprint (golem/$here.sum) is missing from the start room. Don't trust this start; see the Rescue guide." >> /run/golem/check-failed
 fi
 $bb umount /run/golem/start-room 2>/dev/null
 /usr/local/bin/mask start-chain >/dev/null 2>&1
