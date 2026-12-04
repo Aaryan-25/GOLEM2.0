@@ -1,15 +1,15 @@
 /*
  * ask-mask.h: a script runner (bash, the toolbox's sh, awk) asks the Mask before running a script file
- * it was given by name ("sh file", "bash file", "awk -f file"), so a script can't slip past the map
- * (the Council, 4 Dec). Put into their source by the cook (see build.sh, step 1b and 2c).
+ * it was given by name ("sh file", "bash file", "awk -f file"), and before reading a file with "." or
+ * "source" (the Council, 4 Dec): nothing slips past the map. Put into their source by the cook (build.sh).
  *
  * How: first newer Linux's own check (6.14 and later: execveat with AT_EXECVE_CHECK opens the file as if
  * to run it, so mask-law gets asked exactly like for a program start). A file not marked runnable (no x)
  * can't be checked that way, so then it asks mask-law itself, over /run/golem/mask-law.sock.
  * No Mask running (the kitchen, inside a cage, very early in the start): there's nobody to ask, so it runs,
  * the same as for programs.
- * Not checked (said plainly): files read with "." or "source" (GOLEM2.0's own settings files are read that
- * way), and a script piped in ("cat file | sh").
+ * A file read with "." or "source" is always asked about over the socket (it isn't a program start).
+ * Not checked (said plainly): a script piped in ("cat file | sh") or typed in.
  */
 #include <errno.h>
 #include <string.h>
@@ -26,22 +26,24 @@
 #define AT_EXECVE_CHECK 0x10000
 #endif
 
-/* 1 = the Mask says no (don't run it); 0 = run it. */
-static int golem_mask_says_no(int fd)
+/* kind: 'x' a script to run, 's' a file read with "." or "source". 1 = the Mask says no; 0 = go on. */
+static int golem_mask_says_no(int fd, char kind)
 {
     if (fd < 0) return 0;
-    char *none[] = { 0 };
-    if (syscall(SYS_execveat, fd, "", none, none, AT_EMPTY_PATH | AT_EXECVE_CHECK) == 0) return 0;
-    int e = errno; struct stat st;
-    int not_runnable = e == EACCES && !fstat(fd, &st) && S_ISREG(st.st_mode) && !(st.st_mode & 0111);
-    if (e != EINVAL && e != ENOSYS && !not_runnable) return 1;     /* the Mask (or the kernel) said no */
+    if (kind == 'x') {
+        char *none[] = { 0 };
+        if (syscall(SYS_execveat, fd, "", none, none, AT_EMPTY_PATH | AT_EXECVE_CHECK) == 0) return 0;
+        int e = errno; struct stat st;
+        int not_runnable = e == EACCES && !fstat(fd, &st) && S_ISREG(st.st_mode) && !(st.st_mode & 0111);
+        if (e != EINVAL && e != ENOSYS && !not_runnable) return 1; /* the Mask (or the kernel) said no */
+    }
     /* Older Linux, or no x on the file: ask mask-law itself, handing it the open file. */
     int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0); if (s < 0) return 0;
     struct sockaddr_un a = { .sun_family = AF_UNIX }; strcpy(a.sun_path, "/run/golem/mask-law.sock");
     if (connect(s, (struct sockaddr *)&a, sizeof a)) { close(s); return 0; }   /* no Mask running */
     struct timeval tv = { 5, 0 };                                  /* (never hang: a stuck Mask = no) */
     setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-    char c = '?', ans = 'n'; struct iovec io = { &c, 1 };
+    char c = kind, ans = 'n'; struct iovec io = { &c, 1 };
     union { char b[CMSG_SPACE(sizeof(int))]; struct cmsghdr h; } u; memset(&u, 0, sizeof u);
     struct msghdr m = { .msg_iov = &io, .msg_iovlen = 1, .msg_control = u.b, .msg_controllen = sizeof u.b };
     struct cmsghdr *h = CMSG_FIRSTHDR(&m);

@@ -329,6 +329,23 @@ send("printf 'echo hi\\n' > ~/gap2.sh; sh ~/gap2.sh 2>&1 | grep -q 'the Mask sto
 wait("STOPPED-42", timeout=30); wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("the script gap is closed: sh, bash and awk ask the Mask before running a script file (with or without x); once mapped Trusted it runs")
+# "." and source ask the Mask too; admin-only settings count as on the map; trust what I make (the Council, 4 Dec):
+# a file copied in is stopped; /etc/profile reads; a file I write in GADA's terminal goes on the map by itself
+# (Private, with a truth-log line) and my shell may read it, but as a script it still runs only in its room.
+send("printf 'GAPVAR=read-$((40+2))\\n' | cat > ~/src.sh; sleep 2; . ~/src.sh")
+wait("the Mask stopped", timeout=30); wait("$ ")
+send("echo X${GAPVAR}Y-$((40+2)); . /etc/profile; echo PROF-$((40+2))")
+if wait("XY-42", "Xread-42Y-42", timeout=30) != "XY-42": fail("a copied-in file was read with . without being on the map")
+wait("PROF-42", timeout=30); wait("$ ")
+send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gm.log & sleep 6"); wait("$ ", timeout=30)
+send("printf 'printf \"GAPVAR=mine-\\$((40+2))\\\\n\" > ~/mine.sh\\n' > /tmp/gada-type-now; sleep 4"); wait("$ ", timeout=30)
+mon("sendkey ctrl-shift-q"); time.sleep(3)
+send("cat ~/mine.sh; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh 2>&1 | grep -c 'Mask stopped'")
+wait("V=mine-42", timeout=30); wait("$ ")
+send("doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF (you made it): /home/lilgolemwitch/mine.sh -> Private\" && grep -q \"^private .* /home/lilgolemwitch/mine.sh\" /home/.mask/map.txt && echo AUTOMAP-$((40+2))'")
+wait("AUTOMAP-42", timeout=30, password="arise"); wait("$ ")
+send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
+ok("'.' and source ask the Mask: a copied-in file is stopped, admin-only settings read; a file I made in GADA's terminal went on the map by itself (Private) and my shell read it")
 send("printf 'MZ..' > /tmp/game.txt; echo hello > /tmp/note.txt; doas sh -c '/usr/local/bin/mask door /tmp/game.txt; /usr/local/bin/mask door /tmp/note.txt && echo DOOR-$((40+2))'")
 wait("Stopped at the door: game.txt is a Windows program", timeout=30, password="arise"); wait("DOOR-42", timeout=20); wait("$ ")
 ok("the door to Windows: a Windows program (even named .txt) needs my yes; a plain file goes through")
@@ -611,8 +628,11 @@ ok("the terminal: blocks with x for failures, error lines, the careful warning, 
 # alert is dark red by default, with a setting for black and white.
 send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gh.log & sleep 6"); wait("$ ", timeout=30)
 mon("sendkey alt-h"); time.sleep(1)
-send("printf 'namaste ' > /tmp/gada-type-now"); wait("$ "); time.sleep(3); d = drawn("gada")
-if "नमस्ते" not in d: print(d[-1500:]); fail("phonetic Hindi didn't turn namaste into नमस्ते")
+send("printf 'namaste ' > /tmp/gada-type-now"); wait("$ "); time.sleep(3)
+# (Hindi letters don't survive the text port, so the check looks for नमस्ते's bytes inside: on a terminal
+#  line, not only in the typing preview)
+send("touch /tmp/gada-dump-now; sleep 2; w=$(printf '\\340\\244\\250\\340\\244\\256\\340\\244\\270\\340\\245\\215\\340\\244\\244\\340\\245\\207'); grep -F \"$w\" /tmp/gada-drawn.txt | grep -v 'namaste;' | grep -q . && echo YESHINDI-$((40+2)) || echo NOHINDI-$((40+2))")
+if wait("YESHINDI-42", "NOHINDI-42", timeout=30) != "YESHINDI-42": print(drawn("gada")[-1500:]); fail("phonetic Hindi didn't turn namaste into नमस्ते")
 mon("sendkey ctrl-u"); time.sleep(0.3); mon("sendkey alt-h"); time.sleep(0.5); mon("sendkey ctrl-shift-q"); time.sleep(2)
 send("echo $(/usr/local/bin/golem-setting hindi_typing) $(/usr/local/bin/golem-setting red_alert) SET-$((40+2))")
 wait("phonetic dark-red SET-42", timeout=20); wait("$ ")

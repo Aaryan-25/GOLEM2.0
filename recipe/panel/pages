@@ -228,8 +228,9 @@ map.show)   # the map is the law: what was stopped waits here for one answer (th
     [ -s $q ] && $bb sort -t"$(printf '\t')" -k3,3 -u $q | while IFS="$(printf '\t')" read -r when path sum sug; do
         [ -f "$path" ] || continue
         txt "${path##*/}" "suggested: $sug" "Stopped: it isn't on the map ($path). Give it a room:"
-        for r in trusted online private cage block; do
-            row "   $r$([ $r = "$sug" ] && echo '  (suggested)')" "" "$r $sum" "$r: $(case $r in trusted) echo 'runs anywhere, sees your files';; online) echo 'the internet, its own folder only';; private) echo 'no internet, its own folder only';; cage) echo 'only inside a cage (a whole pretend computer)';; block) echo 'never runs';; esac)"
+        # (the suggested room comes first, so Enter accepts it: the Mask's keys, the Council, 4 Dec)
+        for r in $sug $(echo trusted online private cage block | $bb tr ' ' '\n' | $bb grep -vx "$sug"); do
+            row "   $r$([ $r = "$sug" ] && echo '  (suggested: Enter)')" "" "$r $sum" "$r: $(case $r in trusted) echo 'runs anywhere, sees your files';; online) echo 'the internet, its own folder only';; private) echo 'no internet, its own folder only';; cage) echo 'only inside a cage (a whole pretend computer)';; block) echo 'never runs';; esac)"
         done
     done
     [ -s $q ] || txt "Nothing waiting" "" "Anything new that wants to run is stopped first and asked about here."

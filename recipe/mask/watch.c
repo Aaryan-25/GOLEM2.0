@@ -148,10 +148,12 @@ static void law_queue(void) {
         char *sum = strchr(path, '\t'); if (!sum) continue; *sum++ = 0; char *extra = strchr(sum, '\t'); if (!extra) continue; *extra++ = 0;
         char short_sum[17]; snprintf(short_sum, sizeof short_sum, "%s", sum);
         if (!strcmp(kind, "STARTED")) { truth("the map is the law: nothing runs that isn't on it"); continue; }
+        if (!strcmp(kind, "AUTO")) {           /* trust what I make: no question, no alert, one truth-log line */
+            snprintf(line, sizeof line, "ON THE MAP BY ITSELF (you made it): %s -> Private (fingerprint %s)", path, short_sum); truth(line); continue; }
         if (!strcmp(kind, "ASK")) {
             snprintf(line, sizeof line, "NOT ON THE MAP, stopped: %s (fingerprint %s; suggested room: %s)", path, short_sum, extra); truth(line);
             FILE *a = fopen("/home/.mask/asks.txt", "a"); if (a) { fprintf(a, "%ld\t%s\t%s\t%s\n", (long)time(0), path, sum, extra); fclose(a); }
-            snprintf(line, sizeof line, "Stopped: %s isn't on the map. Give it a room: MIMIC > The map (suggested: %s).", path, extra);
+            snprintf(line, sizeof line, "Stopped: %s isn't on the map. MIMIC > The map: Enter gives it the suggested room (%s).", path, extra);
         } else if (!strcmp(kind, "ROOM")) {
             snprintf(line, sizeof line, "STOPPED OUTSIDE ITS ROOM: %s (its room: %s)", path, extra); truth(line);
             snprintf(line, sizeof line, "Stopped: %s runs only in the %s room (mask run %s).", path, extra, path);
@@ -167,24 +169,30 @@ static void law_queue(void) {
     if (f) fclose(f);
     unlink("/run/golem/mask-law.work");
 }
-/* Where new files came from, for the map's suggested room: written from GADA (or its terminal) ->
- * Private; downloaded -> Cage. */
+/* Where new files came from, for the map (the newest record counts): written or changed by me in GADA (or
+ * its terminal) -> "gada", by my settings (FATE, golem-setting) -> "settings": both go on the map by
+ * themselves, into Private (the Council, 4 Dec: trust what I make). Downloaded -> "download"; copied in
+ * (cp, mv, tar, cat, unzip...: it may come from a USB stick or outside) -> "copied": both are asked about. */
 static void origin(pid_t pid, const char *path) {
-    if ((!starts(path, "/home/") && !starts(path, "/tmp/")) || starts(path, "/home/.mask/")) return;
+    if ((!starts(path, "/home/") && !starts(path, "/tmp/") && !starts(path, "/etc/golem/")) || starts(path, "/home/.mask/")) return;
     static const char *DL[] = { "curl", "wget", "rsync", "git", "git-remote-http", "tailscaled", "scp", "nc", 0 };
+    static const char *COPY[] = { "cp", "mv", "tar", "cat", "dd", "install", "unzip", "unxz", "gunzip", "xz", "gzip", "zstd", "cpio", "busybox", 0 };
     const char *from = NULL; pid_t p = pid;
     for (int depth = 0; depth < 12 && p > 1 && !from; depth++) {
         char c[64]; comm_of(p, c, sizeof c);
-        if (!strcmp(c, "gada")) from = "gada";
-        else if (depth == 0) for (int i = 0; DL[i]; i++) if (!strcmp(c, DL[i])) from = "download";
+        if (depth == 0) { for (int i = 0; DL[i]; i++) if (!strcmp(c, DL[i])) from = "download";
+                          for (int i = 0; COPY[i] && !from; i++) if (!strcmp(c, COPY[i])) from = "copied"; }
+        if (!from && !strcmp(c, "gada")) from = "gada";
+        if (!from && (!strcmp(c, "panel") || !strcmp(c, "golem-setting"))) from = "settings";
         char sp[64], buf[512]; snprintf(sp, sizeof sp, "/proc/%d/stat", p); FILE *f = fopen(sp, "r"); if (!f) break;
         size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0; char *rp = strrchr(buf, ')'); if (!rp) break;
         if (sscanf(rp + 2, "%*c %d", &p) != 1) break;
     }
     if (!from) return;
-    static char done[64][PATH_MAX]; static int nd;                     /* (each file once, not at every save) */
-    for (int i = 0; i < 64; i++) if (!strcmp(done[i], path)) return;
-    snprintf(done[nd++ % 64], PATH_MAX, "%s", path);
+    static char done[64][PATH_MAX + 16]; static int nd;                /* (each file and kind once, not at every save) */
+    char key[PATH_MAX + 16]; snprintf(key, sizeof key, "%s %s", from, path);
+    for (int i = 0; i < 64; i++) if (!strcmp(done[i], key)) return;
+    snprintf(done[nd++ % 64], sizeof done[0], "%s", key);
     FILE *o = fopen("/home/.mask/origin.txt", "a"); if (o) { fprintf(o, "%s %s\n", from, path); fclose(o); }
 }
 

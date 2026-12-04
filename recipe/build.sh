@@ -23,11 +23,12 @@ echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/$BB
 tar -xjf /tmp/$BB.tar.bz2 -C /tmp
 HERE=$(pwd); cd /tmp/$BB
 # The map's script gap (the Council, 4 Dec): sh and awk ask the Mask before running a script file they're
-# given by name (mask/ask-mask.h). "." and the start files aren't checked (settings are read that way).
+# given by name, and sh before reading a file with "." (mask/ask-mask.h; 0x78 = x, a script; 0x73 = s, read
+# with "."). A login's start file the Mask refuses is skipped with a message (so you can't be locked out).
 sh "$HERE/mask/patch-runner.sh" shell/ash.c '\tsetinputfd(fd, flags & INPUT_PUSH_FILE);' \
-    '\tif (!(flags & INPUT_PUSH_FILE) && golem_mask_says_no(fd)) { exitstatus = 126; ash_msg_and_raise_error("the Mask stopped %s: not on the map (it asks you its room)", fname); }' "$HERE" || exit 1
+    '\tif (golem_mask_says_no(fd, (flags & INPUT_PUSH_FILE) ? 0x73 : 0x78)) { close(fd); if (flags & INPUT_NOFILE_OK) { ash_msg("the Mask skipped %s: not on the map", fname); fd = -1; goto out; } exitstatus = 126; ash_msg_and_raise_error("the Mask stopped %s: not on the map (it asks you its room)", fname); }' "$HERE" || exit 1
 sh "$HERE/mask/patch-runner.sh" editors/awk.c 'fd = xopen_stdin(g_progname);' \
-    'if (golem_mask_says_no(fd)) bb_error_msg_and_die("the Mask stopped %s: not on the map (it asks you its room)", g_progname);' "$HERE" || exit 1
+    'if (golem_mask_says_no(fd, 0x78)) bb_error_msg_and_die("the Mask stopped %s: not on the map (it asks you its room)", g_progname);' "$HERE" || exit 1
 make -s allnoconfig                                    # start with every tool switched off
 for t in $(sed 's/#.*//' "$HERE/toolbox.txt"); do      # switch on each tool on the list
     c=CONFIG_$(echo "$t" | tr 'a-z' 'A-Z')
@@ -220,13 +221,16 @@ if [ "$BASH_SUM" = PIN_ME ]; then echo "NOT PINNED YET: $BASH_V.tar.gz has finge
 else echo "$BASH_SUM  /tmp/$BASH_V.tar.gz" | sha256sum -c - || exit 1; fi
 tar -xzf /tmp/$BASH_V.tar.gz -C /tmp
 (cd /tmp/$BASH_V && sh "$HERE/mask/patch-runner.sh" shell.c 'if ((fd < 0) && (errno == ENOENT) && (absolute_program (filename) == 0))' \
-        '  if (golem_mask_says_no (fd)) { internal_error ("%s: the Mask stopped it: not on the map (it asks you its room)", filename); exit (126); }' "$HERE" \
+        '  if (golem_mask_says_no (fd, 0x78)) { internal_error ("%s: the Mask stopped it: not on the map (it asks you its room)", filename); exit (126); }' "$HERE" \
+    && sh "$HERE/mask/patch-runner.sh" builtins/evalfile.c 'if (fd < 0 || (fstat (fd, &finfo) == -1))' \
+        '  if (fd >= 0 && golem_mask_says_no (fd, 0x73)) { close (fd); fd = -1; errno = EPERM; }' "$HERE" \
     && ./configure -q --prefix=/usr --without-bash-malloc --disable-nls --with-curses >/tmp/bash-build.log 2>&1 && make -s -j"$(nproc)" >>/tmp/bash-build.log 2>&1 \
     && strip bash && cp bash "$ROOT/usr/bin/bash") || { tail -n 30 /tmp/bash-build.log; echo "bash with the Mask's check didn't build"; exit 1; }
 echo "bash: built with the Mask's check ($($ROOT/usr/bin/bash --version | head -n 1))"
 cp files/inittab "$ROOT/etc/inittab"
 cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
+cp files/grubenv.sh "$ROOT/etc/golem/grubenv.sh"     # (the boot menu's note, written at the end of each start)
 cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/serial-login"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
@@ -366,6 +370,7 @@ mcopy -i /tmp/start.img /tmp/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/vmlinuz")" ::/golem/a/vmlinuz
 mcopy -i /tmp/start.img "$(readlink -f "$ROOT/boot/initramfs.img")" ::/golem/a/initramfs.img
 mcopy -i /tmp/start.img /tmp/a.sum ::/golem/a.sum
+sh files/grubenv.sh 0 > /tmp/grubenv && mcopy -i /tmp/start.img /tmp/grubenv ::/golem/grubenv   # (the boot menu's "last start" note)
 echo "Start room: kernel $(du -m "$(readlink -f "$ROOT/boot/vmlinuz")" | cut -f1) MB, starter pack $(du -m "$(readlink -f "$ROOT/boot/initramfs.img")" | cut -f1) MB (per room)" | tee -a "$OUT/parts-received.txt"
 # The letterbox (small here): a normal room Windows can open. Holds the boot diary, takes your token file,
 # and carries the Golem Key app (GOLEM-KEY.cmd + golem-key/). Just big enough for them here: the first

@@ -15,7 +15,13 @@
  * (/run/golem/mask-law.queue) that mask-watch turns into truth-log lines and Red alerts.
  * Scripts handed to a script runner by name ("sh file", "bash file", "awk -f file"): the runners ask too
  * (see ask-mask.h): through the kernel's own check, which lands here like a program start, or, for a
- * file without x, through /run/golem/mask-law.sock, answered here with the same rules.
+ * file without x, through /run/golem/mask-law.sock, answered here with the same rules. Files read with
+ * "." or "source" are asked about over the socket too (the Council, 4 Dec): on the map like scripts, plus
+ * the admin-only settings files (root's, nobody else may change them, on GOLEM2.0's own disks: /etc and
+ * the data room's admin folders) count as on the map by that rule; my own files may be read by my shells.
+ * Trust what I make (the Council, 4 Dec): a file I wrote or changed myself (in GADA or its terminal, or my
+ * settings) that isn't on the map yet goes on it by itself, into the Private room, with a truth-log line;
+ * downloads, USB sticks, copies and anything from outside are stopped and asked about.
  */
 #define _GNU_SOURCE
 #include <fcntl.h>
@@ -141,26 +147,47 @@ static int in_room(pid_t pid, const char *room) {
     if (f) fclose(f);
     return in;
 }
+static int removable(int fd) {  /* a USB stick's kind of disk (FAT, exFAT, NTFS) */
+    struct statfs fs;
+    return !fstatfs(fd, &fs) && (fs.f_type == 0x4d44 || fs.f_type == 0x2011BAB0 || fs.f_type == 0x5346544e || fs.f_type == 0x7366746e);
+}
+static const char *origin_of(const char *path) {     /* the newest record of where the file came from, or "" */
+    static char from[32]; char l[PATH_MAX + 40], f[32], p[PATH_MAX]; from[0] = 0;
+    FILE *o = fopen("/home/.mask/origin.txt", "r");
+    while (o && fgets(l, sizeof l, o)) if (sscanf(l, "%31s %4095[^\n]", f, p) == 2 && !strcmp(p, path)) snprintf(from, sizeof from, "%s", f);
+    if (o) fclose(o);
+    return from;
+}
+static int mine(const char *path, int fd) {         /* written or changed by me: in GADA (or its terminal), or my settings */
+    if (removable(fd) || !strncmp(path, "/run/media/", 11) || !strncmp(path, "/mnt/", 5)) return 0;
+    const char *f = origin_of(path); return !strcmp(f, "gada") || !strcmp(f, "settings");
+}
 static const char *suggest(const char *path, int fd) {  /* by where it came from */
-    struct statfs fs; if (!fstatfs(fd, &fs) && (fs.f_type == 0x4d44 || fs.f_type == 0x2011BAB0 || fs.f_type == 0x5346544e || fs.f_type == 0x7366746e))
-        return "cage";                                          /* a USB stick's kind of disk (FAT, exFAT, NTFS) */
-    if (!strncmp(path, "/run/media/", 11) || !strncmp(path, "/mnt/", 5)) return "cage";
-    FILE *f = fopen("/home/.mask/origin.txt", "r"); char l[PATH_MAX + 40], from[32] = "", p[PATH_MAX];
-    while (f && fgets(l, sizeof l, f)) if (sscanf(l, "%31s %4095[^\n]", from, p) == 2 && !strcmp(p, path)) break; else from[0] = 0;
-    if (f) fclose(f);
-    if (!strcmp(from, "gada")) return "private";
-    return "cage";                                              /* downloaded, or not known: the strongest */
+    if (removable(fd) || !strncmp(path, "/run/media/", 11) || !strncmp(path, "/mnt/", 5)) return "cage";
+    return mine(path, fd) ? "private" : "cage";         /* downloaded, copied in, or not known: the strongest */
+}
+static int admin_only(int fd, const char *path) {   /* a settings file only admin can change, on GOLEM2.0's own disks */
+    struct stat st;
+    return !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_uid == 0 && !(st.st_mode & 022) && !removable(fd)
+        && (!strncmp(path, "/etc/", 5) || !strncmp(path, "/home/.", 7));
+}
+static void auto_map(const char *sum, const char *path) {   /* trust what I make: onto my map, room Private */
+    int f = open(MYMAP, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600); if (f < 0) return;
+    dprintf(f, "private %s %s\n", sum, path); close(f); say("AUTO", path, sum, "private");
 }
 
-static int decide(pid_t pid, int fd, const char *path) {
+/* kind: 'x' a program or script to run, 's' a file a shell reads with "." or "source". */
+static int decide(pid_t pid, int fd, const char *path, char kind) {
     if (find(sys_map, nsys, path)) return FAN_ALLOW;           /* a system file, on the built-in map */
+    if (kind == 's' && admin_only(fd, path)) return FAN_ALLOW;  /* an admin-only settings file (on the map by rule) */
     const char *sum = fingerprint(fd); if (!sum) return FAN_DENY;
     load_mine(); char room = find(my_map, nmy, sum);
+    if (!room && mine(path, fd)) { auto_map(sum, path); load_mine(); room = 'p'; }
     switch (room) {
     case 't': return FAN_ALLOW;
     case 'p': case 'o': {
         const char *r = room == 'p' ? "private" : "online";
-        if (in_room(pid, r)) return FAN_ALLOW;
+        if (kind == 's' || in_room(pid, r)) return FAN_ALLOW;   /* (my own files may be read by my shells) */
         say("ROOM", path, sum, r); return FAN_DENY; }
     case 'c': say("CAGE", path, sum, "cage"); return FAN_DENY;
     case 'b': say("BLOCKED", path, sum, "block"); return FAN_DENY;
@@ -189,7 +216,7 @@ static void answer_ask(void) {
             char p[64], path[PATH_MAX] = "?"; snprintf(p, sizeof p, "/proc/self/fd/%d", fd);
             ssize_t k = readlink(p, path, sizeof path - 1); if (k > 0) path[k] = 0;
             struct stat st;
-            if (!fstat(fd, &st) && S_ISREG(st.st_mode) && decide(who.pid, fd, path) == FAN_ALLOW) ans = 'y';
+            if (!fstat(fd, &st) && S_ISREG(st.st_mode) && decide(who.pid, fd, path, ch == 's' ? 's' : 'x') == FAN_ALLOW) ans = 'y';
             close(fd);
         }
     }
@@ -230,7 +257,7 @@ int main(void) {
                 if (m->fd < 0) continue;
                 char p[64], path[PATH_MAX] = "?"; snprintf(p, sizeof p, "/proc/self/fd/%d", m->fd);
                 ssize_t k = readlink(p, path, sizeof path - 1); if (k > 0) path[k] = 0;
-                struct fanotify_response r = { m->fd, m->pid == self ? FAN_ALLOW : decide(m->pid, m->fd, path) };
+                struct fanotify_response r = { m->fd, m->pid == self ? FAN_ALLOW : decide(m->pid, m->fd, path, 'x') };
                 if (write(fan, &r, sizeof r) < 0) perror("mask-law: answer");
                 close(m->fd);
             }

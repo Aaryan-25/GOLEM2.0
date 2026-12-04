@@ -13,7 +13,7 @@ Status: ✅ done · 🔨 being worked on · ⏳ next · 💤 later
 
 ## The first flash (settled 3 Dec night: flash sooner, polish through updates)
 **Must be done before the first flash** (safety and basics): everything the Builder built, merged into main, with the faster tests; **the map** complete enough that the Mask runs everything GOLEM2.0 needs; **never hang** (memory guard and compressed memory, me first and heavy jobs last, the rescue key, limits for rooms and cages); a basic **goal board** as the kitchen's gate (every file mapped, every download fingerprinted, the main tests); a self-check that my files and password are safe (encryption, saves, the locked system, the map law, signed updates) so I can't be locked out or lose anything.
-**Also before the first flash (4 Dec):** the map's script gap closed: GOLEM2.0's script runners (bash, the toolbox's sh, awk) ask the Mask before running a script file they're given (newer Linux's built-in check where possible), so `sh file` can't slip past the map. **Hindi typing: phonetic** (type how it sounds: `namaste` → नमस्ते), with InScript as a setting. **Red alert stays dark red** (the one colour in GOLEM2.0, because it's an alert; a setting can make it black and white).
+**Also before the first flash (4 Dec):** the map's script gap closed: GOLEM2.0's script runners (bash, the toolbox's sh, awk) ask the Mask before running a script file they're given (newer Linux's built-in check where possible), so `sh file` can't slip past the map. **The boot menu is hidden** (starts at once; hold Esc to see it; it shows by itself if the last start failed). **`.`/`source` ask the Mask too** (every sourced file on the map). **The Mask's keys:** Enter accepts its suggested room; **trust what I make**: files I write or change myself (in GADA, the terminal, my settings) are accepted automatically into the Private room, with a truth-log line each time; downloads, USB files and anything from outside always ask. **Hindi typing: phonetic** (type how it sounds: `namaste` → नमस्ते), with InScript as a setting. **Red alert stays dark red** (the one colour in GOLEM2.0, because it's an alert; a setting can make it black and white).
 **After the first flash, as updates** (through `doas update`, into the other room; no more flashing): the snap timing targets; the clean-code pass; every setting and the deep Info layer checked everywhere; the full goal board; the full self-audit of Echo, the Lab, GADA and the terminal; the Auditor (a short version may run before the flash). The FINISHER keeps a written list of what's left in PLAN.md.
 
 ## The proper build (the full list, now reached through the first flash plus updates)
@@ -268,9 +268,13 @@ Reports in plain words, newest first. Nothing is published; main changes only wh
 - The Red alert's colour has its own setting; the general black-and-white filter no longer changes it.
 - bash is built from source (same version as Void's) only for the Mask's script check.
 
-❓ for the Council:
-- The boot menu waits 5 s (half the 10 s cold-start target): keep 5 s, make it 1 s, or hide it (Esc shows it)? (It's something you use, so it waits for you.)
-- Should `.`/`source` also ask the Mask? It would need every settings file on the map; for now it doesn't.
+- **The Council's answers (4 Dec, 11:08), built:**
+  - **The boot menu is hidden**: GOLEM2.0 starts at once (GRUB waits 1 invisible second: hold Esc to see the menu). The start room keeps a tiny note: the menu writes "a start began", GOLEM2.0 writes "it finished" at the end of every start; if the last start didn't finish, the menu shows by itself for 10 seconds.
+  - **`.`/`source` ask the Mask too** (sh and bash): on the map like scripts. Admin-only settings files (root's, nobody else may change them, on GOLEM2.0's own disks: /etc and the data room's admin folders) count as on the map by that rule, because they change while GOLEM2.0 runs (your token, your settings). A refused start file of a login is skipped with a message, so you can't be locked out of the login.
+  - **The Mask's keys**: on MIMIC > The map the suggested room comes first, so Enter accepts it. **Trust what I make**: a file written or changed in GADA or its terminal, or by my settings, goes on the map by itself into Private, with a truth-log line ("ON THE MAP BY ITSELF"); downloads, USB sticks and copies (cp, mv, tar, cat, unzip…) are stopped and asked about. My own shells may read my own (Private) files with `.`.
+
+❓ for the Council (new, 4 Dec):
+- **My own scripts and the Private room.** Files I make go to Private, but a Private program can't see my files and runs only inside its room. So a script I write in GADA and run with `sh file` or F5 is stopped ("runs only in the Private room") until I give it Trusted on the map page. Options: (a) files I make go to **Trusted** instead (they run anywhere, see my files; downloads and USB still ask); (b) keep **Private** and GADA's F5 runs them in the Private room (they see only that room's folder, not my files); (c) keep it as it is (one Enter-free choice on the map page per new script). I'd pick (a): it's what "trust what I make" sounds like, and everything from outside still asks.
 
 ## SPEED (branch `speed`, from builder ec5151a): never hang, quick as a snap
 ⏸️ **Stopped by Aaryan (3 Dec, 18:29) after step 1's first part. Nothing cooked or tested yet; no "before" numbers yet.**
@@ -290,7 +294,7 @@ Next, when Aaryan says go: hook tests/speed.py into test.yml, cook + test for th
 New files for MAPPER: `recipe/speed/speed.h` (the stopwatch, built into the panel and GADA), `tests/speed.py` (the goal board's speed and stress test).
 
 ## Waiting on me (Aaryan)
-- FINISHER (via the Council): the boot menu wait (5 s now: keep, 1 s, or hidden with Esc). A minute.
+- FINISHER (via the Council): my own scripts and the Private room (❓ in the Finisher section). A minute.
 Each chat that needs me adds a line here: which chat, what, how long it takes.
 - 💤 When the proper build is ready (not before): flash it, start the Dell and the Asus from the pendrive once each and go online (the part lists send themselves), then try the Golem Key app in Windows
 - 💤 Make the GitHub token for golem-reports (only needed from the proper build on)

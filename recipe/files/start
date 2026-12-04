@@ -227,4 +227,8 @@ vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2
 # The Mask: system files locked (read-only until the next update), the kernel locked down.
 /usr/local/bin/mask lock >/dev/null 2>&1
 /usr/local/bin/mask harden >/dev/null 2>&1
+# The boot menu's note: this start finished, so the menu stays hidden next time (the Council, 4 Dec).
+$bb mkdir -p /run/golem/start-room && $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room 2>/dev/null && {
+    [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && /bin/sh /etc/golem/grubenv.sh 0 > /run/golem/start-room/golem/grubenv
+    $bb umount /run/golem/start-room; }
 stamp end
