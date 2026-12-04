@@ -243,3 +243,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **The Auditor keeps its report** as AUDIT.md on its own `audit` branch.
 - **The Finisher's open questions: the Finisher takes its own suggestions**, writes each as 📝 decided by itself, and tells me.
 - **The first flash is the last update** (18:59): only tests after this. All documentation before the flash (including a flashing guide); Bluetooth in (off at start, pairing asks me); no online backer: no update checks, no Tailscale relays, nothing phones home; `doas update` only for a signed file I bring myself; everything planned for "after" is done now or written in the Developer guide as known limits.
+- **`doas report` and `doas task`** (5 Dec, 00:18): left to the Finisher; whatever it chose stays.
