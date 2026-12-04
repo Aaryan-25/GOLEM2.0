@@ -429,7 +429,7 @@ wait("PIPE-42", timeout=30); wait("$ ")
 time.sleep(3)   # (the Mask's watch writes its lines every 2 s)
 send("doas sh -c '/usr/local/bin/mask truth 60 | grep -c \"piped into a shell\" | sed s/^/PIPEDLOG$((40+2))=/; rm -f /run/golem/alert'")
 if wait("PIPEDLOG42=0", "PIPEDLOG42=", timeout=30, password="arise") == "PIPEDLOG42=0":
-    wait("$ "); send("doas sh -c '/usr/local/bin/mask truth 12; cat /run/golem/mask-law.queue /run/golem/mask-law.work 2>&1 | tail -n 5'"); time.sleep(5)
+    wait("$ "); send("doas sh -c '/usr/local/bin/mask truth 12; cat /run/golem/mask-law.queue /run/golem/mask-law.work 2>&1 | tail -n 5'; echo DIAG-END-$((40+2))"); wait("DIAG-END-42", timeout=30, quiet=True)
     fail("a stopped piped script left no truth-log line")
 wait("$ ")
 ok("a script piped into sh or bash (or fed from a file) is asked about: not on the map, stopped; the same text as a mapped file runs")
@@ -449,7 +449,7 @@ send("printf 'printf \"GAPVAR=term-\\\\$((40+2))\\\\\\\\n\" > ~/termmade.sh\\n' 
 mon("sendkey ctrl-shift-q"); time.sleep(3)
 send("cat ~/termmade.sh; . ~/termmade.sh"); wait("the Mask stopped", timeout=30); wait("$ ")
 # Saved in GADA's editor -> on the map by itself (Trusted, with a truth-log line): my shell reads it and it runs.
-send("printf '' > ~/mine.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/mine.sh 2>/tmp/gm2.log & sleep 7; printf 'GAPVAR=mine-\\$((40+2))\\n' > /tmp/gada-paste-now; i=0; while [ -e /tmp/gada-paste-now ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 1"); wait("$ ", timeout=30)
+send("printf '' > ~/mine.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/mine.sh 2>/tmp/gm2.log & sleep 7; printf 'GAPVAR=mine-$((40+2))\\n' > /tmp/gada-paste-now; i=0; while [ -e /tmp/gada-paste-now ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 1"); wait("$ ", timeout=30)
 mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
 send("cat ~/mine.sh; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh && echo RAN-MINE-$((40+2))")
 wait("V=mine-42", timeout=30); wait("RAN-MINE-42", timeout=30); wait("$ ")
@@ -783,8 +783,11 @@ send("doas sh -c '/usr/local/bin/golem-setting reset bw >/dev/null; /usr/local/b
 if not (warm and grey): fail(f"the text screens weren't tinted (night light warm: {warm}, black and white grey: {grey})")
 ok("the black-and-white filter (off at first, on MIMIC) and the night light also tint the text screens")
 # The other text screens (Alt+F2 ... Alt+F6) each show a login that asks the password (never by itself).
-send("doas sh -c 'for p in /proc/[0-9]*; do [ \"$(cat $p/comm 2>/dev/null)\" = login ] && readlink $p/fd/0; done' | grep -c '^/dev/tty[2-6]$' | sed s/^/GETTYS$((40+2))=/")
+send("doas sh -c 'for p in /proc/[0-9]*; do readlink $p/fd/0; done' | grep '^/dev/tty[2-6]$' | sort -u | wc -l | sed s/^/GETTYS$((40+2))=/")
 wait("GETTYS42=5", timeout=30, password="arise"); wait("$ ")
+send("doas sh -c 'for p in /proc/[0-9]*; do case $(readlink $p/fd/0) in /dev/tty[2-6]) cat $p/comm;; esac; done' | grep -cxE 'sh|bash|ash' | sed s/^/SHELLS$((40+2))=/")
+if wait("SHELLS42=0", "SHELLS42=", timeout=30, password="arise") != "SHELLS42=0": fail("a text screen (2 to 6) logged in by itself")
+wait("$ ")
 ok("Alt+F2 ... Alt+F6: a login on each text screen, and it asks the password")
 # The keyboard light: levels (a laptop without one says so; the Asus has one).
 send("doas /usr/local/lib/golem/pages keylight show")
@@ -966,7 +969,7 @@ send("printf '' > ~/pasted.sh; doas -n /usr/local/bin/gada /home/lilgolemwitch/p
 mon("sendkey ctrl-s"); time.sleep(2); mon("sendkey ctrl-q"); time.sleep(2)
 send("sh ~/pasted.sh 2>&1 | grep -c 'Mask stopped'; doas sh -c 'grep -q \"pasted.sh.*suggested room: private\" /home/.mask/asks.txt 2>/dev/null || /usr/local/bin/mask truth 20 | grep -q \"pasted.sh (fingerprint [0-9a-f]*; suggested room: private)\" && echo PASTED-$((40+2))'")
 if wait("PASTED-42", timeout=30, password="arise", quiet=True) is None:
-    wait("$ "); send("doas sh -c 'grep pasted.sh /home/.mask/origin.txt /home/.mask/asks.txt; ls -l /run/golem/pasted; cat /run/golem/pasted; /usr/local/bin/mask truth 8; cat /tmp/gt6.log | tail -n 5'"); time.sleep(5)
+    wait("$ "); send("doas sh -c 'grep pasted.sh /home/.mask/origin.txt /home/.mask/asks.txt; ls -l /run/golem/pasted; cat /run/golem/pasted; /usr/local/bin/mask truth 8; cat /tmp/gt6.log | tail -n 5'; echo DIAG-END-$((40+2))"); wait("DIAG-END-42", timeout=30, quiet=True)
     fail("a file with a lot of pasted text wasn't asked about with the Private room suggested")
 wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")

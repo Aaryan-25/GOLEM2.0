@@ -259,7 +259,7 @@ Your own programs run through their room (try, mask run): your home can't run pr
 recipe/gada/term.h, recipe/gada/termui.h, recipe/files/gada-shellrc. Tests: tests/drive.py "the terminal".
 === guard
 files: recipe/speed/guard.c recipe/panel/golem-input.c
-stamp: b9d1f376a17c
+stamp: f56ddc1c43f8
 simple:
 The guard keeps GOLEM2.0 from ever hanging: compressed memory, fair shares for heavy jobs, a memory guard that stops the greediest thing before a freeze, and keys that always answer.
 How to use: nothing to do; TRUE NAME > Settings: Speed changes its numbers. SPELL > Running shows what's running.
@@ -309,7 +309,7 @@ If you forget your password, nobody can open your rooms, you included. Keep your
 recipe/tools/update, save, save-pendrive, golem-install, golem-passwd, golem-key, golem-roomheader, recipe/files/start, grub.cfg. Tests: tests/drive.py, part "rooms" (install, saves, password, signed update, the boot menu, safe mode).
 === laptop
 files: recipe/panel/golem-input.c recipe/tools/wifi recipe/tools/laptop recipe/tools/golem-print
-stamp: 6405c529a8cf
+stamp: 0972e675fe3c
 simple:
 The laptop's own things: Wi-Fi, sound, screen light, battery, keyboard and touchpad, printing, the clock, drivers and devices.
 How to use: the WEAVE tab's pages. Terminal: doas wifi "Name" (it asks the password), laptop check.

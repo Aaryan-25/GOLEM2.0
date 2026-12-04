@@ -207,17 +207,29 @@ static void fn_key(int code, char *said, size_t n) {
         run_quiet(code == KEY_MUTE ? mu : code == KEY_VOLUMEUP ? up : dn);
         snprintf(said, n, "Sound: %s", code == KEY_MUTE ? "mute on/off" : code == KEY_VOLUMEUP ? "louder" : "quieter");
     } else if (code == KEY_RFKILL || code == KEY_WLAN) {
-        DIR *d = opendir("/sys/class/rfkill"); struct dirent *e; int any_on = 0, radios = 0; char p[300];
-        while (d && (e = readdir(d))) if (e->d_name[0] != '.') { snprintf(p, sizeof p, "/sys/class/rfkill/%s/soft", e->d_name); if (read_num(p) == 0) any_on = 1; }
-        if (d) rewinddir(d);
-        while (d && (e = readdir(d))) if (e->d_name[0] != '.') {
-            snprintf(p, sizeof p, "/sys/class/rfkill/%s/soft", e->d_name);
-            FILE *f = fopen(p, "w"); if (f) { fputs(any_on ? "1" : "0", f); fclose(f); radios++; }
+        /* On: every radio that is on now is switched off, and its name kept in /run/golem/airplane. Off:
+           only those come back (a radio that was already off, like Bluetooth at the start, stays off). */
+        int on = access("/run/golem/airplane", F_OK) != 0, radios = 0; char p[300], name[64];
+        if (on) {
+            FILE *keep = fopen("/run/golem/airplane", "w");
+            DIR *d = opendir("/sys/class/rfkill"); struct dirent *e;
+            while (d && (e = readdir(d))) if (e->d_name[0] != '.') {
+                snprintf(p, sizeof p, "/sys/class/rfkill/%s/soft", e->d_name);
+                if (read_num(p) != 0) continue;
+                FILE *f = fopen(p, "w"); if (f) { fputs("1", f); fclose(f); radios++; if (keep) fprintf(keep, "%s\n", e->d_name); }
+            }
+            if (d) closedir(d);
+            if (keep) fclose(keep);
+        } else {
+            FILE *keep = fopen("/run/golem/airplane", "r");
+            while (keep && fscanf(keep, "%63s", name) == 1) {
+                snprintf(p, sizeof p, "/sys/class/rfkill/%s/soft", name);
+                FILE *f = fopen(p, "w"); if (f) { fputs("0", f); fclose(f); radios++; }
+            }
+            if (keep) fclose(keep);
+            unlink("/run/golem/airplane");
         }
-        if (d) closedir(d);
-        int fd = open("/run/golem/airplane", any_on ? (O_WRONLY | O_CREAT | O_TRUNC) : O_RDONLY, 0644); if (fd >= 0) close(fd);
-        if (!any_on) unlink("/run/golem/airplane");
-        snprintf(said, n, "Airplane mode: %s (%d radios)", any_on ? "on, every radio off" : "off, radios back on", radios);
+        snprintf(said, n, "Airplane mode: %s (%d radios)", on ? "on, every radio off" : "off, radios back on", radios);
     } else said[0] = 0;
 }
 /* The panic key: Ctrl+Alt+Esc (held Ctrl and Alt, any side, then Esc). */
