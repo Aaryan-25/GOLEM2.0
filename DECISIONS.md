@@ -215,3 +215,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **Red alert stays dark red**, the one colour in GOLEM2.0 (a setting can make it black and white).
 - **The boot menu is hidden** (Finisher's ❓): GOLEM2.0 starts at once; hold Esc to see the menu; it shows by itself if the last start failed.
 - **`.`/`source` ask the Mask too** (Finisher's ❓): every file a shell reads in this way must be on the map.
+- **The Mask's keys**: Enter accepts the suggested room; files I write or change myself are accepted automatically into the Private room (truth-log line each time); downloads, USB and anything from outside always ask. No timed "accept everything".
