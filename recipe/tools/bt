@@ -1,0 +1,104 @@
+#!/usr/local/bin/sh
+# bt: Bluetooth (keyboards, mice, headphones). Off at every start; nothing pairs without your yes.
+# Use (as admin; the WEAVE > Bluetooth page does the same):
+#   doas bt                     how it is: on or off, the devices you paired
+#   doas bt on | off            the radio and its helpers on, or everything off again
+#   doas bt scan                look around for bt_scan_seconds; shows what was found
+#   doas bt pair ADDRESS        asks first (through the Lantern: what it is, and a keyboard's warning),
+#                               then pairs, trusts and connects it. Only you start a pairing: GOLEM2.0
+#                               is never "pairable" or "discoverable", so nothing nearby can ask by itself.
+#   doas bt connect ADDRESS | disconnect ADDRESS | forget ADDRESS
+#   doas bt audio ADDRESS       sound goes to those headphones;  doas bt audio speakers   back to the laptop
+#   bt boot-block NAME          (the hardware-waker) a Bluetooth radio appeared: kept off unless Bluetooth is on
+# What it never does: it never touches the laptop's own keyboard or touchpad (they aren't Bluetooth), and
+# Bluetooth never carries internet (no network over Bluetooth: that would go round the Lantern).
+# The helpers (D-Bus, BlueZ's bluetoothd, BlueALSA for headphones) run only while Bluetooth is on.
+bb=/usr/local/bin/busybox
+SET=/etc/golem/settings.conf
+R=/run/golem/bt
+REC=/home/.lantern
+get() { v=$($bb grep "^$1=" "$SET" 2>/dev/null | $bb tail -n1 | $bb cut -d= -f2-); echo "${v:-$2}"; }
+truth() { /usr/local/bin/mask log lantern "$1" >/dev/null 2>&1; }
+record() { echo "$($bb date '+%F %T') Bluetooth: $1" >> "$REC/records.txt" 2>/dev/null; truth "Bluetooth: $1"; }
+radios() { for r in /sys/class/rfkill/rfkill*; do [ "$($bb cat "$r/type" 2>/dev/null)" = bluetooth ] && echo "$r"; done; }
+ctl() { /usr/bin/bluetoothctl --timeout "${2:-5}" -- $1 2>/dev/null; }   # fixed: a BlueZ command answers within 5 s
+is_on() { [ -e "$R/on" ]; }
+addr_ok() { echo "$1" | $bb grep -qiE '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'; }   # fixed: a Bluetooth address is 6 pairs of hex digits
+
+case "$1" in
+boot-block)
+    [ -e "$R/on" ] && exit 0
+    for r in $(radios); do echo 1 > "$r/soft"; done; exit 0 ;;
+on)
+    [ -e /run/golem/airplane ] && { echo "Airplane mode is on (the Fn key): every radio is off."; exit 1; }
+    [ -n "$(radios)" ] || { /usr/bin/modprobe -q btusb; $bb sleep 2; }      # fixed: 2 s for the radio to appear
+    [ -n "$(radios)" ] || { echo "No Bluetooth radio found on this laptop (or its driver is missing: WEAVE > Drivers)."; exit 1; }
+    $bb mkdir -p "$R" /run/dbus; : > "$R/on"
+    for r in $(radios); do echo 0 > "$r/soft"; done
+    # D-Bus (the helpers' meeting place), only for admin and the sound helper; then BlueZ and BlueALSA.
+    [ -s "$R/dbus.pid" ] && $bb kill -0 "$($bb cat "$R/dbus.pid")" 2>/dev/null || \
+        /usr/bin/dbus-daemon --config-file=/etc/golem/bt-dbus.conf --fork --print-pid > "$R/dbus.pid"
+    d=/usr/libexec/bluetooth/bluetoothd; [ -x "$d" ] || d=/usr/lib/bluetooth/bluetoothd
+    # (no network over Bluetooth, no old serial links: only keyboards, mice and sound)
+    "$d" -n --noplugin=network,sap,midi > /dev/null 2>&1 & echo $! > "$R/bluetoothd.pid"
+    a=/usr/bin/bluealsad; [ -x "$a" ] || a=/usr/bin/bluealsa
+    "$a" -p a2dp-source > /dev/null 2>&1 & echo $! > "$R/bluealsa.pid"
+    i=0; while [ $i -lt 10 ] && ! ctl show 2 | $bb grep -q Controller; do $bb sleep 1; i=$((i+1)); done   # fixed: waits up to 10 s for the radio to answer
+    ctl "power on" >/dev/null; ctl "pairable off" >/dev/null; ctl "discoverable off" >/dev/null
+    record "on (never pairable or discoverable by itself)"
+    echo "Bluetooth on. Nothing can pair by itself: scan, then pair the one you want." ;;
+off)
+    [ -e "$R/on" ] && ctl "power off" >/dev/null
+    for p in bluealsa bluetoothd dbus; do [ -s "$R/$p.pid" ] && $bb kill "$($bb cat "$R/$p.pid")" 2>/dev/null; $bb rm -f "$R/$p.pid"; done
+    for r in $(radios); do echo 1 > "$r/soft"; done
+    $bb rm -f "$R/on" /run/dbus/system_bus_socket
+    record "off"; echo "Bluetooth off." ;;
+scan)
+    is_on || { echo "Bluetooth is off. Turn it on first: doas bt on"; exit 1; }
+    t=$(get bt_scan_seconds 10)
+    echo "Looking around for $t s..."
+    ctl "scan on" "$t" >/dev/null
+    ctl devices | $bb sed -n 's/^Device //p' > "$R/seen"
+    [ -s "$R/seen" ] && $bb cat "$R/seen" || echo "Nothing found. Is the device in pairing mode?" ;;
+pair)
+    is_on || { echo "Bluetooth is off. Turn it on first: doas bt on"; exit 1; }
+    addr_ok "$2" || { echo "Which one? doas bt pair ADDRESS (the address from doas bt scan)."; exit 1; }
+    info=$(ctl "info $2"); name=$(echo "$info" | $bb sed -n 's/^[[:space:]]*Name: //p' | $bb head -n 1)
+    icon=$(echo "$info" | $bb sed -n 's/^[[:space:]]*Icon: //p' | $bb head -n 1)
+    case "$icon" in input-keyboard) kind=keyboard ;; input-mouse|input-tablet) kind=mouse ;; audio-*) kind=headphones ;; *) kind="${icon:-unknown kind}" ;; esac
+    # The Lantern's question: a new device always needs your yes, typed.
+    echo "Pair with \"${name:-no name}\" ($2, a $kind)?"
+    [ "$kind" = keyboard ] && echo "  A keyboard can type anything as you. Only say yes if it's the one in front of you."
+    case "$kind" in keyboard|mouse|headphones) ;; *) echo "  It isn't a keyboard, mouse or headphones: GOLEM2.0 only uses those over Bluetooth." ;; esac
+    if [ -n "$BT_YES" ]; then yes=$BT_YES; else printf 'Type yes to pair: '; read -r yes; fi
+    [ "$yes" = yes ] || { record "pairing with ${name:-?} ($2) refused"; echo "Not paired."; exit 1; }
+    record "pairing with ${name:-?} ($2, $kind): you said yes"
+    ctl "pairable on" >/dev/null
+    out=$(/usr/bin/bluetoothctl --agent KeyboardDisplay --timeout 60 -- pair "$2" 2>&1)   # fixed: a minute to type the code on a keyboard
+    ctl "pairable off" >/dev/null
+    echo "$out" | $bb grep -i 'passkey\|pin' | $bb sed 's/^/  /'
+    if echo "$out" | $bb grep -q 'Pairing successful'; then
+        ctl "trust $2" >/dev/null; ctl "connect $2" 10 >/dev/null   # fixed: 10 s to connect
+        record "paired: ${name:-?} ($2, $kind)"; echo "Paired: ${name:-$2}."
+    else record "pairing with ${name:-?} ($2) failed"; echo "Pairing didn't work. Put the device in pairing mode and try again."; exit 1; fi ;;
+connect|disconnect)
+    is_on || { echo "Bluetooth is off. Turn it on first: doas bt on"; exit 1; }
+    addr_ok "$2" || { echo "Which one? doas bt $1 ADDRESS"; exit 1; }
+    ctl "$1 $2" 10 | $bb tail -n 1 ;;   # fixed: 10 s to connect
+forget)
+    is_on || { echo "Bluetooth is off. Turn it on first: doas bt on"; exit 1; }
+    addr_ok "$2" || { echo "Which one? doas bt forget ADDRESS"; exit 1; }
+    ctl "remove $2" >/dev/null; record "forgot $2"; echo "Forgotten: $2." ;;
+audio)
+    me=${DOAS_USER:-lilgolemwitch}; rc=/home/$me/.asoundrc
+    if [ "$2" = speakers ]; then $bb rm -f "$rc"; echo "Sound: the laptop's own speakers (or wired headphones)."; exit 0; fi
+    addr_ok "$2" || { echo "Which headphones? doas bt audio ADDRESS (or: doas bt audio speakers)"; exit 1; }
+    printf 'defaults.bluealsa.device "%s"\npcm.!default "bluealsa"\nctl.!default "bluealsa"\n' "$2" > "$rc"
+    $bb chown "$me" "$rc"; $bb chmod 644 "$rc"
+    echo "Sound goes to the headphones $2 (doas bt audio speakers: back)." ;;
+""|status)
+    if is_on; then echo "Bluetooth: on (never pairable or discoverable by itself)"; else echo "Bluetooth: off (it's off at every start)"; fi
+    [ -n "$(radios)" ] || echo "No Bluetooth radio found on this laptop."
+    is_on && { echo "Paired:"; ctl "devices Paired" | $bb sed -n 's/^Device /  /p'; } ;;
+*) echo "use: doas bt [on|off|scan|pair ADDRESS|connect ADDRESS|disconnect ADDRESS|forget ADDRESS|audio ADDRESS|audio speakers]"; exit 1 ;;
+esac

@@ -27,6 +27,33 @@ Lookups are logged by name only while lit. A program in the Trusted room can rea
 "Could not resolve host": the Lantern is dark: light it. "The Lantern is dark. Light it first.": the same. A USB device does nothing: it waits for your yes (Red alert).
 # Code and tests
 recipe/tools/lantern, recipe/lantern/where.c, recipe/files/lantern-*.conf; tests: tests/drive.py (the Lantern's parts 1 to 5: dark at start, lit, blocklist, secret lookups stopped, USB, panic, VPN, the Asus).
+=== bluetooth
+simple:
+Bluetooth lets keyboards, mice and headphones work without a cable. It's off at every start, and nothing pairs without your typed yes.
+How to use: WEAVE > Bluetooth: switch it on, Scan (with your device in pairing mode), then Pair and type yes. Sound to headphones: "Sound to" that device. Terminal: doas bt on, doas bt scan, doas bt pair ADDRESS.
+Keys: the panic key (Ctrl+Alt+Esc) and the airplane Fn key switch Bluetooth off too.
+Most common: pair a mouse or headphones once; after that they connect when Bluetooth is on.
+deep:
+# How it works, step by step
+1. At every start the Bluetooth radio is switched off (rfkill), by the Lantern and again by a hardware-waker rule if the radio appears later.
+2. "bt on" switches the radio on and starts its helpers, which run only while Bluetooth is on: D-Bus (with GOLEM2.0's own rules: admin only, plus the sound helper for the audio group), BlueZ's bluetoothd (without network, SIM or MIDI plugins: no internet over Bluetooth, so nothing goes round the Lantern) and BlueALSA (sound to headphones).
+3. GOLEM2.0 is never pairable or discoverable by itself: only your own "pair" opens pairing, for one device, for one minute, and only after you typed yes. A keyboard gets a warning first (it can type anything as you); a pairing code, if the device needs one, is shown.
+4. Every on, off, pairing yes or no and forget goes into the Lantern's records and the truth log.
+5. "bt off" stops every helper and switches the radio off. The laptop's own keyboard and touchpad are never Bluetooth, so Bluetooth never touches them.
+# Settings
+bt_scan_seconds (start 10, 5-60): how long Scan looks around.
+# Files
+/run/golem/bt/ (on, found devices), /etc/golem/bt-dbus.conf (D-Bus's rules), /var/lib/bluetooth/ (BlueZ's paired devices), ~/.asoundrc (sound to headphones, when chosen).
+# What it touches
+The Bluetooth radio only (rfkill type bluetooth). Never USB devices, never the built-in keyboard or touchpad, never the network.
+# Truth log
+Bluetooth on, off, pairing asked (yes or no), paired, failed, forgotten.
+# Limits and known problems
+Only keyboards, mice and headphones are meant for it. Headphones' own microphone (calls) isn't set up: sound goes out only. Some very old devices ask a fixed code (0000): bluetoothctl shows it.
+# Troubleshooting
+"No Bluetooth radio found": the laptop has none, or its driver/firmware is missing (WEAVE > Drivers). "Pairing didn't work": put the device in pairing mode (usually hold its button until it blinks) and try again. No sound in the headphones: WEAVE > Bluetooth > Sound to (them).
+# Code and tests
+recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/files/lantern-usb.rules (the radio kept off), panel/pages (bluetooth); tests: the Bluetooth test in tests/drive.py (off at start, no helpers running, no radio handled, the helpers start under the map law). Real pairing is checked on the real laptops after the flash.
 === mask
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.

@@ -18,7 +18,7 @@ drivers/isdn                 # old phone-line internet
 drivers/md  keep: dm-mod.* dm-crypt.*   # disk arrays (RAID); keeps only the lock's two drivers (your rooms are locked)
 drivers/target               # storage servers
 drivers/iio                  # industrial sensors
-drivers/bluetooth            # Bluetooth (later, if you want it)
+drivers/bluetooth  keep: btusb.* btintel.* btrtl.* btmtk.* btbcm.*   # Bluetooth: only the USB radios inside laptops (Intel, Realtek, MediaTek, Broadcom)
 fs/btrfs                     # disk formats GOLEM2.0 doesn't use
 fs/xfs
 fs/ocfs2

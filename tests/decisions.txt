@@ -192,3 +192,4 @@ Also before the first flash: every setting and the goal boar | test: no hidden n
 📝 decided by itself (Finisher, the Auditor's items 1 and 2): | test: the laptop's own keyboard (a USB one, built-in) is never cut; the lock screen hides the screen and nothing stops
 📝 decided by itself (Finisher, the Auditor's items 3, 4, 8 a | test: the data room opens with my password alone; a first start cut off halfway; the Mask never freezes the laptop; the guard holes are closed
 📝 decided by itself (Finisher, the Auditor's item 10): **the | test: the Fn keys; Wi-Fi: the password is never on the command line
+📝 decided by itself (Finisher, Bluetooth, THE LAST UPDATE): | test: Bluetooth: off at every start

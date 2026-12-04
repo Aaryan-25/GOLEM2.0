@@ -37,6 +37,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/golem-look | Look packs: checks a pack (grayscale PNG, image strips with timing, short WAV) and imports it into /home/.looks (MIMIC > Import look) |
 | tools/golem-passwd | Changes your password everywhere: the login, the rooms' lock and the data room's second key (SPELL > Password uses it) |
 | tools/golem-roomheader | Copies the data room's lock header to the start room and GOLEMBOX (opens with your password if the room's own is damaged) |
+| tools/bt | Bluetooth: off at every start; keyboards, mice, headphones; nothing pairs without your typed yes (WEAVE > Bluetooth) |
 | tools/try | `try FILE`: asks Private, Online or Cage, then runs a file there (GADA's Shift+F5 uses it) |
 | tools/golem-pack | Brings Echo's engine or GADA's helpers from GOLEMBOX/packs (fingerprint-checked; no internet needed) |
 | files/grub.cfg | The boot menu: uses the disk it was started from (pendrive or a PC it was installed on), starts room A or B by their own IDs (golem/room.cfg in the start room decides which) |
@@ -93,7 +94,8 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | gada/gada.c | GADA (item 6), the editor and terminal: one screen with the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code (file tabs, black-and-white colouring, auto-indent, matching brackets), the drawer (a terminal), the bottom line (honest SAVED, the gada's lane); opens the screen as admin then becomes you; the dashboard (today, pinned, recent, last session), word suggestions, spell check (hunspell), F5 by gada-run.txt; GIT tab (changes, commit, push, pull), problems (clangd), debugger (gdb) |
 | tools/lab, lab/tiny.py, lab/lora.py, lab/teach.py, lab/mix.py, lab/fit.py, lab/lock.txt | The Lab: runs as folders (every setting, seed, data version, curve, samples, results, notebook), clone-and-change-one-thing, will-it-fit, the overnight queue, compare, inside the brain, say, blind tests, the data lab, thumbs (feedback), teacher → student, mixing; its trainers run only in the Lab's room on the Asus with the Lab's own Python (a separate download: python-build-standalone + every package pinned by fingerprint) |
 | files/lantern-dnsmasq.conf | The Lantern's lookup helper (dnsmasq) settings: every site-name lookup, the blocklist, your own blocked sites, the records |
-| files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits) |
+| files/lantern-usb.rules | Tells the Lantern when a new USB device arrives (it arrives switched off and waits); keeps a Bluetooth radio off unless Bluetooth is on |
+| files/bt-dbus.conf | D-Bus's rules while Bluetooth is on: admin only, plus the headphones' sound helper |
 | tools/report, tools/task | Talking to Claude through golem-reports; `report parts` sends this laptop's part list to parts/LAPTOP.txt (serials and MAC addresses included), only if it changed |
 | laptops/*.txt | The laptop cards: how each laptop is recognised (maker and model) and every driver and firmware it needs (Dell Latitude 3180, Asus TUF F15 FX506LH, any other computer). The cook keeps them all and stops if one is missing |
 | tools/golem-install | Install onto this PC (SPELL page): erases a disk of this PC (never the pendrive or a USB drive; only after ERASE) and copies the boot menu, this system and your files there |
@@ -118,7 +120,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | Where | What |
 |---|---|
 | /usr/local/bin/busybox (+ init, getty, login, sh, passwd, reboot, poweroff) | Our toolbox |
-| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-roomheader, try, golem-pack, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
+| /usr/local/bin/wifi, phone, report, task, update, save, save-pendrive, laptop, golem-install, golem-passwd, golem-roomheader, try, golem-pack, bt, golem-autologin, golem-print, golem-look, lantern, ask, friend, asus, mask, mask-watch, room, cage, qemu-system-x86_64, echoes, lab, gada, start, panel, golem-input, golem-watch |
 | /usr/local/bin/lantern-where, /usr/local/lib/golem/where.db.xz, where.version | Who addresses belong to (sapics/ip-location-db user-country + origin-asn, PDDL, pinned and fingerprint-checked while cooking); unpacked once into /home/.lantern/where.db |
 | /usr/local/lib/golem/blocklist.gz | The blocklist (StevenBlack's hosts list, MIT licence, pinned and fingerprint-checked while cooking) |
 | /etc/golem/lantern/ | The Lantern: dnsmasq.conf; your blocked sites (block.txt), USB devices allowed every time (usb-always.txt), your own firewall rules (my-rules.nft), your VPN files (vpn/, admin only) |
@@ -280,6 +282,8 @@ repo:recipe/tools/golem-passwd	-	kitchen	ours
 repo:recipe/tools/golem-print	-	kitchen	ours
 repo:recipe/tools/golem-roomheader	-	kitchen	ours
 repo:recipe/tools/try	-	kitchen	ours
+repo:recipe/tools/bt	-	kitchen	ours
+repo:recipe/files/bt-dbus.conf	-	kitchen	ours
 repo:recipe/tools/golem-pack	-	kitchen	ours
 repo:recipe/tools/golem-setting	-	kitchen	ours
 repo:recipe/tools/lab	-	kitchen	ours

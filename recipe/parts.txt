@@ -21,6 +21,9 @@ e2fsprogs             # makes your data room on the first start
 exfatprogs            # makes the 32 GB letterbox (exFAT, so Windows opens it) on the first start
 cryptsetup            # locks your rooms with your password (LUKS2), opened at every start
 alsa-utils            # sound: volume, mute, the mic switch (amixer) and the test sound (speaker-test)
+bluez                 # Bluetooth (keyboards, mice, headphones): bluetoothd and bluetoothctl; runs only while Bluetooth is on
+bluez-alsa            # Bluetooth headphones: sound to them (BlueALSA)
+dbus                  # the meeting place Bluetooth's helpers need; started only while Bluetooth is on
 sof-firmware          # sound on newer Intel laptops (the Asus's kind) needs this firmware
 libdrm                # lets the graphics (Mesa) talk to the screen
 expat                 # small helper Mesa needs

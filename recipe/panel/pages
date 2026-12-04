@@ -48,6 +48,7 @@ WEAVE|Lantern|lantern|internet firewall dark lit panic usb blocklist trackers ad
 WEAVE|Live connections|live|lantern connections sites companies countries programs records
 WEAVE|Wi-Fi|wifi|internet network online
 WEAVE|Phone key|phone|tethering usb internet
+WEAVE|Bluetooth|bluetooth|keyboard mouse headphones earphones pair wireless radio
 WEAVE|Sound|sound|volume speakers headphones mute mic microphone
 WEAVE|Keys|keys|shortcuts
 WEAVE|Drivers|drivers|missing parts hardware
@@ -305,6 +306,30 @@ wifi.do)
         scan) /usr/local/bin/wifi list | $bb tail -n +2 > /run/golem/wifi-seen; echo "$($bb grep -c . /run/golem/wifi-seen) networks found." ;;
         off) /usr/local/bin/wifi off ;;
         join\ *) WIFI_PW="$in" /usr/local/bin/wifi "${act#join }" ;;
+    esac ;;
+
+bluetooth.show)
+    st=$(/usr/local/bin/bt status 2>/dev/null)
+    case "$st" in *"No Bluetooth radio"*) txt "Bluetooth" "" "No Bluetooth radio found on this laptop (or its driver is missing: Drivers page)."; exit 0 ;; esac
+    if [ -e /run/golem/bt/on ]; then on=on; else on=off; fi
+    row "Bluetooth" "$on" toggle "Enter: on or off. Off at every start. Even when on, nothing nearby can pair by itself."
+    [ $on = on ] || exit 0
+    row "Scan" "" scan "Looks around for $(get bt_scan_seconds 10) s. Put your keyboard, mouse or headphones in pairing mode first."
+    echo "$st" | $bb sed -n 's/^  \([0-9A-Fa-f:]\{17\}\) \(.*\)/\1|\2/p' | while IFS='|' read -r a n; do
+        row "$n" "paired" "connect $a" "Enter: connect. Its address: $a."
+        row "  Sound to $n" "" "audio $a" "For headphones: sound goes to them (Sound to the laptop: back)."
+        sure "  Forget $n" "" "forget $a" "Enter twice: it has to pair again (with your yes) to come back."
+    done
+    row "Sound to the laptop" "" "audio speakers" "Sound back to the laptop's own speakers (or wired headphones)."
+    [ -s /run/golem/bt/seen ] && while read -r a n; do
+        [ -n "$a" ] && ask "Pair: $n" "$a" "pair $a" "Type yes, then Enter. A new device always needs your yes (a keyboard can type anything as you)."
+    done < /run/golem/bt/seen ;;
+bluetooth.do)
+    case $act in
+        toggle) if [ -e /run/golem/bt/on ]; then /usr/local/bin/bt off; else /usr/local/bin/bt on; fi ;;
+        scan) /usr/local/bin/bt scan | $bb tail -n 1; echo "$($bb grep -c . /run/golem/bt/seen 2>/dev/null) found." ;;
+        pair\ *) BT_YES="$in" /usr/local/bin/bt pair "${act#pair }" | $bb tail -n 1 ;;
+        connect\ *|forget\ *|audio\ *) DOAS_USER=lilgolemwitch /usr/local/bin/bt ${act%% *} "${act#* }" | $bb tail -n 1 ;;
     esac ;;
 
 phone.show)

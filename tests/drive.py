@@ -163,6 +163,17 @@ send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /
 if wait("INHIST=0", "INHIST=", timeout=30) != "INHIST=0": fail("a Wi-Fi password stayed in the terminal's history")
 wait("$ ")
 ok("Wi-Fi: the password is never on the command line or in the history (it asks), and WPA3-only networks can join (SAE)")
+# Bluetooth (THE LAST UPDATE): off at start, no helper running; pairing only with my typed yes; the helpers start
+# under the map law. (The virtual laptop has no Bluetooth radio: real pairing is checked on the laptops after the flash.)
+send("doas bt; pgrep -x bluetoothd || pgrep -x dbus-daemon || echo NOHELPERS-$((40+2)); ls /run/dbus/system_bus_socket 2>/dev/null || echo NOBUS-$((40+2))")
+wait("Bluetooth: off (it's off at every start)", timeout=30, password="arise"); wait("NOHELPERS-42", timeout=20); wait("NOBUS-42", timeout=20); wait("$ ")
+send("doas bt on; doas bt pair 00:11:22:33:44:55; doas /usr/local/lib/golem/pages bluetooth show")
+wait("No Bluetooth radio found", timeout=30, password="arise"); wait("Bluetooth is off. Turn it on first", timeout=20); wait("No Bluetooth radio found", timeout=20); wait("$ ")
+send("doas sh -c 'mkdir -p /run/dbus; dbus-daemon --config-file=/etc/golem/bt-dbus.conf --fork --print-pid > /tmp/d && echo BUS-$((40+2)); d=/usr/libexec/bluetooth/bluetoothd; [ -x $d ] || d=/usr/lib/bluetooth/bluetoothd; timeout 3 $d -n --noplugin=network,sap,midi; echo BTD=$?; bluetoothctl --timeout 2 -- list; echo CTL=$?; kill $(cat /tmp/d); rm -f /run/dbus/system_bus_socket'")
+wait("BUS-42", timeout=30, password="arise")
+if wait("BTD=124", "BTD=", timeout=30) != "BTD=124": fail("Bluetooth's helper (bluetoothd) didn't run (the map law or a missing part)")
+wait("CTL=0", timeout=30); wait("$ ")
+ok("Bluetooth: off at every start with no helper running; pairing needs it on and my yes; with no radio it says so; its helpers run under the map law")
 # The Fn keys (the Auditor's item 10): sound up and down by the real keys; screen light and airplane mode answer.
 send("doas amixer -q set Master 50% unmute; rm -f /run/golem/fn-said 2>/dev/null; true"); wait("$ ", password="arise")
 mon("sendkey volumeup"); time.sleep(1); mon("sendkey volumeup"); time.sleep(2)

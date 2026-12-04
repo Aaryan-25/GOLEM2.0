@@ -235,15 +235,15 @@ cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
 mkdir -p "$ROOT/etc/golem"; cp files/gada-run.txt "$ROOT/etc/golem/gada-run.txt"   # GADA's F5, per kind of file
-cp files/gada-shellrc files/gada-errors.txt files/gada-explain.txt "$ROOT/etc/golem/"   # GADA's terminal (marks, prompt pieces, graveyard; error words; plain-words explanations)
+cp files/gada-shellrc files/gada-errors.txt files/gada-explain.txt files/bt-dbus.conf "$ROOT/etc/golem/"   # GADA's terminal (marks, prompt pieces, graveyard; error words; plain-words explanations)
 cp files/udhcpc.script "$ROOT/etc/golem/udhcpc.script"; chmod +x "$ROOT/etc/golem/udhcpc.script"
 cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/phone" "$ROOT/usr/local/bin/wifi"
 cp files/github.conf "$ROOT/etc/golem/github.conf"
 cp tools/report tools/task "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/report" "$ROOT/usr/local/bin/task"
 cp "$OUT/parts-received.txt" "$ROOT/etc/golem/parts-received.txt"   # so reports can include it
-cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd tools/golem-roomheader "$ROOT/usr/local/bin/"
+cp tools/update tools/save tools/laptop tools/golem-install tools/start tools/golem-passwd tools/golem-roomheader tools/bt "$ROOT/usr/local/bin/"
 cp tools/golem-autologin tools/save-pendrive tools/golem-print tools/golem-look "$ROOT/usr/local/bin/"
-for t in update save laptop golem-install start golem-passwd golem-roomheader golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
+for t in update save laptop golem-install start golem-passwd golem-roomheader bt golem-autologin save-pendrive golem-print golem-look; do chmod +x "$ROOT/usr/local/bin/$t"; done
 mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/golem-start.sh"   # the Start panel after login
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
@@ -285,6 +285,8 @@ for b in setpriv unshare mount umount id env comm head find; do      # (the Mask
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
 cp files/lantern-usb.rules "$ROOT/usr/lib/udev/rules.d/90-golem-lantern-usb.rules"
+# Bluetooth's meeting place (D-Bus) needs a machine name: one made here (it never leaves the laptop).
+mkdir -p "$ROOT/var/lib/dbus" && head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$ROOT/var/lib/dbus/machine-id"
 echo "nameserver 127.0.0.1" > "$ROOT/etc/resolv.conf"        # every lookup asks the Lantern
 # The lookup helper runs as its own user (no login), so the firewall can tell its lookups apart.
 u=953; while cut -d: -f3 "$ROOT/etc/passwd" | grep -qx $u || cut -d: -f3 "$ROOT/etc/group" | grep -qx $u; do u=$((u-1)); done

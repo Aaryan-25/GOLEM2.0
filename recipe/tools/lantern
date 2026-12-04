@@ -10,6 +10,7 @@
 #   lantern usb allow ID    let one in (this time)      lantern usb always ID   (every time)
 #   lantern usb no ID       keep it out
 #   lantern usb new PATH    (the hardware-waker) a new USB device arrived: it waits, red alert
+#   Bluetooth: off at every start; a new device pairs only after your typed yes (doas bt, WEAVE > Bluetooth)
 #   lantern blocklist on|off   the list of tracker and advert sites (lookups answer "nowhere")
 #   lantern block SITE | unblock SITE   your own list
 #   lantern vpn             your VPNs (WireGuard .conf or OpenVPN .ovpn files) and which one is on
@@ -288,6 +289,8 @@ boot)
     # pendrive GOLEM2.0 runs from, stay).
     for b in /sys/bus/usb/devices/usb*; do [ -f "$b/authorized_default" ] && echo 0 > "$b/authorized_default"; done
     : > "$R/usb-waiting"
+    # Bluetooth is off at every start (its radio, if the laptop has one; doas bt on, or WEAVE > Bluetooth).
+    /usr/local/bin/bt boot-block >/dev/null 2>&1
     ;;
 lit) lit ;;
 dark) dark ;;
@@ -300,7 +303,8 @@ panic)
         $bb grep -qxF "$(usbid "$d")" "$R/usb-builtin" 2>/dev/null && continue   # never the laptop's own keyboard or touchpad
         [ -f "$d/authorized" ] && echo 0 > "$d/authorized"
     done
-    echo "$($bb date '+%F %T') PANIC: dark, USB cut" >> "$REC/records.txt" 2>/dev/null; truth "PANIC: dark, USB cut"
+    /usr/local/bin/bt off >/dev/null 2>&1      # (Bluetooth too: a Bluetooth keyboard or anything else is cut)
+    echo "$($bb date '+%F %T') PANIC: dark, USB cut, Bluetooth off" >> "$REC/records.txt" 2>/dev/null; truth "PANIC: dark, USB cut, Bluetooth off"
     /usr/local/bin/golem-watch alert "Panic: the Lantern is dark and every USB device is cut. Light it again on WEAVE > Lantern." >/dev/null 2>&1 &
     echo "PANIC: the Lantern is dark and every USB device is cut (except the pendrive GOLEM2.0 runs from)."
     ;;

@@ -10,3 +10,8 @@ rtw89/*           # Realtek Wi-Fi, newer cards
 rtlwifi/*         # Realtek Wi-Fi, older cards and USB Wi-Fi sticks
 intel/sof*        # sound on newer Intel laptops (SOF: the Asus's kind), with its wiring files (sof-tplg)
 intel/avs/*       # sound on some Intel laptops (the other Intel sound driver)
+intel/ibt-hw-37.8*         # Bluetooth: the Dell's Intel AC-7265 (its Bluetooth half)
+intel/ibt-19-0-*           # Bluetooth: the Asus's Intel AX201
+mediatek/BT_RAM_CODE_MT7961* # Bluetooth: the Asus's MediaTek MT7921 option
+rtl_bt/rtl8822c*           # Bluetooth: the Asus's Realtek RTL8822CE option
+rtl_bt/rtl8852a*           # Bluetooth: the Asus's Realtek RTL8852AE option

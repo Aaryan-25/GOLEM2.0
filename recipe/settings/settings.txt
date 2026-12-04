@@ -83,3 +83,4 @@ power|sound_step|5|1-25|How much louder or quieter one press makes the sound, in
 power|brightness_steps|10|2-50|How many steps the screen's brightness has from dark to brightest (WEAVE > Brightness).
 power|charge_stop|80|50-100|Where "stop charging" stops the battery, in percent (on laptops that allow it; WEAVE > Battery).
 terminal|terminal_wheel_lines|3|1-20|How many lines one turn of the mouse wheel scrolls in the terminal.
+lantern|bt_scan_seconds|10|5-60|How long Bluetooth looks around when you press Scan.
