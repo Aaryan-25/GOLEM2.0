@@ -20,12 +20,12 @@ Where am I: GOLEM2.0's guides > Handbook. Back: [Start here](start.md). Words: [
 
 ## The Lantern every day
 The Lantern is the door to the outside. It's dark at every start.
-- Going online: WEAVE > Lantern > Light it. Going offline: Go dark.
-- A USB stick or keyboard you plug in waits for your yes: a Red alert asks; WEAVE > Lantern > USB lets it in (once or always).
+- Going online: WEAVE > Lantern, Enter on "The Lantern" (it turns lit). Going offline: Enter on "The Lantern" again (it turns dark).
+- A USB stick or keyboard you plug in waits for your yes: a Red alert asks; WEAVE > Lantern, the "USB waiting" row lets it in (once, or every time).
 - Panic: **Ctrl+Alt+Esc** goes dark at once, cuts every USB device (never the laptop's own keyboard and touchpad) and switches Bluetooth off.
 - Trackers and adverts answer "nowhere" (the blocklist). Block a site yourself on the same page.
 - WEAVE > Live connections shows every connection: site, company, country, program, how much.
-- A VPN: put its file (WireGuard .conf or OpenVPN .ovpn) in via WEAVE > Lantern > VPN. While it's on, nothing goes around it.
+- A VPN: WEAVE > Lantern > Add a VPN, with its file (WireGuard .conf or OpenVPN .ovpn). While it's on, nothing goes around it.
 
 ## The Mask every day
 The Mask watches everything; the map is the law: nothing runs that isn't on the map.

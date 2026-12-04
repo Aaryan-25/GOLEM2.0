@@ -27,7 +27,7 @@ Every message GOLEM2.0 shows that asks something of you, what it means, and what
 Press Space three times to dismiss one.
 | Alert | What it means | What to do |
 |---|---|---|
-| A USB device is waiting for your yes | A new USB device arrived and is kept off. | WEAVE > Lantern > USB: let it in, or not. |
+| A USB device is waiting for your yes | A new USB device arrived and is kept off. | WEAVE > Lantern, the "USB waiting" row: let it in, or not. |
 | Panic: the Lantern is dark and every USB device is cut | The panic key (Ctrl+Alt+Esc) was pressed. | Light the Lantern again when you're ready. |
 | Stopped: X isn't on the map | A new program tried to run. | MIMIC > The map: give it a room. |
 | Stopped: X runs only in the private room | A Private program was started outside its room. | `mask run X`. |
@@ -53,7 +53,7 @@ Press Space three times to dismiss one.
 ## The Lantern, Wi-Fi, Bluetooth
 | Message | What it means | What to do |
 |---|---|---|
-| The Lantern is dark. Light it first. | You're offline on purpose. | WEAVE > Lantern > Light it. |
+| The Lantern is dark. Light it first. | You're offline on purpose. | WEAVE > Lantern, Enter on "The Lantern" (it turns lit). |
 | Could not resolve host | Offline, or the site is blocked. | Light the Lantern; check WEAVE > Lantern's blocked sites. |
 | Don't put the password on the command line | It would stay in the terminal's history. | `doas wifi "Name"` and type it when asked. |
 | Couldn't join. Check the name and password. | Wi-Fi refused. | Check the password; move closer. |
@@ -78,7 +78,7 @@ Press Space three times to dismiss one.
 | Message | What it means | What to do |
 |---|---|---|
 | Echos are stopped (STOP) | The STOP key (Ctrl+Alt+End) was pressed. | `echoes go`. |
-| No engine yet | Echo's engine isn't installed. | ECHO > Brains > install (from GOLEMBOX/packs). |
+| Echo's engine isn't installed yet: echoes install | The engine isn't installed. | ECHO > Chat > Install Echo's engine (from GOLEMBOX/packs). |
 | The practice room needs N MB for itself | This laptop has too little memory. | Use it on the Asus. |
 | There's no copy of GOLEM2.0 in GOLEMBOX yet | The first start hasn't prepared it. | Start once from the boot menu. |
 | It's already running. | That cage or the practice room is open. | Use it, or switch it off inside. |

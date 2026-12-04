@@ -7,11 +7,11 @@ Where am I: GOLEM2.0's guides > FAQ. Back: [Start here](start.md). Words: [Gloss
 - [Updates and the future](#updates-and-the-future)
 
 ## Everyday
-**Why is there no internet after I start?** The Lantern is dark at every start, on purpose. WEAVE > Lantern > Light it.
+**Why is there no internet after I start?** The Lantern is dark at every start, on purpose. WEAVE > Lantern, Enter on "The Lantern" (it turns lit).
 
 **Why can't I run `./myprogram`?** Your home can't run programs by itself (that closes several tricks). A script: `sh FILE`. A program: `try FILE`, or F5 in GADA.
 
-**My USB stick does nothing.** It waits for your yes: WEAVE > Lantern > USB.
+**My USB stick does nothing.** It waits for your yes: WEAVE > Lantern, the "USB waiting" row.
 
 **Where are my files?** In your home folder, /home/lilgolemwitch, inside the locked data room. GOLEMBOX is the part Windows can read.
 

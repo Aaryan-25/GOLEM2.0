@@ -55,7 +55,7 @@ stamp: 44e8f28a56cb
 simple: The door to the internet and the USB ports: dark at every start, lit when you choose.
 common: Light it; go dark; allow a waiting USB device; switch your VPN on.
 note: See the Lantern's own Info (the part) for everything it stops: lookups around it, hidden lookup servers, addresses nobody looked up.
-stamp: 1e0a5bd626b4
+stamp: f9bb5eabd043
 === live
 simple: Every connection open right now: which site, which company and country, which program, how much.
 common: Look again; read the records of past connections.
@@ -245,7 +245,7 @@ stamp: f2496e0d4720
 simple: Every key of GOLEM2.0 in one list.
 common: Look up a key.
 note: The keys under "Anywhere" work even when a program is stuck.
-stamp: 0c58f418dd0f
+stamp: b2a77aacdba6
 === principles
 simple: The four rules GOLEM2.0 was built by.
 common: Read them.
@@ -265,7 +265,7 @@ stamp: be64539f012b
 simple: Talk with one of your Echos.
 common: Choose an Echo, type, Enter.
 note: Its answer goes into its diary; the Echo works offline in its own room.
-stamp: fdc99b887337
+stamp: aa2455961714
 === echos
 simple: Your Echos: make, copy, rename, remove.
 common: Make a new Echo; copy one as a new one.
@@ -275,7 +275,7 @@ stamp: a0bd7f59b0c3
 simple: The brains (GGUF files) your Echos can use.
 common: Add a brain from GOLEMBOX or a USB stick.
 note: Brains are never downloaded by GOLEM2.0: you bring them.
-stamp: 31e9bcafd86f
+stamp: e07cfc81b537
 === echoperm
 simple: What each Echo may do: folders it may read, extensions, actions.
 common: Allow an Echo to read a folder.

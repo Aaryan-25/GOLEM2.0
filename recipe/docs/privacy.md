@@ -18,11 +18,12 @@ Only while the Lantern is lit, and only when you do one of these:
 | Use a website or program online | What that program sends | The site (recorded in WEAVE > Live connections) |
 | SPELL > Send to Claude > Send a report | The report you see first (no files unless you add them) | Your own GitHub repository (golem-reports), with your token |
 | SPELL > Send to Claude > Ask Claude online, or `ask` | Your question | Your own GitHub repository |
-| `task` (Show Claude's task) | Nothing; it reads a task file | Your own GitHub repository |
+| SPELL > Send to Claude > Show Claude's task (`task`) | A request for the task file Claude left (nothing of yours) | Your own GitHub repository |
 | Send the part list (`doas report parts`) | The laptop's parts (what hardware it has) | Your own GitHub repository |
 | WEAVE > Clock > Set from the internet | A request for GitHub's front page header (for its date) | github.com |
 | `asus on` (your own cloud) | The folders you chose, directly | Your Asus, through your own Headscale; no relays, no log upload |
 | Add a brain from an address (ECHO > Brains) | A download request | The address you typed |
+| `asus serve` (on the Asus, once) | A download request for Headscale (fingerprint-checked) | GitHub |
 | Install the Lab's engine (on the Asus) | A download request | GitHub and the Python package site |
 | Wi-Fi itself | Your Wi-Fi card's hardware address | The Wi-Fi network you join (every device does this) |
 

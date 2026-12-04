@@ -17,7 +17,7 @@ alerts|alert_disk|90|50-99|How full (%) a disk may get before a Red alert.
 alerts|alert_usb|on|on,off|A Red alert when a new USB device asks to come in.
 alerts|alert_presses|3|1-10|How many Space presses dismiss a Red alert.
 power|idle_dim|2|1-60|Minutes without a key before the screen dims.
-power|idle_lock|5|1-120|Minutes without a key before the screen locks.
+power|idle_lock|5|1-120,never|Minutes without a key before the screen locks.
 keys|key_repeat|normal|slow,normal,fast|How soon and how quickly a held key repeats.
 lantern|lantern_blocklist|on|on,off|Trackers and ads from the blocklist answer nowhere.
 lantern|lantern_lookup_first|on|on,off|No lookup, no connection: only addresses the Lantern looked up (and your own network) can be reached, so no hidden lookup server can be used by its bare address.

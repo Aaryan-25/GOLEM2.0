@@ -8,9 +8,8 @@
 #   asus on | off            the tunnel (needs the Lantern lit); "on" also syncs by itself every 5 minutes
 #   asus folder add DIR | folder remove DIR      the folders that sync (inside your home folder)
 #   asus sync                sync now: each chosen folder both ways, newer file wins, nothing deleted
-#   asus relays on|off       far away, when no direct way exists, Tailscale's relays carry the (end-to-end
-#                            locked) traffic; the phone book stays on the Asus. On by default; every relay
-#                            use is shown here and in the truth log. (Set on the Asus; laptops follow.)
+#   asus relays              says so: relays are off for good (THE LAST UPDATE): the Asus is reached directly,
+#                            through my own Headscale, or not at all.
 # On the Asus itself:
 #   asus serve               be the Asus: run Headscale (downloaded once, fingerprint-checked) and the
 #                            sync helper (rsync), join the tunnel as "asus", and print a join key

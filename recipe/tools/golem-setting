@@ -18,6 +18,8 @@ set)   l=$(line "$2"); [ -n "$l" ] || { echo "No setting $2."; exit 1; }
        r=$(echo "$l" | $bb cut -d'|' -f4)
        case "$r" in
        text) ;;
+       *-*,never) [ "$3" = never ] || { r=${r%,never}; lo=${r%-*}; hi=${r#*-}; v=${3%.*}; case "$v" in ""|*[!0-9]*) echo "$2 is a number from $lo to $hi, or never."; exit 1 ;; esac
+            [ "$v" -ge "$lo" ] && [ "$v" -le "$hi" ] || { echo "$2 must stay from $lo to $hi, or never (safe range)."; exit 1; }; } ;;
        *-*) lo=${r%-*}; hi=${r#*-}; v=${3%.*}; case "$v" in ""|*[!0-9]*) echo "$2 is a number from $lo to $hi."; exit 1 ;; esac
             [ "$v" -ge "$lo" ] && [ "$v" -le "$hi" ] || { echo "$2 must stay from $lo to $hi (safe range)."; exit 1; } ;;
        *) case ",$r," in *",$3,"*) ;; *) echo "$2 is one of: $r"; exit 1 ;; esac ;;

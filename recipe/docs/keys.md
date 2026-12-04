@@ -46,6 +46,9 @@ Every key on one page. In FATE: TRUE NAME > All keys shows the same.
 | Keys | What they do |
 |---|---|
 | Ctrl+S / Ctrl+Q | Save / quit |
+| Ctrl+Z | Undo |
+| Ctrl+W / Ctrl+Tab | Close the file's tab / the next tab |
+| Ctrl+I | Info |
 | Ctrl+P | Go to a file |
 | Ctrl+G | Go to a line |
 | Ctrl+F | Find |
@@ -64,14 +67,21 @@ Every key on one page. In FATE: TRUE NAME > All keys shows the same.
 | Keys | What they do |
 |---|---|
 | Ctrl+Shift+Up / Down | Move between command blocks |
-| F, C, R | Fold a block, copy its output, run it again |
-| X / E | Explain a failure / explain before running |
-| T, Q, N | New tab, close tab, name it |
-| G, W, O | Search, watch, record |
-| \ | Split |
+| Ctrl+Shift+F | Fold or unfold the chosen block |
+| Ctrl+Shift+C / Ctrl+Shift+V | Copy the block's output / paste |
+| Ctrl+Shift+H | The clipboard's history (Alt+1..9 pastes one) |
+| Ctrl+Shift+R | Run the block's command again |
+| Ctrl+Shift+X / Ctrl+Shift+E | Explain a failure / explain a command before running it |
+| Ctrl+Shift+T / Ctrl+Shift+Q / Ctrl+Shift+N | New tab / close tab / name the tab |
+| Ctrl+Shift+G | Search the terminal |
+| Ctrl+Shift+W | Watch the chosen command (run it again and again) |
+| Ctrl+Shift+O | Record the terminal (on or off) |
+| Ctrl+Shift+\ | Split into two |
+| Ctrl+Shift+K | Open the file or copy the link under the cursor |
+| Ctrl+I | Info for the terminal |
 | Ctrl+Space | The completion list |
 | Right | Take the suggestion |
-| Alt+S | Spells |
+| Alt+S | Spells (your saved commands) |
 | Alt+H | Hindi typing (phonetic: namaste becomes नमस्ते) |
 | Shift+PgUp / PgDn | Scroll back |
 

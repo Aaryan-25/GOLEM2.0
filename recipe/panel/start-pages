@@ -36,7 +36,7 @@ gada.show)     echo "row|Open GADA||gada|The editor and terminal (F1 shows every
                echo "row|Open the terminal, full screen||term|GADA's terminal on the whole screen (also Ctrl+Alt+T anywhere)." ;;
 gada.do)       case "$act" in term) echo "EXIT 21" ;; *) echo "EXIT 20" ;; esac ;;
 echochat.show)
-    [ -x /home/.echo/engine/bin/llama-completion ] || echo "row|Install Echo's engine||install|A separate download (fingerprint-checked); the Lantern must be lit."
+    [ -x /home/.echo/engine/bin/llama-completion ] || echo "row|Install Echo's engine||install|From GOLEMBOX/packs on the pendrive (fingerprint-checked): no internet needed."
     [ -e /run/golem/echo-stop ] && echo "row|Echos are stopped (STOP)|go|go|Enter: they may answer again."
     for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
         echo "ask|Talk to $n||say $n|Type, then Enter: $n answers (offline, in its own room)."
@@ -52,9 +52,11 @@ echos.show)
     /usr/local/bin/echoes list | while read -r l; do echo "text|$(echo "$l" | $bb tr '|' '/')||Its card: who it is, language, rules, brain."; done ;;
 echos.do) case $act in new) set -- $PANEL_INPUT; /usr/local/bin/echoes new "$1" "$2" ;; esac ;;
 brains.show)
-    echo "ask|Add a brain (name address fingerprint)||add|Type: NAME ADDRESS FINGERPRINT (any open model llama.cpp runs, .gguf)."
+    echo "ask|Add a brain from a file (name file)||local|Type: NAME /PATH/FILE.gguf (a brain you brought on a USB stick or in GOLEMBOX)."
+    echo "ask|Download a brain (name address fingerprint)||add|Type: NAME ADDRESS FINGERPRINT (the Lantern lit; any open model llama.cpp runs, .gguf)."
     /usr/local/bin/echoes brains | while read -r n m f u; do echo "text|$n|$m||${u:-}"; done ;;
-brains.do) case $act in add) set -- $PANEL_INPUT; /usr/local/bin/echoes brain add "$1" "$2" "$3" 2>&1 | $bb tail -n 2 ;; esac ;;
+brains.do) case $act in add) set -- $PANEL_INPUT; /usr/local/bin/echoes brain add "$1" "$2" "$3" 2>&1 | $bb tail -n 2 ;;
+    local) set -- $PANEL_INPUT; /usr/local/bin/echoes brain local "$1" "$2" 2>&1 | $bb tail -n 2 ;; esac ;;
 echoperm.show)
     for d in /home/.echo/echos/*/; do [ -f "$d/card.txt" ] || continue; n=$($bb basename "$d")
         f=$($bb grep -c '^folder=' "$d/card.txt"); s=$($bb grep -c '^site=' "$d/card.txt"); c=$($bb grep '^commands=' "$d/card.txt" | $bb cut -d= -f2)

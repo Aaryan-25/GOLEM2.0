@@ -257,7 +257,7 @@ truth.do)
 lantern.show)
     st=$($bb cat /run/golem/lantern/state 2>/dev/null || echo dark)
     row "The Lantern" "$st" toggle "Enter: lit or dark. Dark at every start: nothing goes in or out until you light it."
-    txt "Panic key" "Ctrl+Alt+Esc" "Goes dark at once and cuts every USB device (except the pendrive GOLEM2.0 runs from)."
+    txt "Panic key" "Ctrl+Alt+Esc" "Goes dark at once, cuts every USB device (not the pendrive GOLEM2.0 runs from, nor the laptop's own keyboard and touchpad) and switches Bluetooth off."
     while IFS='|' read -r id name; do
         [ -n "$id" ] && [ -e "/sys/bus/usb/devices/$id" ] || continue
         row "USB waiting: ${name:-$id}" "allow" "allow $id" "Enter: let it in this time."
@@ -520,7 +520,7 @@ allkeys.show)
     txt "Ctrl+Alt+End" "Echo's stop" "Echo stops what it's doing."
     txt "Ctrl+Alt+T" "terminal" "The terminal, full screen."
     txt "Fn keys" "light, sound, airplane" "Screen light up/down, sound up/down/mute, airplane mode (every radio off or on)."
-    txt "In the terminal" "" "Alt+H: Hindi typing (phonetic). In GADA: F5 run, Shift+F5 run in a room, Ctrl+S save, Ctrl+Q quit." ;;
+    txt "In the terminal" "" "Ctrl+Shift+Up/Down: blocks; Ctrl+Shift+X: explain a failure; Alt+H: Hindi typing (phonetic). In GADA: F5 run, Shift+F5 run in a room, Ctrl+S save, Ctrl+Q quit, F1 every key." ;;
 principles.show)
     txt "1. In the loop" "" "I'm kept in the loop for every single thing."
     txt "2. Easy words" "" "Everything is explained in easy language."

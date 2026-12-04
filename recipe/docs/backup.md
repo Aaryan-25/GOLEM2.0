@@ -22,7 +22,7 @@ Where am I: GOLEM2.0's guides > Backup and restore. Back: [Start here](start.md)
 ## Saves
 SPELL > Saves (or `doas save make NAME`). A save holds the whole system and your files, kept in your data room.
 - Make one before anything big (a mod, an update, a big change).
-- Load one: SPELL > Saves > Load. GOLEM2.0 restarts into it. Your files come back as they were. The truth log and the Lantern's records stay as they are now: nothing is rolled back there.
+- Load one: SPELL > Saves > Load NAME. GOLEM2.0 restarts into it. Your files come back as they were. The truth log and the Lantern's records stay as they are now: nothing is rolled back there.
 - Saves live on the same pendrive. They protect you from mistakes, not from losing the pendrive.
 
 ## Your files, somewhere else

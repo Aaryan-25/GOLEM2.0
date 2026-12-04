@@ -980,6 +980,16 @@ wait("PWOPENS-42", timeout=120, password="golemtest"); wait("WRONGNO-42", timeou
 if wait("HDRCOPIES42=2", "HDRCOPIES42=", timeout=120) != "HDRCOPIES42=2": fail("the data room's lock header copies (start room and GOLEMBOX) are missing or don't open with my password")
 wait("$ ")
 ok("the data room opens with my password alone (no room key file), and its lock header has two copies outside room A")
+# The Rescue guide, followed as written ("The data room won't open"): give the room its room key again with my
+# password; put back the lock header from GOLEMBOX's copy; the room still opens. And "The security chip
+# complains": mask start-chain learn. (Step by step, as a person would type them.)
+send("doas cryptsetup luksAddKey /run/golem/rooms/data /etc/golem/rooms.key; echo ADDKEY-$((40+2))")
+wait("passphrase", timeout=60); send("golemtest"); wait("ADDKEY-42", timeout=120); wait("$ ")
+send("doas box open; doas cryptsetup luksHeaderRestore /run/golem/rooms/data --header-backup-file ~/GOLEMBOX/rescue/data-room-header.img; echo RESTORED-$((40+2))")
+wait("GOLEMBOX is open", timeout=30); wait("capital letters", timeout=60); send("YES"); wait("RESTORED-42", timeout=60); wait("$ ")
+send("doas box close; doas sh -c 'cryptsetup open --test-passphrase --key-file /etc/golem/rooms.key /run/golem/rooms/data && echo KEYOPENS-$((40+2))'; doas mask start-chain learn | tail -n 1; echo LEARN-$((40+2))")
+wait("KEYOPENS-42", timeout=60); wait("LEARN-42", timeout=60); wait("$ ")
+ok("the Rescue guide's steps work as written: the room key given back with my password, the lock header put back from GOLEMBOX, the start chain learned again")
 
 # The update installs THIS cook, brought the way Aaryan brings it: its files put in GOLEMBOX/update (here the test
 # computer copies them in, as Windows would), so it's tested before publishing. No online backer: an address is refused.

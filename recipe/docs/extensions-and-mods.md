@@ -35,7 +35,7 @@ Clashes (two mods changing one setting) are listed on MIMIC > Mods.
 
 ## Making a mod
 1. Make a folder in ~/mods with a card.txt and what it changes.
-2. MIMIC > Mods > Add it (it comes in off), switch it on, set its load order.
+2. MIMIC > Mods > Add NAME (it comes in off), switch it on, set its load order.
 3. Something wrong: switch it off, or start in safe mode (hold Esc at the start).
 
 ## Safety

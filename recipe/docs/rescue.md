@@ -41,17 +41,17 @@ That's Windows, not GOLEM2.0: it noticed the BIOS changed. Type the 48-digit rec
 GOLEM2.0 then keeps /home in memory only and shows a Red alert: nothing you save is kept. Your files aren't lost.
 1. Restart once. If the alert comes again:
 2. The data room also opens with **your password alone** (its second key). In a terminal: `doas cryptsetup luksAddKey /run/golem/rooms/data /etc/golem/rooms.key` and type your password when it asks for a passphrase. That gives the room its room key again; restart, and it opens by itself. (To only copy your files off first: `doas cryptsetup open /run/golem/rooms/data golem-data`, then `doas mount /dev/mapper/golem-data /mnt`.)
-3. Its lock header may be damaged. Copies are kept outside the system rooms: in the start room (`golem/data-room-header.img`) and in GOLEMBOX (`rescue/data-room-header.img`). Restore one: `doas cryptsetup luksHeaderRestore /run/golem/rooms/data --header-backup-file /PATH/data-room-header.img`, then restart. (The copy is useless without your password.)
+3. Its lock header may be damaged. Copies are kept outside the system rooms: in the start room (`golem/data-room-header.img`) and in GOLEMBOX (`rescue/data-room-header.img`). Restore one: `doas box open`, then `doas cryptsetup luksHeaderRestore /run/golem/rooms/data --header-backup-file ~/GOLEMBOX/rescue/data-room-header.img` (it asks you to type YES in capitals), then `doas box close` and restart. (The copy is useless without your password.)
 4. Still not: ask for help with a report (SPELL > Send to Claude) before trying anything else. Don't format anything.
 
 ## No keyboard, no touchpad
 - The laptop's own keyboard and touchpad are never cut by GOLEM2.0, not even by the panic key.
-- A USB keyboard or mouse plugged in after the start waits for your yes: use the built-in keyboard, WEAVE > Lantern > USB.
+- A USB keyboard or mouse plugged in after the start waits for your yes: use the built-in keyboard, WEAVE > Lantern, the "USB waiting" row.
 - A Bluetooth one: Bluetooth is off at every start: WEAVE > Bluetooth.
 - The touchpad does nothing: WEAVE > Keyboard and touchpad, it may be switched off.
 
 ## No Wi-Fi, no internet
-1. The Lantern is dark at every start: WEAVE > Lantern > Light it.
+1. The Lantern is dark at every start: WEAVE > Lantern, Enter on "The Lantern" (it turns lit).
 2. WEAVE > Wi-Fi > Scan, pick the network, type the password.
 3. "Airplane mode is on": press the airplane Fn key.
 4. "No Wi-Fi card found": WEAVE > Drivers. Use the phone key (WEAVE > Phone key, USB tethering) instead.

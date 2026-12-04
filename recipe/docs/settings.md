@@ -43,7 +43,7 @@ Every setting of GOLEM2.0: its starting value, its safe range, and what it does.
 | Setting | Start | Safe range | What it does |
 |---|---|---|---|
 | idle_dim | 2 | 1-60 | Minutes without a key before the screen dims. |
-| idle_lock | 5 | 1-120 | Minutes without a key before the screen locks. |
+| idle_lock | 5 | 1-120,never | Minutes without a key before the screen locks. |
 | sound_step | 5 | 1-25 | How much louder or quieter one press makes the sound, in percent (WEAVE > Sound). |
 | brightness_steps | 10 | 2-50 | How many steps the screen's brightness has from dark to brightest (WEAVE > Brightness). |
 | charge_stop | 80 | 50-100 | Where "stop charging" stops the battery, in percent (on laptops that allow it; WEAVE > Battery). |

@@ -1,9 +1,10 @@
 #!/usr/local/bin/sh
-# echoes: Echo, my own AIs, offline. Several Echos, each its own person (a card), on brains I download.
-# Nothing comes built in: Echo's engine and every brain are downloads, fingerprint-checked.
+# echoes: Echo, my own AIs, offline. Several Echos, each its own person (a card), on brains I bring.
+# Echo's engine comes on the pendrive (GOLEMBOX/packs, fingerprint-checked); brains are files I bring (or download).
 # Use (as admin; the ECHO tab of the Start panel uses the same commands):
-#   echoes install [from ADDRESS]     Echo's engine (llama.cpp, whisper.cpp), a separate download
-#   echoes brains                     the shelf;  echoes brain add NAME ADDRESS FINGERPRINT [chat|text]
+#   echoes install [FILE]             Echo's engine (llama.cpp, whisper.cpp), from GOLEMBOX/packs (or a FILE)
+#   echoes brains                     the shelf;  echoes brain local NAME FILE.gguf (a brain I brought)
+#                                     echoes brain add NAME ADDRESS FINGERPRINT [chat|text] (a download)
 #                                     echoes brain remove NAME
 #   echoes                            the Echos (cards)
 #   echoes new NAME BRAIN             a new Echo (its memory starts as its own empty diary)

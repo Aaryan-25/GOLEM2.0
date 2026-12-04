@@ -6,7 +6,7 @@
 # sh tests/info-check.sh --restamp).
 === lantern
 files: recipe/tools/lantern recipe/lantern/where.c recipe/files/lantern-dnsmasq.conf recipe/files/lantern-usb.rules recipe/tools/asus
-stamp: 7dd91a8bd63b
+stamp: a176c487aa08
 simple:
 The Lantern is GOLEM2.0's only door to the outside: the internet and the USB ports. It is dark at every start (nothing in, nothing out) until you light it.
 How to use: WEAVE > Lantern: Light it, Go dark, the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.
@@ -32,7 +32,7 @@ Every light, dark, panic, VPN on or off, USB yes or no, Bluetooth on, off and pa
 # Limits and known problems
 A program in the Trusted room can reach any site while lit (give it the Online room for a site list). Apps that remember an address for longer than lantern_lookup_hours must look it up again. Lookups are recorded by name only while lit.
 # Troubleshooting
-"Could not resolve host" or "The Lantern is dark. Light it first.": light it (WEAVE > Lantern). A USB stick does nothing: it waits for your yes (WEAVE > Lantern > USB). A site works by name but not by its number: that's "no lookup, no connection" (look it up by name, or switch lantern_lookup_first off).
+"Could not resolve host" or "The Lantern is dark. Light it first.": light it (WEAVE > Lantern). A USB stick does nothing: it waits for your yes (WEAVE > Lantern, the "USB waiting" row). A site works by name but not by its number: that's "no lookup, no connection" (look it up by name, or switch lantern_lookup_first off).
 # Code and tests
 recipe/tools/lantern, recipe/lantern/where.c, recipe/files/lantern-dnsmasq.conf, recipe/files/lantern-usb.rules, recipe/tools/asus. Tests: tests/drive.py, part "lantern" (dark at start, lit, blocklist, secret lookups, no lookup no connection, USB, panic, built-in keyboard, VPN, Wi-Fi, Bluetooth, the Asus).
 === bluetooth
@@ -163,7 +163,7 @@ Only Linux programs run inside. Slow on the Dell.
 recipe/tools/cage, recipe/cage/. Tests: tests/drive.py "cages", ".github/workflows/test.yml" (the cage's own build test).
 === echo
 files: recipe/tools/echoes recipe/echo/feed.c recipe/echo/avatar.c recipe/tools/golem-pack
-stamp: cf2ef1151b0a
+stamp: c4e8ec247dcf
 simple:
 Echo: your own AIs, offline. Each Echo is a card: who it is, its brain, its language, rules, notes, diary, remembered list, extensions and permissions.
 How to use: the Start panel's ECHO tab (Chat, Echos, Brains, Permissions, Rules, Diaries, Compare, Extensions, Activity, Usage, Saves and carry, the Lab). Terminal: echoes.
@@ -185,7 +185,7 @@ Every answer (which brain), every permission, feeding, extension use and remembe
 # Limits and known problems
 On the Dell a small brain answers slowly; the Asus is the better home (the offline helper lives there).
 # Troubleshooting
-"No engine yet": echoes install (from GOLEMBOX/packs). "No brain": add a .gguf file. Very slow: a smaller brain, or the Asus.
+"Echo's engine isn't installed yet": doas echoes install (from GOLEMBOX/packs). "No brain": add a .gguf file. Very slow: a smaller brain, or the Asus.
 # Code and tests
 recipe/tools/echoes, recipe/echo/, recipe/tools/golem-pack. Tests: tests/drive.py, part "lab" (Echo with a tiny brain).
 === lab
@@ -240,7 +240,7 @@ stamp: f2efe7ea2123
 simple:
 GADA's terminal: command blocks with + and x, error lines lit, suggestions from history, a completion list, tabs and splits, the graveyard, spells, explaining failures.
 How to use: Ctrl+J in GADA, Ctrl+Alt+T anywhere, or the Start panel (GADA > Open the terminal).
-Keys: Ctrl+Shift+Up/Down blocks, F fold, C copy output, R rerun, X explain a failure, E explain before running, T new tab, Q close tab, G search, W watch, \ split; Ctrl+Space completion; Right takes a suggestion; Alt+S spells; Alt+H Hindi (phonetic); Shift+PgUp/PgDn scroll back.
+Keys: Ctrl+Shift+Up/Down move between blocks; with Ctrl+Shift: F fold, C copy, V paste, H clipboard history, R rerun, X explain a failure, E explain before running, T new tab, Q close tab, N name it, G search, W watch, O record, \ split, K open what's under the cursor. Ctrl+Space completion; Right takes a suggestion; Alt+S spells; Alt+H Hindi (phonetic); Shift+PgUp/PgDn scroll back; Ctrl+I Info.
 Most common: run a command, press X on a red block to have it explained.
 deep:
 # How it works
@@ -378,7 +378,7 @@ An extension says nothing: its working part isn't on the map, or it runs in Priv
 recipe/tools/golem-ext, golem-ext-run, recipe/extensions/. Tests: tests/drive.py "extensions".
 === settings
 files: recipe/tools/golem-setting recipe/settings/settings.txt
-stamp: f9551004dd63
+stamp: a6df56f35eae
 simple:
 Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
 How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. Terminal: golem-setting.
