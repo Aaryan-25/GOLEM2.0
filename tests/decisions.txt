@@ -206,3 +206,4 @@ a script piped into a shell (cat file | sh, curl … | sh, sh  | test: a script 
 Documentation so I'm never stuck, before the first flash: a  | test: every guide is there and works; every page and part has its Info
 Documentation also gets: a Security guide (what's protected  | test: every guide is there and works
 More documentation: before the first flash, an Error book, a | test: every guide is there and works
+21 guides in recipe/docs (Start here, Flashing, Rescue, First | test: every guide is there and works; the guides: on the system; 'this confused me'; the practice room
