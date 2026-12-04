@@ -5,7 +5,7 @@
 bb=/usr/local/bin/busybox
 # Only the first screen (tty1, number 1025 in /proc) logs in by itself; Alt+F2 ... Alt+F6 always ask.
 read -r _ _ _ _ _ _ nr _ < /proc/$$/stat
-if [ "$nr" = 1025 ] && [ -e /dev/mapper/golem-root ] && [ ! -e /run/golem/logged-in-once ]; then
+if [ "$nr" = 1025 ] && [ -e /dev/mapper/golem-root ] && [ ! -e /run/golem/logged-in-once ]; then   # fixed: 1025 is how Linux numbers the first text screen (tty1), not a choice
     $bb mkdir -p /run/golem; : > /run/golem/logged-in-once
     exec $bb login -f lilgolemwitch
 fi
