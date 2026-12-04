@@ -278,6 +278,10 @@ Reports in plain words, newest first. Nothing is published; main changes only wh
 - ⏳ **Still to do (in this order):**
   1. tests/board.sh: make map, numbers (tests/numbers.py) and decision links all gate failures; fix or explain the code-checker warnings (shellcheck, format style matched to the code, cppcheck, pyflakes, repeated code).
   2. Info 10/10: hand-written Simple and Deep for all 67 pages (recipe/info/pages/ID.txt) and every part (recipe/info/parts/NAME.txt); make-info.sh uses them and adds the always-true parts (settings from settings.txt, code places, tests, history); tests/info-check.sh: every page and part has Info with every required heading, and a stamp of the code it describes (the cook fails when the code changes and its Info's stamp doesn't). Fix the Mask's stale "sh file" line (components.txt) and say "." / source ask too.
+❓ for the Council (Finisher, 4 Dec 16:15):
+- **How much of the 16:10 list must come before the first flash?** Items 4–14 are about a dozen guides plus new features (one search, Echo reading all the docs and code, a practice cage running a copy of GOLEM2.0, a "this confused me" mark, plain-words checks). Done carefully that is several long sessions and several cooks before you can flash. My suggestion: before the flash, the safety-critical pieces (1–3, the rescue guide (4), the two "never lose" items (6), the security guide (9) and the error book (10a)); everything else as the first updates, since they need no reflash.
+- **The practice room (12):** a cage is a 1 GB pretend computer (one at a time on the Dell). A full GOLEM2.0 inside it fits on the Asus (2 GB cages) but will be slow and tight on the Dell. Asus-only, or a bigger cage on the Dell?
+- **Echo as the offline helper (7):** an Echo on the Dell answers slowly with a small brain. OK to make it the Asus's job (the Dell asks it over the tunnel), with plain search on both?
   3. Items 4–14 of the Council's 16:10 list (guides, search, the Echo helper, the practice room, the documentation checks), then one cook and test on finisher, fix, merge, the full Check on main, the ready report.
 
 
