@@ -40,7 +40,8 @@ jobs:
         run: |
           want="$(git rev-parse HEAD:recipe) $(git rev-parse HEAD:.github/workflows/cook.yml)"
           for wf in check.yml cook.yml; do
-            gh api "repos/$R/actions/workflows/$wf/runs?branch=$B&status=success&per_page=15" --jq '.workflow_runs[] | "\(.id) \(.head_sha)"'
+            # (any finished run: its pendrive file exists only if its cook succeeded, even when a test part failed)
+            gh api "repos/$R/actions/workflows/$wf/runs?branch=$B&status=completed&per_page=15" --jq '.workflow_runs[] | "\(.id) \(.head_sha)"'
           done | while read -r id sha; do
             have="$(git rev-parse "$sha:recipe" 2>/dev/null) $(git rev-parse "$sha:.github/workflows/cook.yml" 2>/dev/null)"
             [ "$have" = "$want" ] || continue
