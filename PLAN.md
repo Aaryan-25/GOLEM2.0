@@ -244,6 +244,29 @@ Faster, with numbers:
 Working:
 - ⏳ Test every change; keep the virtual laptop test covering every feature (and each version once they exist); press through every panel page, not only open/switch/close
 
+## The first flash: ready? (Finisher, 4 Dec)
+**Status:** waiting for the full Check on main (run 47287236212) to finish; then your yes to publish (signed with your key).
+
+**What's done (Part 1):** faster tests (9 parts side by side, both screen sizes); the Builder, Speed and Mapper work merged into main; the map holds every file GOLEM2.0 needs (8,592 cooked files with fingerprint, room and source) and the cook stops on anything unmapped; every download pinned; scripts and `.`/`source` ask the Mask; files you make go on the map as Trusted by themselves, while downloads, USB and copies ask (Enter takes the suggested room); never hang (compressed memory, your keys and screens first, heavy jobs last with limits, a memory guard, the rescue key Ctrl+Alt+Backspace); phonetic Hindi; the Red-alert colour setting; the hidden boot menu (shows by itself after a failed start); the goal board as the kitchen's gate; the safety self-check.
+**Measured on GitHub's virtual laptop:** under full load (slow pendrive, processor eaters, Echo, a cage, memory filling up) every key answered, the slowest in 0.042 s (target 0.1 s); cold start to the password 6.1–6.8 s (target 10 s); page change without sand 0.026–0.041 s (target 0.05 s).
+
+**Check on the real laptops at the first start** (the part lists and boot diaries arrive in golem-reports by themselves):
+- **Wi-Fi**: `doas wifi list`, then join (Dell: Intel AC-7265; Asus: its own card).
+- **Screen**: the Start panel and FATE fill the screen, letters sharp (Dell 1366×768, Asus 1920×1080); brightness keys.
+- **Keyboard**: every key, Ctrl+Alt+T (terminal), Alt+H then `namaste` + space (नमस्ते), Ctrl+Alt+Backspace (rescue key: a Red alert says it stopped the heavy jobs). On the **Asus**, check the keyboard works at all (it didn't under the first GOLEM2.0 on 1 Dec).
+- **Touchpad**: WEAVE > Keyboard and touchpad, switch on/off.
+- **Sound**: WEAVE > Sound, the test sound, louder/quieter.
+- **Battery**: the battery level shows; unplug the charger and it keeps going.
+- **Security chip**: `doas mask start-chain` says "exactly the good one" on the second start (the first start learns it). If a laptop has none switched on, it says so and starts anyway.
+- **Hidden boot menu**: it starts straight away; holding Esc during the start shows the menu.
+- **Echo's speed**: after the Lantern is lit and Echo's engine and a brain are installed, ask a short question and note how long the answer takes (Dell: expect slow; Asus: faster).
+
+**Left for after the flash, as updates (through `doas update`):**
+1. **First:** the Council's 12:53 item: GADA's Shift+F5 and the terminal's `try FILE` ask where to run it (Private, Online or Cage); a file with a lot of pasted text is marked "from outside" and suggested for a room or cage.
+2. Snap: opening FATE / Start panel / GADA under 0.1 s (the stress test's timing of these opens doesn't work yet, and on a real laptop they're to be measured), sleep and wake about 1 s (not measurable on GitHub's virtual laptop), warm apps, drawing only what changed.
+3. The Golem Key app's automatic save before an update: checked by reading the code; its own test comes with the app's update test.
+4. Clean code, every setting and the two-layer Info everywhere, the full goal board (code checkers and decision links still only warn: 47 warnings, 33 decisions still without their own test), the full self-audit, the terminal's "Careful" box size, and whatever the real laptops report.
+
 ## FINISHER (branch `finisher`; takes over the Keeper, Speed and Mapper; 4 Dec)
 Reports in plain words, newest first. Nothing is published; main changes only when everything passes.
 **Where I am (for "continue"):** Part 1 is built and merged into main (4 Dec, afternoon). The full Check on main is running (step 9: one full cook and test). Next: read its results, fix anything (small fixes on finisher, then merge again), write the first-flash report, and wait for Aaryan's yes to publish.
