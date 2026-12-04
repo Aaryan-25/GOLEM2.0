@@ -43,7 +43,7 @@ asus_ip() {   # (on the Asus itself, it's its own tunnel address)
     else $TS ip -4 asus 2>/dev/null | /usr/bin/head -n 1; fi
 }
 sync_now() {
-    $bb mkdir -p /sys/fs/cgroup/golem/asus 2>/dev/null; echo $$ > /sys/fs/cgroup/golem/asus/cgroup.procs 2>/dev/null   # (a heavy job: last in line)
+    { $bb mkdir -p /sys/fs/cgroup/golem/asus; echo $$ > /sys/fs/cgroup/golem/asus/cgroup.procs; } 2>/dev/null   # (a heavy job: last in line)
     ip=$(asus_ip); [ -n "$ip" ] || { echo "The Asus isn't in the tunnel."; return 1; }
     host=$($bb hostname)
     [ -s "$L/asus-folders.txt" ] || { echo "No folders chosen yet (asus folder add DIR)."; return 0; }

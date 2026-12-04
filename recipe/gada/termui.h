@@ -190,7 +190,7 @@ static const char *PH_C[][2] = { {"chh","छ"}, {"kh","ख"}, {"gh","घ"}, {"ng
 static const char *PH_V[][3] = { {"aa","आ","ा"}, {"ai","ऐ","ै"}, {"au","औ","ौ"}, {"ii","ई","ी"}, {"ee","ई","ी"}, {"uu","ऊ","ू"},
     {"oo","ऊ","ू"}, {"A","आ","ा"}, {"I","ई","ी"}, {"U","ऊ","ू"}, {"R","ऋ","ृ"}, {"a","अ",""}, {"i","इ","ि"}, {"u","उ","ु"},
     {"e","ए","े"}, {"o","ओ","ो"}, {0, 0, 0} };
-static char ph_buf[64]; static int ph_shown;                 /* the word in Latin; how many letters of it are on screen */
+static char ph_buf[64];                                     /* the word being typed, in Latin letters */
 static int ph_on(void) { return hindi_keys && strcmp(gset("hindi_typing", "phonetic"), "inscript"); }
 static void ph_hindi(const char *w, char *out, size_t n) {
     int prev_c = 0; out[0] = 0;
@@ -205,16 +205,20 @@ static void ph_hindi(const char *w, char *out, size_t n) {
             strncat(out, sign ? sign : one, n - strlen(out) - 1); w++; prev_c = 0; }
     }
 }
-static int ph_letters(const char *s) { int k = 0; for (; *s; s++) if ((*s & 0xC0) != 0x80) k++; return k; }
+/* Like a phone keyboard: the word shows in the message line while it's typed; the space, Enter or any other
+ * key puts the finished Hindi into the terminal (so the shell never has to rub out half-made letters). */
 static void ph_show(void) {
-    char h[512]; ph_hindi(ph_buf, h, sizeof h);
-    for (int i = 0; i < ph_shown; i++) term_send("\177", 1);
-    term_send(h, strlen(h)); ph_shown = ph_letters(h);
+    char h[512], m[640]; ph_hindi(ph_buf, h, sizeof h);
+    snprintf(m, sizeof m, "%s   (%s; space puts it in)", h, ph_buf); say(m);
 }
-static void ph_commit(void) { ph_buf[0] = 0; ph_shown = 0; }
+static void ph_commit(void) {
+    if (ph_buf[0]) { char h[512]; ph_hindi(ph_buf, h, sizeof h); term_send(h, strlen(h)); }
+    ph_buf[0] = 0;
+}
 static int ph_back(void) {                                   /* Backspace inside the word: one Latin letter back */
     size_t l = strlen(ph_buf); if (!ph_on() || !l) return 0;
-    ph_buf[l - 1] = 0; ph_show(); if (!ph_buf[0]) ph_commit(); return 1;
+    ph_buf[l - 1] = 0; if (ph_buf[0]) ph_show(); else say("");
+    return 1;
 }
 static void type_text(const char *s) {
     if (!hindi_keys) { term_send(s, strlen(s)); return; }

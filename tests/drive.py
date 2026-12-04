@@ -611,8 +611,7 @@ ok("the terminal: blocks with x for failures, error lines, the careful warning, 
 # alert is dark red by default, with a setting for black and white.
 send("doas -n /usr/local/bin/gada --terminal 2>/tmp/gh.log & sleep 6"); wait("$ ", timeout=30)
 mon("sendkey alt-h"); time.sleep(1)
-for k in "namaste": mon(f"sendkey {k}"); time.sleep(0.2)
-time.sleep(1); d = drawn("gada")
+send("printf 'namaste ' > /tmp/gada-type-now"); wait("$ "); time.sleep(3); d = drawn("gada")
 if "नमस्ते" not in d: print(d[-1500:]); fail("phonetic Hindi didn't turn namaste into नमस्ते")
 mon("sendkey ctrl-u"); time.sleep(0.3); mon("sendkey alt-h"); time.sleep(0.5); mon("sendkey ctrl-shift-q"); time.sleep(2)
 send("echo $(/usr/local/bin/golem-setting hindi_typing) $(/usr/local/bin/golem-setting red_alert) SET-$((40+2))")

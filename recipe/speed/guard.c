@@ -64,30 +64,43 @@ static void group_limits(const char *name, long mem_kb, int pct, int cpu_weight,
     snprintf(f, sizeof f, "%s/pids.max", d); snprintf(v, sizeof v, "%d", pids); put(f, v);
 }
 
+static int run_ok(const char *prog, const char *a1, const char *a2, const char *a3) {   /* (only at setup, never in the guard) */
+    pid_t p = fork(); if (p == 0) { execl(prog, prog, a1, a2, a3, (char *)0); _exit(127); }
+    int st = 1; if (p > 0) waitpid(p, &st, 0);
+    return p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
+static void enable(const char *file) {                       /* each controller on its own (one missing can't stop the rest) */
+    const char *c[] = { "+cpu", "+memory", "+io", "+pids", 0 };
+    for (int i = 0; c[i]; i++) if (put(file, c[i])) printf("golem-guard: %s: couldn't switch on %s\n", file, c[i] + 1);
+}
 static int setup(void) {
     long mem = meminfo("MemTotal"); if (mem <= 0) return 1;
     /* Compressed memory: a part of the memory kept squeezed (zstd), used before anything is thrown out. */
     int zp = setting("zram_percent", 50);
-    if (zp > 0 && access("/dev/zram0", F_OK)) { pid_t p = fork(); if (p == 0) { execl("/usr/local/bin/busybox", "modprobe", "zram", (char *)0); execl("/usr/bin/modprobe", "modprobe", "zram", (char *)0); _exit(1); } if (p > 0) waitpid(p, 0, 0); }
-    if (zp > 0 && !access("/sys/block/zram0/disksize", F_OK)) {
-        char v[32]; put("/sys/block/zram0/comp_algorithm", "zstd");
-        snprintf(v, sizeof v, "%ldK", mem / 100 * zp); put("/sys/block/zram0/disksize", v);
-        pid_t p = fork(); if (p == 0) { execl("/usr/bin/mkswap", "mkswap", "-q", "/dev/zram0", (char *)0); _exit(1); }
-        int st = 0; if (p > 0) waitpid(p, &st, 0);
-        if (st == 0) { p = fork(); if (p == 0) { execl("/usr/bin/swapon", "swapon", "-p", "100", "/dev/zram0", (char *)0); _exit(1); } if (p > 0) waitpid(p, 0, 0); }
+    if (zp > 0) {
+        if (access("/sys/block/zram0", F_OK)) run_ok("/usr/bin/modprobe", "-q", "zram", NULL);
+        if (access("/sys/block/zram0/disksize", F_OK)) printf("golem-guard: no zram in this kernel: no compressed memory\n");
+        else {
+            char v[32]; if (put("/sys/block/zram0/comp_algorithm", "zstd")) put("/sys/block/zram0/comp_algorithm", "lzo-rle");
+            snprintf(v, sizeof v, "%ldK", mem / 100 * zp);
+            if (put("/sys/block/zram0/disksize", v)) printf("golem-guard: zram: size %s refused\n", v);
+            else if (!run_ok("/usr/bin/mkswap", "/dev/zram0", NULL, NULL)) printf("golem-guard: zram: mkswap failed\n");
+            else if (!run_ok("/usr/bin/swapon", "-p", "100", "/dev/zram0")) printf("golem-guard: zram: swapon failed\n");
+            else printf("golem-guard: compressed memory on: %ld MB\n", mem / 100 * zp / 1024);
+        }
     }
     put("/proc/sys/vm/swappiness", "150");      /* (compressed memory is fast: use it rather than throw away caches) */
     put("/proc/sys/vm/page-cluster", "0");
     /* The kernel groups and their shares. */
+    if (access(CG "/cgroup.controllers", F_OK)) { pid_t p = fork(); if (p == 0) { execl("/usr/local/bin/busybox", "mount", "-t", "cgroup2", "none", CG, (char *)0); _exit(1); } if (p > 0) waitpid(p, 0, 0); }
     mkdir(CG "/golem", 0755);
-    put(CG "/cgroup.subtree_control", "+cpu +memory +io +pids");
-    put(CG "/golem/cgroup.subtree_control", "+cpu +memory +io +pids");
+    enable(CG "/cgroup.subtree_control");
+    enable(CG "/golem/cgroup.subtree_control");
     int heavy_w = setting("heavy_cpu_weight", 10), heavy_m = setting("heavy_memory_percent", 60);
     int room_m = setting("room_memory_percent", 80), pids = setting("pids_max", 4096);
     for (int i = 0; HEAVY[i]; i++) group_limits(HEAVY[i], mem, heavy_m, heavy_w, pids);
     for (int i = 0; ROOMS[i]; i++) group_limits(ROOMS[i], mem, room_m, 100, pids);
-    printf("golem-guard: compressed memory %d%% of %ld MB; heavy jobs: share %d, at most %d%% of memory each; rooms: at most %d%%\n",
-           zp, mem / 1024, heavy_w, heavy_m, room_m);
+    printf("golem-guard: heavy jobs: share %d, at most %d%% of memory each; rooms: at most %d%%\n", heavy_w, heavy_m, room_m);
     return 0;
 }
 

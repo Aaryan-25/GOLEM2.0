@@ -123,6 +123,7 @@ def opens(kind, cmd, close_key, n=3):
             print(f"INFO: {kind} #{i + 1}: {whole:.3f} s from the command (its own stopwatch: {lines[-1][1] / 1000:.3f} s from starting)")
         else:
             got.append((None, None)); print(f"INFO: {kind} #{i + 1}: didn't show")
+            if i == 0: print(ask("tail -n 4 /tmp/start.log /tmp/panel.log /tmp/gada.log 2>&1; tail -n 4 /run/golem/speed.log; for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|gada) echo \"running: $c\";; esac; done", timeout=60))
         mon(close_key); time.sleep(3)
     return got
 
@@ -207,7 +208,7 @@ mon("block_set_io_throttle pen 0 0 0 0 0 0")
 # ---- Must-haves for the first flash (failures, not warnings): it never hung, and the guards are in place --
 musts = []
 musts.append(("keys and the text port still answered under full load (nothing hung)", ok_port and answered))
-sw = ask("cat /proc/swaps; /usr/local/bin/golem-guard status; cat /sys/fs/cgroup/golem/echo/cpu.weight /sys/fs/cgroup/golem/cages/memory.max", timeout=60) or ""
+sw = ask("cat /run/golem/guard.log; cat /sys/fs/cgroup/cgroup.subtree_control /sys/fs/cgroup/golem/cgroup.subtree_control; cat /proc/swaps; /usr/local/bin/golem-guard status; cat /sys/fs/cgroup/golem/echo/cpu.weight /sys/fs/cgroup/golem/cages/memory.max", timeout=60) or ""
 print(sw)
 musts.append(("compressed memory (zram) is on", "zram0" in sw))
 musts.append(("heavy jobs have a small share and a memory limit", re.search(r"echo\s+\(heavy\)\s+using \d+ MB, limit \d+ MB, share 10", sw) is not None))

@@ -116,7 +116,7 @@ jobs:
       - name: The Lab's trainer, tried on this computer (its engine only runs in the Lab's room on the Asus)
         if: contains(fromJSON('["all","lab"]'), inputs.part)
         run: |
-          python3 -m pip install --quiet torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install --quiet torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           python3 - <<'PY'
           text = "".join("the golem wakes and walks to the river. " * 3 + "\n" for _ in range(200))
           open("lab-data.txt", "w").write(text)
