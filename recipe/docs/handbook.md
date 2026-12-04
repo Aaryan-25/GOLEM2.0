@@ -36,7 +36,7 @@ The Mask watches everything; the map is the law: nothing runs that isn't on the 
 
 ## Running things: your files, downloads, scripts
 - A script you wrote in GADA's editor is yours (Trusted by itself): F5 runs it. From a terminal: `sh FILE`.
-- Your home can't run programs by itself (that closes tricks). Your own programs run through a room: `try FILE` (asks which room) or `mask run FILE` (the room on the map). GADA's F5 does this for C programs.
+- Your home can't run programs by itself (that closes tricks). Your own programs run through a room: `try FILE` (asks which room) or `doas mask run FILE` (the room on the map). GADA's F5 does this for C programs.
 - A download or something pasted from the internet: `try FILE` and choose Private (or a Cage for anything you don't trust at all). GADA: Shift+F5.
 - Piping a script into a shell (`curl ... | sh`) is stopped unless that exact text is on the map: save it to a file, read it, then `sh FILE`.
 

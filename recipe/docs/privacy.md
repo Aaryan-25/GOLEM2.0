@@ -20,14 +20,14 @@ Only while the Lantern is lit, and only when you do one of these:
 | SPELL > Send to Claude > Ask Claude online, or `ask` | Your question | Your own GitHub repository |
 | SPELL > Send to Claude > Show Claude's task (`task`) | A request for the task file Claude left (nothing of yours) | Your own GitHub repository |
 | Send the part list (`doas report parts`) | The laptop's parts (what hardware it has) | Your own GitHub repository |
-| WEAVE > Clock > Set from the internet | A request for GitHub's front page header (for its date) | github.com |
+| WEAVE > Clock > Set from the internet, once | A request for GitHub's front page header (for its date) | github.com |
 | `asus on` (your own cloud) | The folders you chose, directly | Your Asus, through your own Headscale; no relays, no log upload |
 | Add a brain from an address (ECHO > Brains) | A download request | The address you typed |
 | `asus serve` (on the Asus, once) | A download request for Headscale (fingerprint-checked) | GitHub |
 | Install the Lab's engine (on the Asus) | A download request | GitHub and the Python package site |
 | Wi-Fi itself | Your Wi-Fi card's hardware address | The Wi-Fi network you join (every device does this) |
 
-Bluetooth never carries internet. The part list is **off** by default (parts_send).
+Bluetooth never carries internet. The part list is **off** at the start (the parts_send setting); only if you set it to auto does it go by itself, when the Lantern is lit.
 
 ## What stays on the laptop
 Everything else: your files, the truth log, the Lantern's records (every lookup and connection), Echo's diaries and brains, your Wi-Fi passwords, your keys. Echo thinks offline, in a room with no internet.

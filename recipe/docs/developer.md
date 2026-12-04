@@ -44,7 +44,7 @@ GitHub Actions runs recipe/build.sh inside a Void Linux container (pinned by its
 Start one: on GitHub, Actions > Check GOLEM2.0 > Run workflow, with parts = all (it cooks only if the recipe changed, else it reuses the last cook).
 
 ## The tests
-- **tests/drive.py**: a person using GOLEM2.0 on a virtual laptop (QEMU), through its text port and screen. Split into parts by `#@ part NAME` lines: fate, start, lantern, mask, lab, gada, rooms. tests/part.py runs one part.
+- **tests/drive.py**: a person using GOLEM2.0 on a virtual laptop (QEMU), through its text port and screen. Split into parts by `#@ part NAME` lines: fate, start, lantern, mask, lab, gada, rooms (and speed, which is tests/speed.py). tests/part.py runs one part.
 - **tests/speed.py**: the never-hang test (full memory, full processor, the rescue key).
 - **tests/key-test.ps1**: the Golem Key app on GitHub's Windows computer.
 - Every test prints `OK: ...` lines; tests/decisions.py links each decision to the OK line that proves it.

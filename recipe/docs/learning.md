@@ -1,6 +1,7 @@
 # Learning corner
 Where am I: GOLEM2.0's guides > Learning corner. Back: [Start here](start.md). Words: [Glossary](glossary.md).
 Just enough to understand GOLEM2.0 and change it, taught with its own code. Each lesson ends with something to try. Try anything risky in the **practice room** (on the Asus: `doas practice start`), a whole copy of GOLEM2.0 you can break; `doas practice reset` makes it new.
+Names like recipe/files/start are GOLEM2.0's source on GitHub (github.com/Aaryan-25/GOLEM2.0). On the laptop the same scripts are in /etc/golem (start, inittab) and /usr/local/bin (the tools, like `lantern` and `box`); the C sources are only on GitHub.
 
 ## Contents
 - [1. Linux in ten minutes](#1-linux-in-ten-minutes)
@@ -24,7 +25,7 @@ Try: `ls /sys/class/net` (your network cards), `cat /proc/meminfo | head` (memor
 3. The starter pack asks your password and opens the locked system room.
 4. The kernel runs init, which follows /etc/inittab (recipe/files/inittab): first the start script (recipe/files/start).
 5. The start script opens the data room, checks every system file (the Mask), makes the Lantern dark, then the login appears.
-Try: `cat /proc/cmdline` (what GRUB told the kernel); read recipe/files/start from the top: every step has a comment.
+Try: `cat /proc/cmdline` (what GRUB told the kernel); read /etc/golem/start from the top: every step has a comment.
 
 ## 3. The shell
 The shell reads what you type and runs programs. GOLEM2.0's own tools are shell scripts you can read.
@@ -32,7 +33,7 @@ The shell reads what you type and runs programs. GOLEM2.0's own tools are shell 
 - Pipes: `ls /usr/bin | wc -l` counts programs.
 - Variables: `name=world; echo "hello $name"`.
 - A script is a file of commands: write one in GADA, Ctrl+S, F5.
-Read: recipe/tools/box (a short one), then recipe/tools/wifi.
+Read: /usr/local/bin/box (a short one), then /usr/local/bin/wifi.
 Try: write a script that prints the battery's charge and the time.
 
 ## 4. C
@@ -51,10 +52,10 @@ Try (Lantern lit): `doas lantern live`, then open a site and look again. Read th
 ## 6. Git
 Git keeps every version of a folder, with who changed what and why.
 - `git log` (history), `git diff` (what changed), `git commit` (save a version).
-- GADA's sidebar has GIT.
-Try: in the practice room, `git init` a folder, change a file, commit, look at `git log`.
+- Git comes with GADA's helpers: `doas gada-get` installs them once, from GOLEMBOX/packs (no internet). Then GADA's sidebar has GIT (Ctrl+B, then Ctrl+3).
+Try: in a new folder of your own (`mkdir ~/play; cd ~/play`), `git init`, write a file, `git add .`, `git commit -m first`, change it, commit again, look at `git log`. The first commit asks who you are: `git config --global user.name "Your Name"` and `git config --global user.email you@example.com`.
 
 ## Offline help pages
 - `guide find WORDS` searches every guide and Info page.
 - Most commands explain themselves: run them with no words, or read their first lines (for example `sed -n 1,20p /usr/local/bin/lantern`).
-- The terminal's X explains a failed command in plain words.
+- In GADA's terminal, Ctrl+Shift+X explains a failed command in plain words.

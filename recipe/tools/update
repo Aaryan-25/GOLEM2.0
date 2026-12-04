@@ -1,7 +1,7 @@
 #!/usr/local/bin/sh
 # update: install a TESTED, SIGNED version of GOLEM2.0 that you bring yourself (THE LAST UPDATE, 4 Dec: no
 # online backer; GOLEM2.0 never looks on GitHub or any server for updates). Put the version's files
-# (system.img.xz, system.img.sha256, its .sig, version.txt, changes.txt) in the letterbox's "update" folder
+# (system.img.xz, system.img.sha256, its .sig if you already signed it, version.txt, changes.txt) in the letterbox's "update" folder
 # (GOLEMBOX/update, from Windows or the phone) or in a folder on a USB stick, then run it.
 # It goes into the system room you're NOT using, so the running one is never touched.
 # Your keepers (password, Wi-Fi, GitHub token) are copied over; your files in /home stay put.
@@ -34,7 +34,7 @@ esac
 current=$($bb cat /etc/golem/version)
 
 # 1. What's the newest tested version?
-[ -f "$SRC/version.txt" ] || stop "no update files in $SRC (put system.img.xz, system.img.sha256, its .sig, version.txt and changes.txt there)."
+[ -f "$SRC/version.txt" ] || stop "no update files in $SRC (put system.img.xz, system.img.sha256, version.txt and changes.txt there)."
 newest=$($bb cat "$SRC/version.txt")
 echo "You have: $current (room ${here})      Newest tested: $newest"
 if [ "$newest" = "$current" ] && [ "$1" != again ]; then

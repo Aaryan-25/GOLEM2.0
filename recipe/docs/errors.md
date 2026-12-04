@@ -30,7 +30,7 @@ Press Space three times to dismiss one.
 | A USB device is waiting for your yes | A new USB device arrived and is kept off. | WEAVE > Lantern, the "USB waiting" row: let it in, or not. |
 | Panic: the Lantern is dark and every USB device is cut | The panic key (Ctrl+Alt+Esc) was pressed. | Light the Lantern again when you're ready. |
 | Stopped: X isn't on the map | A new program tried to run. | MIMIC > The map: give it a room. |
-| Stopped: X runs only in the private room | A Private program was started outside its room. | `mask run X`. |
+| Stopped: X runs only in the private room | A Private program was started outside its room. | `doas mask run X`. |
 | X is changing many of your files fast: paused | Something rewrote many files quickly (ransomware?). | SPELL > Running: go on if it's yours, else end it. |
 | X scrambled N of your files slowly (ransomware?): paused | Something replaced your files with random-looking data. | End it (SPELL > Running), then load a save. |
 | Stopped: something tried to start a program through the loader | A trick to skip the map. | Read the truth log; end what did it. |
@@ -77,7 +77,7 @@ Press Space three times to dismiss one.
 ## Echo, the Lab, cages, the practice room
 | Message | What it means | What to do |
 |---|---|---|
-| Echos are stopped (STOP) | The STOP key (Ctrl+Alt+End) was pressed. | `echoes go`. |
+| Echos are stopped (STOP) | The STOP key (Ctrl+Alt+End) was pressed. | `doas echoes go`. |
 | Echo's engine isn't installed yet: echoes install | The engine isn't installed. | ECHO > Chat > Install Echo's engine (from GOLEMBOX/packs). |
 | The practice room needs N MB for itself | This laptop has too little memory. | Use it on the Asus. |
 | There's no copy of GOLEM2.0 in GOLEMBOX yet | The first start hasn't prepared it. | Start once from the boot menu. |
