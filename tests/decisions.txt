@@ -193,3 +193,4 @@ Also before the first flash: every setting and the goal boar | test: no hidden n
 📝 decided by itself (Finisher, the Auditor's items 3, 4, 8 a | test: the data room opens with my password alone; a first start cut off halfway; the Mask never freezes the laptop; the guard holes are closed
 📝 decided by itself (Finisher, the Auditor's item 10): **the | test: the Fn keys; Wi-Fi: the password is never on the command line
 📝 decided by itself (Finisher, Bluetooth, THE LAST UPDATE): | test: Bluetooth: off at every start
+📝 decided by itself (Finisher, the Auditor's "after the flash | test: a script piped into sh or bash; slow ransomware; no lookup, no connection; loading a save never rolls the truth log back; safe mode: picked from the boot menu
