@@ -24,6 +24,8 @@ lantern|asus_sync_minutes|5|1-120|How often the chosen folders sync with the Asu
 lantern|parts_send|off|off,ask,auto|The laptop's part list: off (it goes only when you send it: doas report parts), ask on a new laptop, or sent by itself when GOLEM2.0 goes online.
 mask|mask_ransom_files|150|20-2000|How many of my files a program may change...
 mask|mask_ransom_seconds|10|2-120|...in this many seconds before it's paused (the ransomware stop).
+mask|mask_ransom_scrambled_files|20|5-500|Slow ransomware: how many of your files one program may scramble (random-looking, not a packed kind like .zip or .jpg) before it is paused.
+mask|mask_ransom_slow_minutes|60|5-1440|Slow ransomware: the window in which those scrambled files are counted (minutes).
 mask|mask_law_quiet_seconds|30|5-600|How long the map's guard waits before saying again that the same program was stopped.
 mask|mask_check_ms|2000|200-10000|The longest the map's guard spends checking one program (thousandths of a second); after it, it follows the map's last answer for that file and writes it in the truth log, so nothing ever freezes.
 mask|mask_stuck_seconds|10|5-60|If the map's guard gives no sign of life this long, the memory guard restarts it (truth log and Red alert), so it can never hold the laptop.

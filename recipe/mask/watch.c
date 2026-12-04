@@ -117,9 +117,55 @@ static void count_write(pid_t pid, const char *path) {
     }
 }
 
+/* Slow ransomware (the Auditor's later item, done before the flash): a program that scrambles my files a few at a
+   time stays under the fast count. So, per program (its file and name together, so "busybox head" isn't "busybox
+   cp"), over a long window (mask_ransom_slow_minutes): how many of my files it wrote whose start looks scrambled
+   (random-looking bytes, in a file whose name doesn't say it's packed, like .zip or .jpg). Past
+   mask_ransom_scrambled_files it is paused (and its parent too, unless that's my own shell), the same as the fast stop. */
+#include <math.h>
+static const char *PACKED[] = { ".zip", ".gz", ".xz", ".zst", ".bz2", ".7z", ".rar", ".tar.", ".jpg", ".jpeg", ".png", ".gif",
+    ".webp", ".mp3", ".mp4", ".mkv", ".ogg", ".opus", ".flac", ".m4a", ".webm", ".pdf", ".gguf", ".safetensors", ".bin", ".pt",
+    ".img", ".iso", ".gpg", ".age", ".sig", ".key", ".pack", ".idx", ".sqlite", ".db", 0 };
+static int packed_name(const char *path) {
+    for (int i = 0; PACKED[i]; i++) if (strcasestr(path, PACKED[i])) return 1;
+    return strstr(path, "/.git/") != NULL || strstr(path, "/.echo") != NULL || strstr(path, "/.lab") != NULL;
+}
+static int looks_scrambled(const char *path) {     /* the first 4 kB: almost 8 bits of surprise per byte */
+    unsigned char b[4096]; int f = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK); if (f < 0) return 0;  /* fixed: a list or buffer size (memory, not a choice) */
+    ssize_t n = read(f, b, sizeof b); close(f); if (n < 1024) return 0;  /* fixed: too short to tell (under 1 kB) */
+    int c[256] = {0}; for (ssize_t i = 0; i < n; i++) c[b[i]]++;  /* fixed: a byte has 256 values */
+    double h = 0; for (int i = 0; i < 256; i++) if (c[i]) { double q = (double)c[i] / n; h -= q * log2(q); }  /* fixed: a byte has 256 values */
+    return h > 7.5;  /* fixed: random or encrypted bytes measure almost 8; text, programs and documents far less */
+}
+static struct { char who[PATH_MAX + 70]; time_t start; int n; int stopped; } slow[64];  /* fixed: a list or buffer size (memory, not a choice) */
+static void count_scrambled(pid_t pid, const char *path) {
+    if (!starts(path, "/home/") || starts(path, "/home/.") || packed_name(path) || !looks_scrambled(path)) return;
+    char exe[PATH_MAX], comm[64], who[PATH_MAX + 70]; exe_of(pid, exe, sizeof exe); comm_of(pid, comm, sizeof comm);  /* fixed: a list or buffer size (memory, not a choice) */
+    snprintf(who, sizeof who, "%s %s", exe, comm);
+    time_t now = time(0), window = setting_i("mask_ransom_slow_minutes", 60) * 60L; int i, free_i = -1;  /* fixed: minutes to seconds (a unit) */
+    for (i = 0; i < 64; i++) { if (!strcmp(slow[i].who, who)) break; if (free_i < 0 && (!slow[i].who[0] || now - slow[i].start > window)) free_i = i; }  /* fixed: the list's size */
+    if (i == 64) { if (free_i < 0) return; i = free_i; snprintf(slow[i].who, sizeof slow[i].who, "%s", who); slow[i].start = now; slow[i].n = 0; slow[i].stopped = 0; }  /* fixed: the list's size */
+    if (now - slow[i].start > window) { slow[i].start = now; slow[i].n = 0; slow[i].stopped = 0; }
+    if (++slow[i].n < setting_i("mask_ransom_scrambled_files", 20) || slow[i].stopped) return;
+    slow[i].stopped = 1;
+    kill(pid, SIGSTOP);
+    char p[64], st[512]; int ppid = 0, sid = 0; snprintf(p, sizeof p, "/proc/%d/stat", pid);
+    FILE *f = fopen(p, "r"); if (f) { size_t k = fread(st, 1, sizeof st - 1, f); st[k] = 0; fclose(f);
+        char *rp = strrchr(st, ')'); if (rp) sscanf(rp + 2, "%*c %d %*d %d", &ppid, &sid); }
+    char line[2 * PATH_MAX + 300];  /* fixed: a list or buffer size (memory, not a choice) */
+    snprintf(line, sizeof line, "PAUSED %s (pid %d, %s): scrambled %d of my files in under %ld min (slow ransomware?)", comm, pid, exe, slow[i].n, window / 60);  /* fixed: seconds to minutes (a unit) */
+    truth(line);
+    if (ppid > 1 && ppid != sid) {                     /* the loop that keeps starting it, unless that's my own shell */
+        char pc[64]; comm_of(ppid, pc, sizeof pc); kill(ppid, SIGSTOP);
+        snprintf(line, sizeof line, "PAUSED %s (pid %d): it kept starting %s, which scrambled my files", pc, ppid, comm); truth(line);
+    }
+    snprintf(line, sizeof line, "%s (%d) scrambled %d of your files slowly (ransomware?): paused. SPELL > Running (mask end %d, or mask resume %d)", comm, pid, slow[i].n, pid, pid);
+    alert(line);
+}
+
 static void origin(pid_t pid, const char *path);
 static void file_written(pid_t pid, const char *path) {
-    count_write(pid, path); origin(pid, path);
+    count_write(pid, path); count_scrambled(pid, path); origin(pid, path);
     if (!starts(path, "/etc/")) return;
     char exe[PATH_MAX], comm[64]; exe_of(pid, exe, sizeof exe); comm_of(pid, comm, sizeof comm);
     char line[2 * PATH_MAX + 100];  /* fixed: a list or buffer size (memory, not a choice) */

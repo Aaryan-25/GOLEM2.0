@@ -248,7 +248,7 @@ mkdir -p "$ROOT/etc/profile.d"; cp files/profile-start.sh "$ROOT/etc/profile.d/g
 # The Lantern (PLAN item 3): the firewall, the lookup helper and its blocklist, new USB devices waiting.
 cp tools/lantern tools/ask tools/friend tools/asus tools/mask tools/room "$ROOT/usr/local/bin/"
 for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"; done
-gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c
+gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c -lm
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-law" mask/law.c          # the map is the law
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-guard" speed/guard.c      # never hang: memory guard, compressed memory, shares, limits, rescue
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/echo-feed" echo/feed.c        # Echo's feeding from chats        # the Mask's eyes while running

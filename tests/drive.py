@@ -340,6 +340,14 @@ wait("PAUSED sh (pid", timeout=40, password="arise"); wait("$ ")
 send("doas sh -c 'p=$(/usr/local/bin/mask paused | tail -n 1 | sed \"s/.*(pid \\([0-9]*\\).*/\\1/\"); grep -q \"Go on?\" /run/golem/alerts.log && echo ASKED-$((40+2)); /usr/local/bin/mask end $p'")
 wait("ASKED-42", timeout=30, password="arise"); wait("Ended", timeout=20); wait("$ ")
 ok("ransomware stop: a program changing many of my files fast is paused at once (my own command: it asks), and can be ended")
+# Slow ransomware (the Auditor's later item, done before the flash): scrambling my files a few at a time, well under
+# the fast count, is caught too (random-looking files, by one program, over mask_ransom_slow_minutes).
+send("mkdir -p ~/slow; sh -c 'i=0; while [ $i -lt 40 ]; do head -c 4096 /dev/urandom > ~/slow/$i.txt; sleep 0.4; i=$((i+1)); done' & sleep 25; doas sh -c '/usr/local/bin/mask paused | grep -c \"scram[b]led\" | sed s/^/SCR=/'")
+if wait("SCR=0", "SCR=", timeout=60, password="arise") == "SCR=0": fail("slow ransomware (scrambling a file every 0.4 s) wasn't paused")
+wait("$ ")
+send("doas sh -c 'for p in $(/usr/local/bin/mask truth 20 | grep -o \"PAUSED [a-z]* (pid [0-9]*\" | grep -o \"[0-9]*$\"); do /usr/local/bin/mask end $p; done; rm -f /run/golem/alert'; ls ~/slow | wc -l | sed s/^/SLOWFILES=/; rm -rf ~/slow")
+r = wait("SLOWFILES=", timeout=30, password="arise"); wait("$ ")
+ok("slow ransomware: a program scrambling my files a few at a time is paused (and the loop that starts it), and can be ended")
 # The map is the law (the Council, 3 Dec): nothing runs that isn't on the map; a new program is stopped
 # first, then asked about once (with a suggested room); its room is kept; a change asks again.
 # (My home can't run programs by itself since the Auditor's guard holes were closed: a program of mine runs through
