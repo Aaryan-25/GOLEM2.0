@@ -6,7 +6,7 @@
 # sh tests/info-check.sh --restamp).
 === lantern
 files: recipe/tools/lantern recipe/lantern/where.c recipe/files/lantern-dnsmasq.conf recipe/files/lantern-usb.rules recipe/tools/asus
-stamp: fdd26676ce94
+stamp: 86a8fa4451bd
 simple:
 The Lantern is GOLEM2.0's only door to the outside: the internet and the USB ports. It is dark at every start (nothing in, nothing out) until you light it.
 How to use: WEAVE > Lantern: Enter on "The Lantern" lights it or makes it dark; the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.

@@ -27,7 +27,7 @@ Only while the Lantern is lit, and only when you do one of these:
 | Install the Lab's engine (on the Asus) | A download request | GitHub and the Python package site |
 | Wi-Fi itself | Your Wi-Fi card's hardware address | The Wi-Fi network you join (every device does this) |
 
-Bluetooth never carries internet. The part list is **off** at the start (the parts_send setting); only if you set it to auto does it go by itself, when the Lantern is lit.
+Tailscale's own servers (tailscale.com, tailscale.io) always answer "nowhere": the Asus tunnel uses only your own Headscale. Bluetooth never carries internet. The part list is **off** at the start (the parts_send setting); only if you set it to auto does it go by itself, when the Lantern is lit.
 
 ## What stays on the laptop
 Everything else: your files, the truth log, the Lantern's records (every lookup and connection), Echo's diaries and brains, your Wi-Fi passwords, your keys. Echo thinks offline, in a room with no internet.

@@ -1,6 +1,6 @@
 # The virtual laptop "user": types on GOLEM2.0's text port like a person would, and checks the answers.
 # Used by .github/workflows/test.yml. Prints everything it sees into tests-typed.txt.
-import re, shutil, os, socket, sys, time
+import datetime, re, shutil, os, socket, sys, time
 
 FIRST = os.environ.get("FIRST_VERSION") == "1"   # no tested version on GitHub yet -> skip the update part
 log = open("tests-typed.txt", "w")
@@ -617,12 +617,22 @@ send("/usr/local/bin/asus relays; grep -c 'no-logs-no-support' /usr/local/bin/as
 wait("Relays: off for good", timeout=30)
 if wait("NOLOGS42=0", "NOLOGS42=", timeout=10) == "NOLOGS42=0": fail("Headscale isn't set to keep no logs")
 wait("TSURL42=0", timeout=10); wait("$ ")
-send("doas sh -c 'wc -l < /home/.lantern/connections.txt 2>/dev/null || echo 0' | sed s/^/BEFORE=/"); wait("BEFORE=", timeout=30, password="arise"); wait("$ ")
-before = re.findall(r"BEFORE=(\d+)", seen)[-1] if re.findall(r"BEFORE=(\d+)", seen) else "0"
+# The quiet stretch: connections the earlier tests started are written down only when they end (later), so
+# only connections that STARTED during the stretch count (start = when it ended minus how long it lasted).
+send("doas sh -c 'echo QSTART$((40+2))=$(cat /home/.lantern/connections.txt 2>/dev/null | wc -l)/$(date \"+%F %T\")/'"); wait("$ ", password="arise"); time.sleep(1)
+q = re.findall(r"QSTART42=(\d+)/([0-9-]+ [0-9:]+)/", open("tests-typed.txt").read())
+if not q: fail("couldn't read where the quiet stretch starts")
+before, qstart = int(q[-1][0]), datetime.datetime.strptime(q[-1][1], "%Y-%m-%d %H:%M:%S")
 time.sleep(240)       # (a quiet stretch with the Lantern lit: nothing started, so nothing may connect)
-send(f"doas sh -c 'n=$(wc -l < /home/.lantern/connections.txt 2>/dev/null || echo 0); [ $n -le {before} ] && echo QUIET-$((40+2)) || {{ tail -n $((n - {before})) /home/.lantern/connections.txt; echo CALLED-$((40+2)); }}'")
-if wait("QUIET-42", "CALLED-42", timeout=60, password="arise") != "QUIET-42": fail("something connected out that I didn't start (above)")
-wait("$ ")
+send(f"doas sh -c 'tail -n +{before + 1} /home/.lantern/connections.txt; echo NEWEND-$((40+2))'"); wait("NEWEND-42", timeout=60, password="arise"); wait("$ ")
+text = open("tests-typed.txt").read(); text = text[text.rfind("tail -n +"):]
+started = []
+for line in text.splitlines():
+    f = [x.strip() for x in line.split("|")]
+    if len(f) < 7 or not re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$", f[0]): continue
+    d = re.match(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$", f[6]); secs = sum(int(x or 0) * k for x, k in zip(d.groups(), (3600, 60, 1))) if d else 0
+    if datetime.datetime.strptime(f[0], "%Y-%m-%d %H:%M:%S") - datetime.timedelta(seconds=secs) >= qstart: started.append(line)
+if started: print("\n".join(started)); fail("something connected out that I didn't start (above)")
 ok("nothing phones home: relays off for good, Tailscale's log upload off, and a lit Lantern stayed quiet with nothing started")
 
 #@ part fate
@@ -786,7 +796,8 @@ send("doas sh -c '/usr/local/bin/golem-setting reset bw >/dev/null; /usr/local/b
 if not (warm and grey): fail(f"the text screens weren't tinted (night light warm: {warm}, black and white grey: {grey})")
 ok("the black-and-white filter (off at first, on MIMIC) and the night light also tint the text screens")
 # The other text screens (Alt+F2 ... Alt+F6) each show a login that asks the password (never by itself).
-send("doas sh -c 'for p in /proc/[0-9]*; do readlink $p/fd/0; done' | grep '^/dev/tty[2-6]$' | sort -u | wc -l | sed s/^/GETTYS$((40+2))=/")
+# (a waiting login ends after a minute and init starts a new one at once: count again for a few seconds)
+send("doas sh -c 'i=0; while [ $i -lt 15 ]; do n=$(for p in /proc/[0-9]*; do readlink $p/fd/0; done | grep \"^/dev/tty[2-6]$\" | sort -u | wc -l); [ $n = 5 ] && break; sleep 1; i=$((i+1)); done; echo GETTYS$((40+2))=$n'")
 wait("GETTYS42=5", timeout=30, password="arise"); wait("$ ")
 send("doas sh -c 'for p in /proc/[0-9]*; do case $(readlink $p/fd/0) in /dev/tty[2-6]) cat $p/comm;; esac; done' | grep -cxE 'sh|bash|ash' | sed s/^/SHELLS$((40+2))=/")
 if wait("SHELLS42=0", "SHELLS42=", timeout=30, password="arise") != "SHELLS42=0": fail("a text screen (2 to 6) logged in by itself")
