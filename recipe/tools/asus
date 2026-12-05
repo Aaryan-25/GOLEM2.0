@@ -199,6 +199,6 @@ key)
     up && echo "The Asus: $( [ -n "$(asus_ip)" ] && echo "reachable at $(asus_ip)" || echo "not in the tunnel")"
     echo "Folders that sync: $($bb tr '\n' ' ' < "$L/asus-folders.txt" 2>/dev/null)"
     echo "Last sync: $($bb tail -n 1 "$A/sync.txt" 2>/dev/null || echo never)"
-    up && { r=$($TS status 2>/dev/null | $bb grep -ci relay); echo "Through relays now: ${r:-0} (asus relays on|off)"; } ;;
+    up && { r=$($TS status 2>/dev/null | $bb grep -ci relay); echo "Through relays now: ${r:-0} (relays are off for good)"; } ;;
 *) /usr/bin/sed -n '2,20p' "$0"; exit 1 ;;
 esac

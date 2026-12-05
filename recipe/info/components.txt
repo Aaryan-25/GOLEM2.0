@@ -6,7 +6,7 @@
 # sh tests/info-check.sh --restamp).
 === lantern
 files: recipe/tools/lantern recipe/lantern/where.c recipe/files/lantern-dnsmasq.conf recipe/files/lantern-usb.rules recipe/tools/asus
-stamp: c15d96457fe4
+stamp: 4d05408d36cd
 simple:
 The Lantern is GOLEM2.0's only door to the outside: the internet and the USB ports. It is dark at every start (nothing in, nothing out) until you light it.
 How to use: WEAVE > Lantern: Enter on "The Lantern" lights it or makes it dark; the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.
@@ -286,7 +286,7 @@ A program you wanted was stopped: memory was almost gone; close something heavy 
 recipe/speed/guard.c, recipe/panel/golem-input.c. Tests: tests/speed.py (full memory, full processor, the rescue key, a start with no security chip).
 === system
 files: recipe/tools/box recipe/tools/guide recipe/tools/update recipe/tools/save recipe/tools/save-pendrive recipe/tools/golem-install recipe/tools/golem-passwd recipe/tools/golem-key recipe/tools/golem-roomheader recipe/files/grub.cfg recipe/files/grubenv.sh
-stamp: 54506b62ce17
+stamp: 26f32da7b40f
 simple:
 GOLEM2.0 lives in rooms on the pendrive: a start room, two system rooms (A and B: one in use, one for the next version), GOLEMBOX (readable from Windows) and your data room (your files). Every room but GOLEMBOX is locked with your password.
 How to use: SPELL > Update (a version you bring in GOLEMBOX/update), SPELL > Saves, SPELL > Password. Terminal: doas update, doas save make NAME, doas golem-passwd, doas box open (GOLEMBOX as ~/GOLEMBOX), guide (every guide).

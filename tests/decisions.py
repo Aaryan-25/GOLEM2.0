@@ -21,7 +21,11 @@ for l in open("tests/decisions.txt"):
 import os
 TEST_FILES = ("tests/drive.py", "tests/key-test.ps1", ".github/workflows/test.yml", "tests/speed.py", "tests/part.py",
               "tests/map-check.sh", "tests/numbers.py", "tests/info-check.sh", "tests/board.sh", "tests/docs-check.py")
-tests = "".join(open(f).read() for f in TEST_FILES if os.path.exists(f))
+# Only what a test SAYS when it passes counts (the audit, 5 Dec): ok("...") lines, and "OK: ..." lines in the shell,
+# workflow and PowerShell tests; not words that merely appear somewhere in a test file.
+raw = "".join(open(f).read() for f in TEST_FILES if os.path.exists(f))
+tests = "\n".join(re.findall(r'ok\(f?"([^"]*)"', raw) + re.findall(r'OK[:)]?[^\n]*', raw) + re.findall(r'musts\.append\(\("([^"]*)"', raw)
+                  + re.findall(r'^Ok "([^"]*)"', raw, re.M) + re.findall(r'(?:MAP|NUMBERS): [^\n"]*', raw))
 
 counts = {"test": 0, "rule": 0, "later": 0, "replaced": 0, "?": 0, "none": 0}
 for d in decisions:

@@ -4,7 +4,7 @@
 # 2. parts:   each part on its own virtual laptop, side by side (test.yml); screen parts at the Dell's
 #             1366x768 and the Asus's 1920x1080; the Golem Key app on GitHub's Windows computer.
 # 3. board:   the goal board (tests/board.sh), first: the kitchen's gate (every file mapped, every download
-#             fingerprinted) must pass before anything is cooked or tested; its other goals warn for now.
+#             fingerprinted) must pass before anything is cooked or tested; its other checks gate too (the Council, 4 Dec).
 # 4. screens: every part's screen pictures on the "screens" branch, for the Council.
 # 5. publish: only on main, only when "publish" is yes (your yes), only if every part ran and passed.
 name: Check GOLEM2.0

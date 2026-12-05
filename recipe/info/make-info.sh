@@ -3,7 +3,7 @@
 # part of GOLEM2.0, in two layers: simple and deep (the Council, 3 Dec evening).
 # Made from what's really there: each page's rows and their help (panel/pages, panel/start-pages), the
 # settings each one uses (settings/settings.txt), the programs it calls and the files it touches (with
-# MAP.md's words), the tests that prove it (tests-drive.py), its version history (info-history.txt),
+# MAP.md's words), the tests that prove it (tests/drive.py), its version history (info-history.txt),
 # and the hand-written parts (info/components.txt).
 # Use: make-info.sh OUTDIR
 # (no set -e: a page with nothing to say still gets its Info)
@@ -13,7 +13,7 @@ comp() {   # comp ID simple|deep -> that part of components.txt
 }
 which_comp() {
     case "$1" in
-    lantern|live|phone|wifi) echo lantern ;; bluetooth) echo bluetooth ;; truth|running) echo mask ;; map) echo map ;;
+    lantern|live|phone|wifi|cloud) echo lantern ;; claude) echo system ;; bluetooth) echo bluetooth ;; truth|running) echo mask ;; map) echo map ;;
     mods) echo mods ;; exts|echoext) echo extensions ;; set-speed) echo guard ;; set-*) echo settings ;;
     echochat|echos|brains|echoperm|echorules|diaries|compare|echoact|echousage|echosaves) echo echo ;;
     lab) echo lab ;; gada) echo gada ;; update|saves|install|password|memories|startup|storage|about|slumber) echo system ;;

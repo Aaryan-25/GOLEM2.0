@@ -8,7 +8,6 @@
 # The PC gets the same rooms as the pendrive: start (boot menu), room A (this system, so your password
 # and settings come along), room B (for updates), and the data room (a copy of your files).
 # The letterbox (GOLEMBOX) stays on the pendrive. Afterwards, pick the PC's disk in its boot menu (F12).
-# Only on the virtual laptop (PLAN 1.5; the Auditor, 4 Dec): hidden and refused on real laptops.
 bb=/usr/local/bin/busybox
 mine=$($bb readlink -f /run/golem/rooms/start); mine=/dev/$($bb basename "$($bb readlink -f "/sys/class/block/${mine##*/}/..")")
 say() { echo "$*"; }

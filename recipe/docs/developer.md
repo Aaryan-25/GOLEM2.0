@@ -8,6 +8,7 @@ You are GOLEM2.0's developer now. This guide is how it's made and how to change 
 - [The cook](#the-cook)
 - [The tests](#the-tests)
 - [The goal board](#the-goal-board)
+- [Your first change, from zero](#your-first-change-from-zero)
 - [Changing it safely, step by step](#changing-it-safely-step-by-step)
 - [Common jobs](#common-jobs)
 - [Making a new version and bringing it in](#making-a-new-version-and-bringing-it-in)
@@ -60,25 +61,52 @@ Start one: on GitHub, Actions > Check GOLEM2.0 > Run workflow, with parts = all 
 - tests/info-check.sh: every page and part has its Info, stamped against its code.
 - tests/docs-check.sh: every guide is there, links work, the Settings book is current, sentences are short, special words are in the glossary.
 
+### Where the goal board runs
+It needs git, python3 and shellcheck. GOLEM2.0 itself has no Python (on purpose: the base stays small), so the board runs on GitHub (every Check runs it first, in its "board" part), in the practice room, or on any Linux computer that has them. On GOLEM2.0 it stops at once and says so.
+
+### When the board says GATE
+Every GATE line ends with what to do. The usual ones:
+
+| GATE says | Do this |
+|---|---|
+| `repo:FILE isn't on MAP.md` | `git add FILE`, then `sh tests/map-check.sh --refresh`, then a line about it in MAP.md's table (what it is, in plain words). A file git doesn't know yet is skipped until you add it. |
+| `N lines with a number that is neither a setting nor marked fixed` | `python3 tests/numbers.py --list` shows them. Make the number a setting, or end the line (or the line above) with `# fixed: why`. |
+| `decision not in tests/decisions.txt` | `python3 tests/decisions.py --new` prints the line; paste it into tests/decisions.txt and end it with `test: WORDS` (words from a test's `ok(...)`), `rule` or `later`. |
+| `page X's code changed since its Info was checked` | Read X's words in recipe/info/pages.txt (or components.txt for a part), fix them, then `sh tests/info-check.sh --restamp X`. |
+| `page X has no stamp line yet` | Write its Info block (below), then `sh tests/info-check.sh --restamp X`. |
+| `shellcheck: N` or `pyflakes: N` | `shellcheck -S warning FILE` or `pyflakes FILE` shows each line. |
+| `toolbox tools not on recipe/toolbox.txt` | Add the tool to recipe/toolbox.txt, or call the system's own (`/usr/bin/head`). |
+| `layout` | Spaces instead of tabs; nothing after a line's last letter. |
+| a guide problem (docs-check) | It names the guide and the line: a broken link, a sentence over 40 words, a word missing from the glossary. |
+
+## Your first change, from zero
+1. **Get the tools onto GOLEM2.0:** light the Lantern, join Wi-Fi, then `doas gada-get` (GADA's helpers: Git among them).
+2. **A token that can push:** on GitHub, Settings > Developer settings > Fine-grained tokens > Generate: only the repository GOLEM2.0, Contents: Read and write, Actions: Read and write (to press Check). This is a different token from the reports one; keep it in your home, not in GOLEMBOX.
+3. **Get the code:** `git clone https://github.com/Aaryan-25/GOLEM2.0 ~/GOLEM2.0`, then `cd ~/GOLEM2.0` and `git switch -c my-change`.
+4. **Change it** in GADA (Ctrl+S saves).
+5. **Save it in Git:** `git add -A`, then `git commit -m "what I changed, in plain words"`.
+6. **Send it:** `git push -u origin my-change` (Git asks your name on GitHub, and the token as the password).
+7. **Test it:** on GitHub, Actions > Check GOLEM2.0 > Run workflow, on your branch. The board runs first; then the virtual laptops.
+
 ## Changing it safely, step by step
 1. Make a branch. Change the recipe.
-2. `sh tests/board.sh` on your computer: fix every GATE.
-3. Changed a page or a part? Read its Info (recipe/info/), fix the words, then `sh tests/info-check.sh --restamp`.
+2. Run the goal board (on GitHub's Check, or the practice room): fix every GATE.
+3. Changed a page or a part? Read its Info (recipe/info/), fix the words, then `sh tests/info-check.sh --restamp ID` for each one you read.
 4. Push; run Check on the branch. Read the failing part's output (each test says what it expected).
 5. Everything passes: merge into main; run Check on main.
 
 ## Common jobs
-**Add a FATE page**: a line in the index at the top of recipe/panel/pages (`TAB|Name|id|search words`), then `id.show)` (rows: row, ask, sure, secret, txt) and `id.do)` (what Enter does). Write its Info in recipe/info/pages.txt. Add a test in tests/drive.py.
-**Add a setting**: a line in recipe/settings/settings.txt (`area|name|start|range|plain words`); read it with `get name START` (shell) or `setting_i("name", START)` (C). Then `sh docs/make-settings.sh > docs/settings.md` (from recipe/).
+**Add a FATE page**: a line in the index at the top of recipe/panel/pages (`TAB|Name|id|search words`), then `id.show)` (rows: row, ask, sure, secret, txt) and `id.do)` (what Enter does). Write its Info in recipe/info/pages.txt as a block of five lines: `=== id`, `simple: ...`, `common: ...`, `note: ...`, then run `sh tests/info-check.sh --restamp id` (it adds the stamp line). For its deep Info, add the page's id to the part it belongs to in `which_comp` (recipe/info/make-info.sh). Add a test in tests/drive.py.
+**Add a setting**: a line in recipe/settings/settings.txt (`area|name|start|range|plain words`). Read it in recipe/panel/pages with `get name START`; in any other script with `/usr/local/bin/golem-setting name` (`get` exists only in the pages); in C with `setting_i("name", START)`. A new area gets its own FATE page only if you add `TRUE NAME|Settings: AREA|set-AREA|...` to the pages index, and its Info block. A setting of the guards must start with `lantern_`, `mask_`, `asus_` or `update_` (or be added to `LOCKED` in recipe/tools/golem-mod), or a mod could change it. Then `sh docs/make-settings.sh > docs/settings.md` (from recipe/).
 **Add a driver or firmware**: the laptop's card (recipe/laptops/), or recipe/firmware-keep.txt; check recipe/drivers-remove.txt doesn't remove it.
-**Add a Lantern rule**: the `rules()` function in recipe/tools/lantern (your own lines also go in /etc/golem/lantern/my-rules.nft without a new version).
+**Add a Lantern rule**: the `rules()` function in recipe/tools/lantern (your own lines also go in /etc/golem/lantern/my-rules.nft without a new version). Your lines sit before the Lantern's "no lookup, no connection" rule, so an `accept` there lets traffic skip it: write `drop` lines, or narrow `accept`s. A mistake in the file keeps the Lantern dark, and it says so.
 **Add a Mask check**: decide() in recipe/mask/law.c; a truth-log line in watch.c's kinds; a test that tries to get around it.
 **Add a test**: in the right `#@ part` of tests/drive.py: `send(...)`, `wait(...)`, `ok("plain words")`. Use `$((40+2))` markers so the echoed command can't match.
 
 ## Making a new version and bringing it in
 1. Check passes on main. Publish it: Run workflow on main with publish = yes. Every file is signed by GitHub and the flash file's fingerprint goes into the release notes.
-2. On the laptop: copy system.img.xz, system.img.sha256, version.txt and changes.txt into GOLEMBOX/update (`doas box open`).
-3. `doas update`: it shows what changed and asks your update key's password to sign it. It goes into the other room; restart.
+2. On the laptop: `doas update online` (the Lantern lit) downloads it; or copy system.img.xz, system.img.sha256, version.txt and changes.txt into GOLEMBOX/update (`doas box open`), or onto a stick (`doas stick open`, then `doas update from ~/STICK/FOLDER`).
+3. `doas update` (or `doas update online`): it shows what changed and asks your update key's password to sign it. It goes into the other room; restart.
 
 ## Code style
 - Plain words in every comment and message. A comment says why, not only what.
