@@ -619,9 +619,10 @@ send("/usr/local/bin/asus relays; grep -c 'no-logs-no-support' /usr/local/bin/as
 wait("Relays: off for good", timeout=30)
 if wait("NOLOGS42=0", "NOLOGS42=", timeout=10) == "NOLOGS42=0": fail("Headscale isn't set to keep no logs")
 wait("TSURL42=0", timeout=10); wait("$ ")
-# The quiet stretch. Connections are written down when they end (the Lantern's watch, in batches), so first
-# a settling minute and a half: everything the earlier tests started has ended and is written down by then.
-time.sleep(90)
+# The quiet stretch. Connections are written down when they end, and the earlier tests' ones (an Asus tunnel
+# that is gone, a VPN) can linger for days: the kernel's list of connections is emptied first (each one is then
+# written down as ended), so only what starts during the stretch is new.
+send("doas /usr/sbin/conntrack -F >/dev/null 2>&1; sleep 15; echo FLUSHED-$((40+2))"); wait("FLUSHED-42", timeout=60, password="arise"); wait("$ ")
 send("doas sh -c 'echo QSTART$((40+2))=$(cat /home/.lantern/connections.txt 2>/dev/null | wc -l)/'"); wait("$ ", password="arise"); time.sleep(1)
 q = re.findall(r"QSTART42=(\d+)/", open("tests-typed.txt").read())
 if not q: fail("couldn't read where the quiet stretch starts")
