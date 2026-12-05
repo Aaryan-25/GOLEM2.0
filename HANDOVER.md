@@ -39,7 +39,28 @@ Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on 
    "The Asus as your own cloud" explains it). Not built yet: the cloud role starting by itself at every start
    (today `doas asus serve` after each start), and reaching the cloud away from home (relays are off for good,
    so only a direct path works).
-These change "no online backer" (THE LAST UPDATE): they are Aaryan's new decisions, write them in DECISIONS.md.
+These change "no online backer" (THE LAST UPDATE): written in DECISIONS.md (5 Dec 18:16).
+
+**Built on the `wishes` branch (not yet run on the virtual laptop; merge into finisher only after a Check passes):**
+wish 4 (`doas update online`, SPELL > Update > Download the newest tested version), wish 6 (the cloud starts by
+itself when the Lantern is lit; `asus unserve`), wishes 1 and 3 (`doas laptop find`, WEAVE > Drivers > Find and
+get what's missing, the installer checks the PC's parts), wish 5 (Laptop notes > USB first). **Wish 2 (NVIDIA):
+not started.** Aaryan chose NVIDIA's open modules; where it lives (a download pack, or on the pendrive) is HIS
+choice and still open: ask him, don't decide.
+
+## Aaryan's wishes, 5 Dec 19:24–19:34 (in DECISIONS.md; nothing built yet)
+7. **A beginner audit first** (user and developer), by a separate Auditor.
+8. **Anvil**: a FATE page that makes an extension step by step (card writes itself, room picked with the reason,
+   a self-ticking checklist, a safe try, share signed). golem-ext new / check underneath.
+9. **Learning extensions**: the examples open in GADA as tours; the guide also in GOLEMBOX for any phone or PC.
+10. **Browser in a GADA panel: NetSurf**, an extension (download after his yes), never sees his files; **asks him
+    each time before opening a link from the terminal: the Online room or a cage**; no JavaScript, cookies wiped.
+11. **Viewers**: `see FILE` (pictures, PDF with MuPDF, text and Markdown); video and music (mpv) a separate pack.
+12. **GADA panels**: minimise (keeps running in its room) and size, each an extension.
+All bare-bone (nothing new in the base), on the map, with Info and guides, guards untouched.
+
+## How to work with Aaryan (5 Dec 19:23, his words: "Don't dismiss me")
+When he asks a question, answer it and wait for his choice. Don't decide for him and carry on.
 
 ## Working rules (from the Council)
 Push after each step; `sh tests/info-check.sh --restamp` then `sh tests/board.sh` must show 0 gate failures
