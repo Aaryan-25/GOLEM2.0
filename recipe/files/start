@@ -257,6 +257,8 @@ stamp mask-checked
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
 /usr/local/bin/lantern boot
+# Firmware I downloaded with "doas laptop find" (in the data room): used again, only if its fingerprint matches.
+/usr/local/bin/laptop boot >/dev/null 2>&1
 # Never hang (the Council, 3 Dec): compressed memory, my keys and screens first, heavy jobs last, hard
 # limits for every room and cage (golem-guard setup; golem-guard watch keeps the memory guard running).
 /usr/local/bin/golem-guard setup >> /run/golem/guard.log 2>&1

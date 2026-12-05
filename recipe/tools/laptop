@@ -3,6 +3,11 @@
 #   laptop          its name (e.g. "Dell Latitude 3180", or "another computer")
 #   laptop card     the card it uses
 #   laptop check    every card's drivers and firmware are on this system (the tests use this)
+#   laptop missing  every part with no driver, and firmware a driver asked for but didn't find
+#   doas laptop find   finds what this PC needs, like any OS (Aaryan, 5 Dec 18:16): loads drivers that are on the
+#                   pendrive, and, after your yes, downloads missing firmware through the Lantern (lit) into
+#                   the data room (/home/.firmware, each file's fingerprint written down), then retries
+#   laptop boot     (the start script) the downloaded firmware is used again (only files whose fingerprint matches)
 # One pendrive for every laptop: the right drivers load by themselves (the kernel matches each
 # part to its driver); the cards make sure every driver and firmware each laptop needs is kept.
 bb=/usr/local/bin/busybox
@@ -19,8 +24,68 @@ for c in "$CARDS"/*.txt; do
     case "$vendor" in *"$v"*) case "$model" in *"$p"*) card=$c ;; esac ;; esac
 done
 
+FW=/home/.firmware
+FWURL=${GOLEM_FIRMWARE_URL:-https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain}   # (the tests point it at the test computer)
+missing() {   # lines: "load|PART|DRIVER" (on the pendrive, not loaded) "none|PART|ID" (not on the pendrive) "fw|FILE|DRIVER"
+    for d in /sys/bus/pci/devices/* /sys/bus/usb/devices/*:*; do
+        [ -f "$d/modalias" ] && [ ! -e "$d/driver" ] || continue
+        case "$d" in */pci/*) case "$($bb cat "$d/class")" in 0x0604*|0x0600*|0x0601*|0x0c05*|0x0880*) continue ;; esac ;; esac  # fixed: PCI's own class numbers for bridges and helper parts that need no driver
+        nm=$(/usr/bin/udevadm info -q property -p "$d" 2>/dev/null | $bb grep -m1 MODEL_FROM_DATABASE | $bb cut -d= -f2)
+        [ -n "$nm" ] || nm=${d##*/}
+        m=$(/usr/bin/modprobe -R "$($bb cat "$d/modalias")" 2>/dev/null | /usr/bin/head -n 1)
+        if [ -n "$m" ]; then echo "load|$nm|$m"; else echo "none|$nm|$($bb cat "$d/modalias" | $bb cut -c1-40)"; fi   # fixed: the start of the part's ID is enough to name it
+    done | $bb sort -u
+    $bb dmesg 2>/dev/null | $bb sed -n 's/.* \([^ ]*\) [^ ]*: Direct firmware load for \([^ ]*\) failed.*/fw|\2|\1/p; s/.* \([^ ]*\) [^ ]*: firmware: failed to load \([^ ]*\) .*/fw|\2|\1/p' | $bb sort -u \
+        | while IFS='|' read -r k f drv; do [ -e "/usr/lib/firmware/$f" ] || [ -e "$FW/$f" ] || echo "$k|$f|$drv"; done
+}
+fwpath() { [ -d "$FW" ] && echo "$FW" > /sys/module/firmware_class/parameters/path 2>/dev/null; }
+
 case "$1" in
     card)  echo "$card" ;;
+    missing)
+        out=$(missing)
+        [ -n "$out" ] || { echo "Every part has its driver, and no driver is missing firmware."; exit 0; }
+        echo "$out" | while IFS='|' read -r k a b; do case $k in
+            load) echo "Driver here, not loaded: $a ($b)" ;; none) echo "No driver on this pendrive: $a [$b]" ;; fw) echo "Firmware missing: $a (for $b)" ;; esac; done ;;
+    boot)  # (only files whose fingerprint matches the list are kept; anything else in the folder is moved away)
+        [ -s "$FW/list.txt" ] || exit 0
+        (cd "$FW" && $bb sha256sum -c list.txt 2>/dev/null) | $bb grep -v ': OK$' | $bb cut -d: -f1 | while read -r f; do
+            [ -n "$f" ] && $bb mkdir -p /home/.firmware-changed && /usr/bin/mv "$FW/$f" /home/.firmware-changed/ 2>/dev/null \
+                && /usr/local/bin/mask log lantern "downloaded firmware $f changed: not used (moved to /home/.firmware-changed)" >/dev/null 2>&1
+        done
+        fwpath ;;
+    find)
+        [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas laptop find"; exit 1; }
+        out=$(missing); n=0
+        for m in $(echo "$out" | $bb grep '^load|' | $bb cut -d'|' -f3 | $bb sort -u); do
+            /usr/bin/modprobe "$m" 2>/dev/null && { echo "Loaded the driver $m (it was on the pendrive)."; n=$((n+1)); }
+        done
+        [ $n -gt 0 ] && { $bb sleep 2; out=$(missing); }    # fixed: 2 s for the drivers just loaded to ask for their firmware
+        echo "$out" | $bb grep '^none|' | while IFS='|' read -r k a b; do
+            echo "No driver on this pendrive for: $a. Send the part list (doas report parts) so the next version carries it."; done
+        fws=$(echo "$out" | $bb grep '^fw|' | $bb cut -d'|' -f2,3)   # fixed: the file and its driver (fields 2 and 3 of the list)
+        [ -n "$fws" ] || { [ -n "$(echo "$out" | $bb grep '^none|')" ] || echo "Nothing missing: every part has its driver and its firmware."; exit 0; }
+        echo "Firmware these drivers asked for and didn't find:"; echo "$fws" | $bb sed 's/^\([^|]*\)|\(.*\)/  \1 (for \2)/'
+        [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "Light the Lantern (doas lantern lit, or Wi-Fi on) to download them, then run doas laptop find again."; exit 1; }
+        echo "They come from Linux's own firmware collection (${FWURL%%/plain*}), through the Lantern."
+        if [ "$2" != yes ]; then printf "Download them? Type y and press Enter: "; read -r yes; [ "$yes" = y ] || { echo "Nothing downloaded."; exit 0; }; fi
+        $bb mkdir -p "$FW"; $bb chmod 755 "$FW"; : >> "$FW/list.txt"
+        echo "$fws" | while IFS='|' read -r f drv; do
+            case "$f" in ""|/*|*..*) continue ;; esac
+            case "$f" in */*) $bb mkdir -p "$FW/${f%/*}" ;; esac
+            if /usr/bin/curl -sSfL -m 300 -o "$FW/$f.part" "$FWURL/$f"; then    # fixed: 5 minutes for one firmware file
+                /usr/bin/mv "$FW/$f.part" "$FW/$f"; sum=$($bb sha256sum "$FW/$f" | $bb cut -d' ' -f1)
+                $bb grep -v "  $f\$" "$FW/list.txt" > "$FW/list.new"; echo "$sum  $f" >> "$FW/list.new"; /usr/bin/mv "$FW/list.new" "$FW/list.txt"
+                /usr/local/bin/mask log lantern "asked: downloaded firmware $f for $drv (${sum%"${sum#????????????????}"})" >/dev/null 2>&1
+                echo "Downloaded: $f"
+            else $bb rm -f "$FW/$f.part"; echo "Couldn't download $f (not in Linux's collection, or no internet)."; fi
+        done
+        fwpath
+        for drv in $(echo "$fws" | $bb cut -d'|' -f2 | $bb sort -u); do
+            m=; for x in /sys/bus/*/drivers/"$drv"/module; do [ -e "$x" ] && m=$($bb basename "$($bb readlink "$x")"); done; m=${m:-$drv}
+            /usr/bin/modprobe -r "$m" 2>/dev/null && /usr/bin/modprobe "$m" 2>/dev/null && echo "Restarted the driver $m with its firmware."
+        done
+        echo "Done. If a part still doesn't work, restart: the firmware stays in your data room and is used at every start." ;;
     check)
         lost=""; kv=$($bb cat /proc/sys/kernel/osrelease)
         for c in "$CARDS"/*.txt; do

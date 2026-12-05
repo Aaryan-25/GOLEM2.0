@@ -1011,11 +1011,14 @@ if wait("/dev/vda|", "$ ", timeout=30, password="arise") != "/dev/vda|":
     fail("Install doesn't offer the PC's own disk")
 wait("$ ")
 send("doas golem-install to /dev/vda NO"); wait("Nothing done", timeout=30, password="arise"); wait("$ ")
+send("doas golem-install check"); wait("Every part has its driver", "No driver on this pendrive", "Driver here", "Firmware missing", timeout=60, password="arise"); wait("$ ")
 send("doas golem-install to /dev/vda ERASE")
+wait("This PC's parts, checked:", timeout=60, password="arise")
 if wait("Installed.", "Copying the system failed", "Couldn't make", "Couldn't copy", timeout=900, password="arise") != "Installed.":
     fail("installing onto the PC's disk failed")
 wait("$ ")
 ok("installed onto the PC's own disk (only after the word ERASE)")
+ok("the installer checks the PC's parts by itself first (what has its driver, what's missing)")
 
 # Game-like saves on the pendrive: save, change a file, load the save; after the restart below the
 # file is back as it was in the save.
@@ -1089,6 +1092,16 @@ wait("the Lantern is dark. Light it first", timeout=30, password="golemtest"); w
 send("doas env GOLEM_UPDATE_URL=http://10.0.2.2:8000 update online check && doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"downloaded the newest\" && echo ONLINE-$((40+2))'")
 wait("Downloading through the Lantern", timeout=60, password="golemtest"); wait("You have:", timeout=60); wait("ONLINE-42", timeout=30, password="golemtest"); wait("$ ")
 ok("easy updates: only when asked and only through a lit Lantern (dark: refused); the notes downloaded and shown, in the truth log")
+# Finding drivers like any OS (Aaryan, 5 Dec 18:16): a driver that asked for firmware it didn't find (here a made-up
+# one, told to the kernel's messages) is listed; after my yes the file is downloaded through the Lantern (here from
+# the test computer) into the data room with its fingerprint, and a changed file isn't used at the next start.
+send("doas sh -c 'echo \"<3>golemtestdrv 0000:00:1f.7: Direct firmware load for version.txt failed with error -2\" > /dev/kmsg; /usr/local/bin/laptop missing'")
+wait("Firmware missing: version.txt (for golemtestdrv)", timeout=60, password="golemtest"); wait("$ ")
+send("doas env GOLEM_FIRMWARE_URL=http://10.0.2.2:8000 laptop find yes; doas sh -c 'grep -q \"  version.txt$\" /home/.firmware/list.txt && cat /sys/module/firmware_class/parameters/path && /usr/local/bin/mask truth 50 | grep -q \"downloaded firmware version.txt\" && echo FW-$((40+2))'")
+wait("Downloaded: version.txt", timeout=120, password="golemtest"); wait("/home/.firmware", timeout=30, password="golemtest"); wait("FW-42", timeout=30); wait("$ ")
+send("doas sh -c 'echo changed >> /home/.firmware/version.txt; /usr/local/bin/laptop boot; [ ! -e /home/.firmware/version.txt ] && [ -e /home/.firmware-changed/version.txt ] && echo FWCHANGED-$((40+2)); rm -rf /home/.firmware /home/.firmware-changed'")
+wait("FWCHANGED-42", timeout=30, password="golemtest"); wait("$ ")
+ok("finding drivers like any OS: missing firmware listed, downloaded through the Lantern after my yes with its fingerprint; a changed file isn't used")
 send("doas sh -c 'mkdir -p /run/golembox && mount -t exfat /run/golem/rooms/box /run/golembox && mkdir -p /run/golembox/update && cd /run/golembox/update && for f in system.img.xz system.img.sha256 version.txt changes.txt; do curl -sf -O http://10.0.2.2:8000/$f || echo MISSING-$f; done; cd /; umount /run/golembox; echo BROUGHT-$((40+2))'")
 wait("BROUGHT-42", timeout=300, password="golemtest"); wait("$ ")
 send("doas update again")

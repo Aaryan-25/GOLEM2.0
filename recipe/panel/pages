@@ -139,6 +139,8 @@ install.show)
     n=0; /usr/local/bin/golem-install disks | while IFS='|' read -r dev size model; do
         echo "ask|$dev  $model|$size|to $dev|Type ERASE (in capitals) to erase this whole disk and install. Anything on it is lost."
     done
+    m=$(/usr/local/bin/laptop missing 2>/dev/null); case "$m" in Every*) txt "This PC's parts" "all have drivers" "Checked by itself: every part has its driver and its firmware." ;;
+        *) txt "This PC's parts" "$(echo "$m" | $bb grep -c .) missing" "Checked by itself. Drivers > Find and get what's missing loads or downloads them (through the Lantern), before or after installing." ;; esac
     [ -n "$(/usr/local/bin/golem-install disks)" ] || txt "No disk to use" "" "No disk of this PC can be used (the pendrive and USB drives never are; at least 8 GB)." ;;
 install.do) /usr/local/bin/golem-install to "${act#to }" "$in" 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
 
@@ -416,6 +418,8 @@ keys.do)
 
 drivers.show)
     txt "Every part and its driver" "" "From the parts inside this laptop (PCI) and plugged into it (USB)."
+    sure "Find and get what's missing" "" find "Enter twice: loads drivers that are on the pendrive and downloads missing firmware from Linux's own collection, through the Lantern (light it first). Each download is in the truth log."
+    /usr/local/bin/laptop missing 2>/dev/null | $bb grep '^Firmware missing' | while read -r l; do txt "✗ ${l#Firmware missing: }" "no firmware" "Its driver asked for this firmware file and didn't find it: Find and get what's missing downloads it."; done
     for d in /sys/bus/pci/devices/* /sys/bus/usb/devices/*-*; do
         case "$d" in */usb/*) [ -f "$d/idVendor" ] || continue; case "${d##*/}" in *:*) continue ;; esac ;; esac
         drv=$($bb basename "$($bb readlink "$d/driver" 2>/dev/null)" 2>/dev/null)
@@ -424,8 +428,9 @@ drivers.show)
         [ -z "$nm" ] && nm=$($bb cat "$d/product" 2>/dev/null)
         [ -z "$nm" ] && nm=${d##*/}
         if [ -n "$drv" ]; then txt "✓ $nm" "$drv" "Has its driver."
-        else txt "✗ $nm" "missing" "No driver loaded for this part. GOLEM2.0 carries the drivers for the Dell, the Asus and common parts; this one isn't among them (the Laptop notes say what still works without it)."; fi
+        else txt "✗ $nm" "missing" "No driver loaded for this part. Find and get what's missing loads it if it's on the pendrive; if it isn't, send the part list (SPELL > Send to Claude) so the next version carries it."; fi
     done ;;
+drivers.do) [ "$act" = find ] && /usr/local/bin/laptop find yes 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
 
 devices.show)
     for c in /sys/class/drm/card*-*; do [ -f "$c/status" ] && txt "Screen ${c##*-}" "$($bb cat "$c/status")" "A screen output (a projector shows up here when plugged in)." ; done

@@ -24,6 +24,8 @@ Only while the Lantern is lit, and only when you do one of these:
 | `asus on` (your own cloud) | The folders you chose, directly | Your Asus, through your own Headscale; no relays, no log upload |
 | Add a brain from an address (ECHO > Brains) | A download request | The address you typed |
 | `asus serve` (on the Asus, once) | A download request for Headscale (fingerprint-checked) | GitHub |
+| `doas update online` (only when you ask) | Downloads the newest tested version's notes, then (after your yes) the version | GitHub |
+| `doas laptop find` (only when you ask) | Downloads firmware files a driver asked for (after your yes; each fingerprint written down) | kernel.org |
 | Install the Lab's engine (on the Asus) | A download request | GitHub and the Python package site |
 | Wi-Fi itself | Your Wi-Fi card's hardware address | The Wi-Fi network you join (every device does this) |
 

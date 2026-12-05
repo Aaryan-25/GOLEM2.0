@@ -3,6 +3,8 @@
 #   golem-install disks           the disks it may use: name|size|model (never the one GOLEM2.0 runs from,
 #                                 never a USB drive)
 #   golem-install to /dev/X ERASE erases that whole disk and installs (the word ERASE is the "yes")
+#   golem-install check           checks this PC's parts by itself: what has its driver, what's missing
+#                                 (doas laptop find gets what's missing, through the Lantern)
 # The PC gets the same rooms as the pendrive: start (boot menu), room A (this system, so your password
 # and settings come along), room B (for updates), and the data room (a copy of your files).
 # The letterbox (GOLEMBOX) stays on the pendrive. Afterwards, pick the PC's disk in its boot menu (F12).
@@ -27,6 +29,7 @@ disks() {
 case "$1" in
     allowed) echo "Install is offered on this PC."; exit 0 ;;
     disks) disks; exit 0 ;;
+    check) /usr/local/bin/laptop missing; exit 0 ;;
     to) ;;
     *) say "Use: golem-install disks | golem-install to /dev/X ERASE"; exit 1 ;;
 esac
@@ -34,6 +37,7 @@ dev=$2
 [ "$3" = ERASE ] || { say "Nothing done: type ERASE to say yes."; exit 1; }
 disks | $bb grep -q "^$dev|" || { say "Nothing done: $dev isn't a disk of this PC GOLEM2.0 may use."; exit 1; }
 
+say "This PC's parts, checked: $(/usr/local/bin/laptop missing 2>/dev/null | $bb grep -c -v '^Every part') missing (any downloaded firmware comes along with your files)."
 say "Erasing $dev and making GOLEM2.0's rooms..."
 printf 'label: gpt\nstart=1MiB, size=256MiB, type=uefi, name=golem-start\nstart=257MiB, size=1024MiB, type=linux, name=golem-a\nstart=1281MiB, size=1024MiB, type=linux, name=golem-b\nstart=2305MiB, type=linux, name=golem-data\n' \
     | /usr/bin/sfdisk -q --wipe always "$dev" || { say "Couldn't write the room table."; exit 1; }
@@ -67,3 +71,4 @@ say "Making the data room and copying your files..."
 $bb mount /dev/mapper/golem-instdata /run/inst && { $bb cp -a /home/. /run/inst/; $bb rm -rf /run/inst/.parts-sent; $bb umount /run/inst; }
 /usr/bin/cryptsetup close golem-instdata; $bb sync
 say "Installed. Restart, and pick this PC's disk in its boot menu (F12)."
+/usr/local/bin/laptop missing 2>/dev/null | $bb grep -q '^Every part' || say "Some parts miss a driver or firmware: after the restart, light the Lantern and run doas laptop find (or WEAVE > Drivers > Find and get what's missing)."

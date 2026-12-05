@@ -82,7 +82,7 @@ Everything below is also on **WEAVE > Cloud** (buttons instead of commands).
 ## Installing onto a PC
 GOLEM2.0 can live on a PC's own disk instead of the pendrive: faster, and no pendrive needed to start.
 1. Make a save first, and copy anything you need off that PC: **the whole disk is erased, Windows too.**
-2. Start GOLEM2.0 from the pendrive on that PC. Check WEAVE > Drivers: its parts should have drivers.
+2. Start GOLEM2.0 from the pendrive on that PC. Check WEAVE > Drivers: its parts should have drivers. If something is missing, light the Lantern and choose Find and get what's missing (or `doas laptop find`): it loads drivers the pendrive carries and downloads missing firmware from Linux's own collection, after your yes. The installer checks the parts by itself too.
 3. FATE (your password) > SPELL > **Install onto this PC**, or `doas golem-install disks` then `doas golem-install to /dev/DISK ERASE`.
 4. Choose the PC's disk and type **ERASE** in capitals. Wait until it says it's done (several minutes).
 5. Switch off, unplug the pendrive, switch on. If the PC says there's no system, open its boot menu (F12 on the Dell, Esc on the Asus) and choose its own disk.

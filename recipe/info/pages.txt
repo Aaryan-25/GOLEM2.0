@@ -15,7 +15,7 @@ stamp: 73f772f0077b
 simple: Puts GOLEM2.0 onto this PC's own disk, erasing that whole disk (Windows too). Your password, settings and files come along.
 common: Choose the PC's disk, type ERASE, wait, then start without the pendrive.
 note: It never offers the pendrive or USB drives, and does nothing without the word ERASE in capitals. GOLEMBOX (the Golem Key app, the packs) stays on the pendrive: keep it as your rescue. Updates work the same on the PC.
-stamp: 06c4e432ffb7
+stamp: b01f0ea03368
 === password
 simple: Your one password: it opens your locked rooms at every start, your login, admin (doas) and the lock screen.
 common: Change it (type the old one, then the new one twice).
@@ -95,7 +95,7 @@ stamp: afeaecf1efa1
 simple: Every part inside the laptop and whether it has its driver.
 common: Check why something (Wi-Fi, sound) doesn't work.
 note: GOLEM2.0 carries the drivers for the Dell, the Asus and common parts. A part marked missing stays unused.
-stamp: e4c903113f16
+stamp: 72d63ef3419e
 === devices
 simple: Screens, cameras, printers and USB drives plugged in now.
 common: See whether a projector or a USB drive was found.
