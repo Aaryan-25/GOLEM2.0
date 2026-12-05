@@ -14,7 +14,7 @@ Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on 
 - **Install onto any PC** is switched on (Aaryan, 5 Dec 18:03): FATE > SPELL > Install onto this PC and
   `doas golem-install`, every PC, after ERASE. Graphics/Wi-Fi drivers and firmware for most PCs added
   (AMD, nouveau only when nothing else has the screen, xe, Broadcom, Marvell, Ralink, MediaTek, Qualcomm).
-- **The cook for this fix needed the kernel's symbol list:** Void's kernel has no System.map, so the check uses Module.symvers from linux6.18-headers (installed in the kitchen only). Start a new Check on `finisher` with parts=all. If it passed: merge finisher into
+- **The cook for this fix needed the kernel's symbol list:** Void's kernel has no System.map, so the check uses Module.symvers from linux6.18-headers (installed in the kitchen only). Then WEAVE > Cloud was added (the cloud on a page). Run 47521595089 tested the commit before the Cloud page; start a new Check on `finisher` with parts=all for the latest commit. If it passed: merge finisher into
   main, then Check on main with publish=yes **only after Aaryan's yes**. If a part failed: read its job log
   with `gh api repos/Aaryan-25/GOLEM2.0/actions/jobs/ID/logs` (artifact downloads are blocked).
 - Aaryan installs the update with: `doas golem-key new` + `doas golem-key backup` (once), the four update
@@ -26,7 +26,7 @@ Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on 
 1. **A real installer like other Linux systems**: it checks the PC's hardware by itself and installs the
    right drivers, downloading what's missing **through the Lantern** (he doesn't want an absolutely offline
    system; downloads are fine when they go through the Lantern and he sees them).
-2. **NVIDIA drivers, open (nouveau) or proprietary, whichever is better for training AI** (the Asus's GTX
+2. **Echo and the Lab on the GPU.** Today Echo's engine (llama.cpp) is built for the processor only, and the Lab trains on the processor: the NVIDIA driver was planned ("comes with Echo") but never built. Aaryan wants it. **NVIDIA drivers, open (nouveau) or proprietary, whichever is better for training AI** (the Asus's GTX
    1650; proprietary + CUDA is the one for training). Today the Lab runs on the processor.
 3. **Automatic driver finding and downloading** like any OS (through the Lantern, asked/visible).
 4. **Updates stay signed with his own key** (that was to protect him if Claude or GitHub were ever hacked),
