@@ -1,0 +1,43 @@
+# Handover (5 Dec 2026, evening): where the Finisher stopped
+
+Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on the `finisher` branch;
+`main` has v1036 (published 5 Dec, tested).
+
+## State
+- **v1036 is flashed on Aaryan's Dell.** First start worked: rooms made and locked, data room in use, Wi-Fi
+  (Intel AC-7265) joins, Bluetooth radio, touchpad, sound, battery, TPM all found (report in
+  Aaryan-25/golem-reports, reports/2026-12-05_17-47-36_golem.txt).
+- **Bug found on the real Dell: no screen for FATE/Start panel/GADA.** i915 couldn't load: it needs CEC and
+  rc-core, removed with drivers/media. Fixed on `finisher` (drivers-remove.txt keeps cec rc mc v4l2-core
+  common usb); the cook now fails if any laptop card's driver can't load (depmod -e with System.map); the
+  test loads i915, iwlmvm, btusb, uvcvideo, snd_hda_intel.
+- **Install onto any PC** is switched on (Aaryan, 5 Dec 18:03): FATE > SPELL > Install onto this PC and
+  `doas golem-install`, every PC, after ERASE. Graphics/Wi-Fi drivers and firmware for most PCs added
+  (AMD, nouveau only when nothing else has the screen, xe, Broadcom, Marvell, Ralink, MediaTek, Qualcomm).
+- **Check run 47520543461** (finisher, all parts) was running at handover. If it passed: merge finisher into
+  main, then Check on main with publish=yes **only after Aaryan's yes**. If a part failed: read its job log
+  with `gh api repos/Aaryan-25/GOLEM2.0/actions/jobs/ID/logs` (artifact downloads are blocked).
+- Aaryan installs the update with: `doas golem-key new` + `doas golem-key backup` (once), the four update
+  files in GOLEMBOX/update (from Windows), then `doas update`.
+- `doas task` works: write task/next.sh in Aaryan-25/golem-reports; he runs `doas task` (Lantern lit,
+  Wi-Fi on); the result comes back as a report in reports/.
+
+## Aaryan's wishes not built yet (5 Dec 18:16, his words summarised)
+1. **A real installer like other Linux systems**: it checks the PC's hardware by itself and installs the
+   right drivers, downloading what's missing **through the Lantern** (he doesn't want an absolutely offline
+   system; downloads are fine when they go through the Lantern and he sees them).
+2. **NVIDIA drivers, open (nouveau) or proprietary, whichever is better for training AI** (the Asus's GTX
+   1650; proprietary + CUDA is the one for training). Today the Lab runs on the processor.
+3. **Automatic driver finding and downloading** like any OS (through the Lantern, asked/visible).
+4. **Updates stay signed with his own key** (that was to protect him if Claude or GitHub were ever hacked),
+   but should be as easy as "plug in and it starts" (the old Golem had that). Possible: GOLEM2.0 downloads
+   the newest tested release itself when asked (through the Lantern), shows what changed, and installs only
+   with his update key's password.
+5. "Plug it in and it starts like other OSs": set the laptop's boot order to USB first (BIOS), or install
+   onto the PC.
+These change "no online backer" (THE LAST UPDATE): they are Aaryan's new decisions, write them in DECISIONS.md.
+
+## Working rules (from the Council)
+Push after each step; `sh tests/info-check.sh --restamp` then `sh tests/board.sh` must show 0 gate failures
+before every commit; decide small things yourself and mark them "📝 decided by itself"; never publish
+without Aaryan's yes; never touch his laptops.

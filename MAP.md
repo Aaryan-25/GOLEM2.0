@@ -9,6 +9,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | README.md, PLAN.md, DECISIONS.md, IDEAS.md, CHATS.md, MAP.md | The project's pages (see README) |
 | CHAT-PROMPTS.md | The prompt that starts each chat |
 | .gitignore | Files the computer makes by itself, kept out of the repo |
+| **HANDOVER.md** | Where the Finisher stopped (5 Dec): the state, the open bug fix and update, Aaryan's wishes not built yet |
 | **.github/workflows/cook.yml** | The "Cook GOLEM2.0" button: runs recipe/build.sh in a Void kitchen (the toolbox's source kept between cooks, since busybox.net is often down); uploads the pendrive file, the system room and the parts list |
 | **.github/workflows/test.yml** | The "Test on a virtual laptop" button: starts the newest cook on a pretend computer, uses it like a person (tests/drive.py), checks the letterbox (and hands the Golem Key app to a second job on GitHub's Windows computer, tests/key-test.ps1); uses the newest cook of the branch it runs on; if everything passes **and it runs on main**, publishes it as a tested version (what `doas update` offers). Other branches only check. |
 | tests/key-test.ps1 | The Golem Key app test on GitHub's Windows computer: makes the app's pendrive from the seed, logs in, checks memory, internet off/on, saves (make, list, delete, load = restart into it), proper shutdown, nothing left behind |
