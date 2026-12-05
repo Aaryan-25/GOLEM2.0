@@ -35,6 +35,7 @@ restamp() {   # restamp FILE ID STAMP: writes the stamp (adds the line if the bl
 pages=0
 for SRC in panel/pages panel/start-pages; do
     for id in $(sed -n '/^if \[ "$page" = index \]; then/,/^\(EOF\|X\)$/p' "$SRC" | grep '|' | grep -v '^#' | cut -d'|' -f3); do
+        case " $seen " in *" $id "*) continue ;; esac; seen="$seen $id"   # MEMORIES shows FATE's own pages: checked once, where they're written
         pages=$((pages + 1))
         grep -q "^=== $id\$" "$P" || { fail "page $id has no hand-written Info in recipe/info/pages.txt"; continue; }
         for k in simple common note; do [ -n "$(field "$P" "$id" $k)" ] || fail "page $id's Info has no $k line"; done

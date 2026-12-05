@@ -330,7 +330,7 @@ stamp: df42bb03cdee
 simple: Open FATE, the Control Panel (your password first).
 common: Enter.
 note: FATE runs as admin after your password; the Start panel needs none.
-stamp: 8a799d38f145
+stamp: 2be9669f0bda
 === memories
 simple: Your saves: moments of your whole system and files you can come back to (the same as SPELL > Saves).
 common: Make a save before a big change; load one to go back.
@@ -341,3 +341,8 @@ simple: Sleep, restart or switch off (Enter twice each).
 common: Switch off.
 note: Sleep keeps everything as it is; press a key or the power button to wake it.
 stamp: 9bd0ca9bc238
+=== needle
+simple: The Needle changes what GOLEM2.0 is: configs, mods, extensions, binds and updates. Here you see how it stands now.
+common: See how many mods are on, any clashes, safe mode, your update key and the last change.
+note: Looking is free. Changing opens the same page in FATE, which asks your password. Mods and extensions can never change the Lantern or the Mask.
+stamp: c5e54dca0a03

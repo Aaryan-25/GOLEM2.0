@@ -559,7 +559,16 @@ int main(int argc, char **argv) {
     if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
     load_look(); make_lamp(); busy_t = SDL_GetTicks();
     if (argc > 1 && !strcmp(argv[1], "start")) load_scenery();
-    list_pages(); open_page();
+    list_pages();
+    if (!start_mode) {   /* opened from MEMORIES to change something: go straight to that page */
+        FILE *fo = fopen("/run/golem/fate-open", "r"); char want[64] = {0};
+        if (fo) { if (fgets(want, sizeof want, fo)) want[strcspn(want, "\n")] = 0; fclose(fo); remove("/run/golem/fate-open"); }
+        for (int i = 0; *want && i < NPAGES; i++) if (!strcmp(PAGES[i].id, want)) {
+            tab = PAGES[i].tab; list_pages();
+            for (int j = 0; j < npage_ids; j++) if (page_ids[j] == i) sel_page = j;
+            break; }
+    }
+    open_page();
     fprintf(stderr, "panel: drawing with %s, animations: %s, %d pages\n", SDL_GetRendererName(ren), LEVEL_NAME[level], NPAGES);
 
     draw_all(); SDL_RenderPresent(ren);

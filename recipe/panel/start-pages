@@ -21,7 +21,28 @@ ECHO|Usage|echousage|memory processor
 ECHO|Saves and carry|echosaves|snapshot carry asus letterbox
 ECHO|The Lab|lab|training learning experiments
 FATE|FATE|fate|control panel settings
-MEMORIES|Saves|memories|saves memories moments come back
+LANTERN|The Lantern|lantern|internet firewall dark lit panic usb blocklist trackers memories
+LANTERN|Who's connected|live|connections sites companies countries programs
+LANTERN|Wi-Fi|wifi|internet network online
+LANTERN|Phone and cable|phone|tethering usb internet
+LANTERN|USB and devices|devices|usb projector webcam camera printer
+LANTERN|Lantern settings|set-lantern|setting settings number value
+MASK|The map|map|mask law programs allow block room cage trusted private online memories
+MASK|Running now|running|programs processes memory close
+MASK|Truth log|truth|log mask
+MASK|Startup|startup|starts boot services
+MASK|Mask settings|set-mask|setting settings number value
+NEEDLE|The Needle|needle|mods configs dashboard memories
+NEEDLE|Mods|mods|mod modding load order safe mode clash
+NEEDLE|Extensions|exts|extension plug echo gada guide
+NEEDLE|Configs: Look|set-look|setting settings config
+NEEDLE|Configs: Keys|set-keys|setting settings config
+NEEDLE|Configs: Power|set-power|setting settings config
+NEEDLE|Configs: Speed|set-speed|setting settings config
+NEEDLE|Configs: Mods|set-mods|setting settings config
+NEEDLE|Binds|keys|keys shortcuts binds
+NEEDLE|Updates|update|new version signed key
+NEEDLE|Saves|saves|snapshots history come back
 SLUMBER|SLUMBER|slumber|sleep restart switch off power
 X
 exit 0; fi
@@ -93,8 +114,23 @@ lab.do)
                  start\ *) /usr/local/bin/lab queue "${act#start }"; ( /usr/local/bin/lab queue go >/dev/null 2>&1 & ); echo "Started (it keeps learning in the background)." ;; esac ;;
 fate.show)     echo "row|Open the Control Panel||fate|It asks your password (it changes the system)." ;;
 fate.do)       echo "EXIT 10" ;;
-memories.show) /usr/local/lib/golem/pages saves show ;;      # (MEMORIES are your saves: a moment to come back to; task 3, 5 Dec: no dead tab)
-memories.do)   /usr/local/lib/golem/pages saves do "$act" ;;
+# THE LANTERN, THE MASK, THE NEEDLE (Aaryan, 6 Dec): looking is free, here without a password; changing
+# opens the same page in FATE, which asks your password.
+lantern.show|live.show|wifi.show|phone.show|devices.show|map.show|running.show|truth.show|startup.show|mods.show|exts.show|keys.show|update.show|saves.show|set-*.show)
+    /usr/local/lib/golem/pages "$page" show
+    echo "text|Looking is free; Enter on a row opens it in FATE to change it (your password).||" ;;
+lantern.do|live.do|wifi.do|phone.do|devices.do|map.do|running.do|truth.do|startup.do|mods.do|exts.do|keys.do|update.do|saves.do|set-*.do)
+    echo "$page" > /run/golem/fate-open; echo "EXIT 10" ;;
+needle.show)
+    echo "text|The Needle changes what the system is: configs, mods, extensions, binds, updates.||"
+    on=0; for d in /home/.golem/mods/*/; do [ -e "$d/.on" ] && on=$((on + 1)); done
+    echo "text|Mods on|$on|"
+    c=$(/usr/local/bin/golem-mod 2>/dev/null | $bb grep -c '^Clash'); echo "text|Clashes|$c|"
+    [ -e /run/golem/safe-mode ] && echo "text|Safe mode|on: every mod is off this time|" || echo "text|Safe mode|off|"
+    [ -f /home/.golem/keys/update.key ] && echo "text|Your update key|made|" || echo "text|Your update key|not made yet (doas golem-key new)|"
+    l=$(/usr/local/bin/mask truth 200 2>/dev/null | $bb tail -n 1 | $bb cut -d'|' -f1,3 | $bb tr '|' ' '); echo "text|Last change|${l:-none}|"   # fixed: the newest of the last 200 truth-log lines
+    echo "row|Open FATE's Mods to change them||mods|Your password." ;;
+needle.do) echo mods > /run/golem/fate-open; echo "EXIT 10" ;;
 slumber.show)
     echo "sure|Sleep||sleep|Enter twice: the laptop sleeps; press a key or the power button to wake it."
     echo "sure|Restart||reboot|Enter twice: restarts GOLEM2.0."
