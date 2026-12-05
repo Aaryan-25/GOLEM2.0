@@ -210,3 +210,10 @@ More documentation: before the first flash, an Error book, a | test: every guide
 doas report and doas task (5 Dec, 00:18): left to the Finis | rule
 the guards can't be switched off on SPELL > Startup (mask-la | test: the Startup page can't switch the guards off; slow ransomware: a program scrambling my files; Alt+F2 ... Alt+F6: a login on each text screen
 Install onto any PC, any time (Aaryan, 5 Dec 18:03; replace | test: Install onto this PC: offered on every PC; installed onto the PC's own disk (only after the word ERASE)
+Downloads are allowed when they go through the Lantern and | later
+A real installer that checks the PC's hardware by itself an | later
+Automatic driver finding and downloading like any OS: GOLEM | later
+Echo and the Lab on the GPU: NVIDIA's proprietary driver wi | later
+Easy updates, still signed with my own key: when I ask, GOL | later
+Plug it in and it starts: the guides show how to set USB fi | later
+The cloud laptop is my choice and starts by itself: the lap | later
