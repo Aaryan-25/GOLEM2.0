@@ -118,6 +118,7 @@ Every setting of GOLEM2.0: its starting value, its safe range, and what it does.
 | gada_message_seconds | 4 | 1-30 | How long a message stays on GADA's bottom line, in seconds. |
 | gada_cursor_blink_ms | 500 | 0-2000 | How fast GADA's cursor blinks, in thousandths of a second (0: it doesn't blink). |
 | gada_page_lines | 30 | 5-200 | How many lines Page Up and Page Down move in GADA. |
+| gada_crt | soft | off,soft,strong | GADA's CRT screen: an old tube's curved glass, glowing letters, scanlines and darker edges (Ctrl+Shift+L goes through them). |
 | gada_crt_lines | 3 | 2-8 | The CRT look's scanlines: one dark line every this many pixels. |
 | gada_terms_save_ms | 3000 | 500-60000 | How often GADA writes down its terminals' tabs and folders (so they come back), in thousandths of a second. |
 

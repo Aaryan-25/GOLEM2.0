@@ -63,7 +63,7 @@ Every key on one page. In FATE: TRUE NAME > All keys shows the same.
 | F1 | Every key |
 | F5 / Shift+F5 | Run the file / run it in a room you choose |
 | F8 | Spell check |
-| Ctrl+Shift+L | The CRT look |
+| Ctrl+Shift+L | The CRT screen: soft, strong, off (it starts as the gada_crt setting says: soft) |
 | Alt+arrows | Between the areas |
 
 ## GADA's terminal

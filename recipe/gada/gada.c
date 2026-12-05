@@ -352,7 +352,6 @@ static void draw_full(void) {                           /* the terminal, full sc
     float bh = lh * 1.3f; draw_tabs(cw, 2, W - 2 * cw);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     draw_terms(0, lh * 1.3f, W, H - lh * 1.3f - bh, 1);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     bottom_line(bh); draw_note();
-    if (crt) for (int y = 0; y < H; y += gseti("gada_crt_lines", 3)) box(0, y, W, 1, 0);
 }
 
 static void bottom_line(float bh) {
@@ -368,6 +367,60 @@ static void bottom_line(float bh) {
     /* the gada: a little mace travelling its lane while something runs, striking on save */
     float gx = W - 14 * cw + (float)(gada_x % (10 * (int)cw)); int strike = SDL_GetTicks() - strike_at < 400;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     put(strike ? "-o*" : "-o", 3, gx, H - bh + 4, strike ? 255 : 160);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+}
+
+/* ---------- The CRT screen (Aaryan, 5 Dec: "make it work") ----------
+ * The whole picture is drawn into a picture of its own, then shown like an old tube: its glass gently curved (the
+ * corners pulled in), the letters glowing a little past their edges, dark scanlines across, and the edges darker.
+ * gada_crt: off, soft (the start) or strong; Ctrl+Shift+L goes through them. On Ultra light it stays flat (no glow). */
+static SDL_Texture *crt_tex, *crt_vig;
+static void crt_mesh(SDL_Texture *t, float k, float dx, float dy, float a) {
+    enum { GX = 24, GY = 16 };  /* fixed: the curved glass is drawn as a 24 x 16 grid (enough to look smooth) */
+    SDL_Vertex v[(GX + 1) * (GY + 1)]; int idx[GX * GY * 6], n = 0;  /* fixed: two triangles (6 corners) per grid square */
+    for (int j = 0; j <= GY; j++) for (int i = 0; i <= GX; i++) {
+        float u = (float)i / GX, w = (float)j / GY, cx = u * 2 - 1, cy = w * 2 - 1, r2 = cx * cx + cy * cy, f = 1 - k * r2;
+        SDL_Vertex *p = &v[j * (GX + 1) + i];
+        p->position.x = (cx * f * 0.5f + 0.5f) * W + dx; p->position.y = (cy * f * 0.5f + 0.5f) * H + dy;  /* fixed: from -1..1 back to the screen (halves: maths) */
+        p->color = (SDL_FColor){1, 1, 1, a}; p->tex_coord.x = u; p->tex_coord.y = w;
+    }
+    for (int j = 0; j < GY; j++) for (int i = 0; i < GX; i++) {
+        int q = j * (GX + 1) + i; int t6[6] = {q, q + 1, q + GX + 1, q + 1, q + GX + 2, q + GX + 1};
+        for (int m = 0; m < 6; m++) idx[n++] = t6[m];  /* fixed: 6 corners per square */
+    }
+    SDL_RenderGeometry(ren, t, v, (GX + 1) * (GY + 1), idx, n);
+}
+static int crt_begin(void) {
+    if (!crt) return 0;
+    if (!crt_tex) { crt_tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, W, H); if (!crt_tex) { crt = 0; return 0; } }
+    SDL_SetRenderTarget(ren, crt_tex); return 1;
+}
+static void crt_end(void) {
+    int strong = crt == 2; float t = SDL_GetTicks() / 1000.0f;  /* fixed: thousandths of a second (a unit) */
+    SDL_SetRenderTarget(ren, NULL);
+    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren);  /* fixed: black, fully drawn */
+    float k = strong ? 0.06f : 0.035f;  /* fixed: how curved the glass is, soft or strong (the gada_crt setting) */
+    SDL_SetTextureBlendMode(crt_tex, SDL_BLENDMODE_BLEND);
+    crt_mesh(crt_tex, k, 0, 0, 1);
+    if (L_fx.level) {                                   /* the glow: the picture again, softly, a little to each side */
+        SDL_SetTextureBlendMode(crt_tex, SDL_BLENDMODE_ADD);
+        float g = strong ? 0.16f : 0.09f;  /* fixed: how much the letters glow (the gada_crt setting) */
+        crt_mesh(crt_tex, k, 1.5f, 0, g); crt_mesh(crt_tex, k, -1.5f, 0, g); crt_mesh(crt_tex, k, 0, 1.5f, g * 0.7f);  /* fixed: the glow spreads 1.5 pixels */
+    }
+    int every = gseti("gada_crt_lines", 3); if (every < 2) every = 2;
+    Uint8 dark = strong ? 120 : 70;  /* fixed: how dark the scanlines are (the gada_crt setting) */
+    if (strong && L_fx.level >= 2) dark = (Uint8)(dark + 12 * sinf(t * 50));  /* fixed: a faint flicker on strong (the look) */
+    SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND); SDL_SetRenderDrawColor(ren, 0, 0, 0, dark);
+    for (int y = 0; y < H; y += every) { SDL_FRect r = {0, (float)y, (float)W, 1}; SDL_RenderFillRect(ren, &r); }
+    if (!crt_vig) {                                     /* the darker edges of the tube, made once */
+        int vw = 160, vh = 100; Uint8 *px = malloc(vw * vh * 4);  /* fixed: a small picture, stretched over the screen */
+        if (px) { for (int y = 0; y < vh; y++) for (int x = 0; x < vw; x++) {
+                float cx = x / (vw - 1.0f) * 2 - 1, cy = y / (vh - 1.0f) * 2 - 1, r = cx * cx * 0.8f + cy * cy;  /* fixed: wider than tall, like the screen */
+                Uint8 *p = px + (y * vw + x) * 4; p[0] = p[1] = p[2] = 0; float a = r < 0.45f ? 0 : (r - 0.45f) * 1.4f; p[3] = (Uint8)(255 * (a > 0.95f ? 0.95f : a)); }  /* fixed: the edges start darkening near the middle's edge (the look) */
+            crt_vig = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, vw, vh);
+            if (crt_vig) { SDL_UpdateTexture(crt_vig, NULL, px, vw * 4); SDL_SetTextureBlendMode(crt_vig, SDL_BLENDMODE_BLEND); }  /* fixed: 4 bytes per pixel */
+            free(px); }
+    }
+    if (crt_vig) SDL_RenderTexture(ren, crt_vig, NULL, NULL);
 }
 
 static void draw(void) {
@@ -435,7 +488,6 @@ static void draw(void) {
         draw_terms(sw, y0 + lh * 1.2f, W - sw, dh - lh * 1.2f, area == A_DRAWER);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     }
     bottom_line(bh); draw_note();
-    if (crt) for (int y = 0; y < H; y += gseti("gada_crt_lines", 3)) box(0, y, W, 1, 0);      /* the CRT look: dark scanlines */
     if (help_on) {
         box(W * 0.2f, H * 0.15f, W * 0.6f, H * 0.7f, 25);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         const char *keys[] = {"Ctrl+S save (also by itself)", "Ctrl+Shift+P command palette", "Ctrl+P go to file", "Ctrl+G go to line",
@@ -597,6 +649,7 @@ int main(int argc, char **argv) {
         }
         if (f) fclose(f);
     }
+    { const char *c = gset("gada_crt", "soft"); crt = !strcmp(c, "off") ? 0 : !strcmp(c, "strong") ? 2 : 1; }   /* the CRT screen, on from the start */
     if (!getcwd(cwd, sizeof cwd) || access(cwd, R_OK)) snprintf(cwd, sizeof cwd, "%s", getenv("HOME") ? getenv("HOME") : "/");
     for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--terminal")) { fullterm = 1; continue; } char p[2100]; if (argv[i][0] == '/') snprintf(p, sizeof p, "%s", argv[i]); else snprintf(p, sizeof p, "%s/%s", cwd, argv[i]); open_file(p); }
     side_load(); hist_load(); SDL_StartTextInput(win);
@@ -662,7 +715,7 @@ int main(int argc, char **argv) {
                 else if (ctrl && k == SDLK_G) run_cmd("Go to line");
                 else if (ctrl && k == SDLK_F) run_cmd("Find in file");
                 else if (ctrl && k == SDLK_B) side_on = !side_on;
-                else if (ctrl && shift && k == SDLK_L) crt = !crt;
+                else if (ctrl && shift && k == SDLK_L) { crt = (crt + 1) % 3; say(crt == 0 ? "The CRT screen: off (Ctrl+Shift+L)" : crt == 1 ? "The CRT screen: soft" : "The CRT screen: strong"); }  /* fixed: three choices: off, soft, strong */
                 else if (ctrl && k == SDLK_BACKSLASH) split = split >= 0 || ndocs < 2 ? -1 : (cur + 1) % ndocs;
                 else if (ctrl && k == SDLK_J) { drawer_on = !drawer_on; area = drawer_on ? A_DRAWER : A_CODE; }
                 else if (ctrl && k == SDLK_W) run_cmd("Close tab");
@@ -739,7 +792,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < ndocs; i++) if (docs[i].dirty && SDL_GetTicks() - docs[i].edited > (Uint64)gseti("gada_autosave_ms", 2000)) { if (save(&docs[i])) strike_at = SDL_GetTicks(); }
         { static Uint64 tsaved; if (nterm && SDL_GetTicks() - tsaved > (Uint64)gseti("gada_terms_save_ms", 3000)) { terms_save(); tsaved = SDL_GetTicks(); } }   /* (tabs' folders kept even after a crash or power cut) */
         if (!access("/tmp/gada-dump-now", F_OK)) { dump = fopen("/tmp/gada-drawn.txt", "w"); unlink("/tmp/gada-dump-now"); }
-        if (locked) { SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); } else draw();  /* fixed: black (the lock hides everything) */
+        if (locked) { SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); } else if (crt_begin()) { draw(); crt_end(); } else draw();  /* fixed: black (the lock hides everything) */
         SDL_RenderPresent(ren);
         if (!shown) { sp_log("open-gada", sp_now() - sp_born()); shown = 1; }
         if (key_at) { sp_log("key-gada", (SDL_GetTicksNS() - key_at) / 1e6); key_at = 0; }

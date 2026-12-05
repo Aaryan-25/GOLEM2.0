@@ -217,7 +217,7 @@ Its real NVIDIA test is on the Asus after the flash (this version has no NVIDIA 
 recipe/tools/lab, recipe/lab/*.py. Tests: .github/workflows/test.yml (the Lab's trainer on the test computer), tests/drive.py part "lab".
 === gada
 files: recipe/gada/gada.c recipe/gada/termui.h recipe/files/gada-run.txt
-stamp: 20f4fd46094f
+stamp: b1ac485c77ad
 simple:
 GADA: the editor and terminal. One screen: the sidebar (FILES, SEARCH, GIT, RUN, EXTEND), the code, the drawer (the terminal), the bottom line, and panels for extensions or an Echo.
 How to use: the Start panel's GADA tab. F1 shows every key; Ctrl+Shift+P is the command palette.
@@ -238,6 +238,7 @@ No mouse yet (keys only). The debugger can't start a program from /tmp or your h
 F5 says "the Mask stopped": the file came from outside (pasted or copied): Shift+F5 runs it in a room.
 # Code and tests
 recipe/gada/gada.c, term.h, termui.h, panels.h, settings.h. Tests: tests/drive.py, part "gada".
+Since v1042: the CRT screen works and is on from the start (gada_crt: soft; strong, or off): the picture is shown like an old tube, its glass gently curved, the letters glowing a little, dark scanlines across (gada_crt_lines) and darker edges. Ctrl+Shift+L goes through soft, strong and off. On Ultra light there's no glow.
 === terminal
 files: recipe/gada/term.h recipe/files/gada-shellrc
 stamp: f2efe7ea2123
@@ -385,7 +386,7 @@ recipe/tools/golem-ext, golem-ext-run, recipe/extensions/. Tests: tests/drive.py
 Since v1042: an extension can't be put in the cage or block room (it runs inside GOLEM2.0's pages): golem-ext on says so. Make one in your home, then doas golem-ext add ~/FOLDER.
 === settings
 files: recipe/tools/golem-setting recipe/settings/settings.txt
-stamp: 10a7a41eee7d
+stamp: f06546e1613d
 simple:
 Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
 How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. Terminal: golem-setting.
