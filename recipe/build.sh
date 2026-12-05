@@ -227,6 +227,18 @@ tar -xzf /tmp/$BASH_V.tar.gz -C /tmp
     && ./configure -q --prefix=/usr --without-bash-malloc --disable-nls --with-curses >/tmp/bash-build.log 2>&1 && make -s -j"$(nproc)" >>/tmp/bash-build.log 2>&1 \
     && strip bash && cp bash "$ROOT/usr/bin/bash") || { tail -n 30 /tmp/bash-build.log; echo "bash with the Mask's check didn't build"; exit 1; }
 echo "bash: built with the Mask's check ($($ROOT/usr/bin/bash --version | head -n 1))"
+# dnsmasq (the Lantern's lookup helper) built from its source, the same version as Void's (2.93, the same
+# fingerprint Void checks), with nftset added: Void's has none, and "no lookup, no connection" needs the
+# helper to put every address it looked up into the firewall's looked-up list (the Auditor's later item).
+DM_V=dnsmasq-2.93; DM_SUM=cc967771abdafeb43d10db18932d6b59fd4bed2c69c22acf8cb96aff6920d55f
+curl -sSfL --retry 3 -o /tmp/$DM_V.tar.gz https://www.thekelleys.org.uk/dnsmasq/$DM_V.tar.gz
+echo "$DM_SUM  /tmp/$DM_V.tar.gz" | sha256sum -c - || exit 1
+xbps-install -y nftables-devel libmnl-devel pkgconf >/dev/null
+tar -xzf /tmp/$DM_V.tar.gz -C /tmp
+(cd /tmp/$DM_V && make -s COPTS="-DHAVE_NFTSET" >/tmp/dnsmasq-build.log 2>&1 && strip src/dnsmasq && cp src/dnsmasq "$ROOT/usr/sbin/dnsmasq") \
+    || { tail -n 30 /tmp/dnsmasq-build.log; echo "dnsmasq with nftset didn't build"; exit 1; }
+"$ROOT/usr/sbin/dnsmasq" --version | grep -q ' nftset' || { echo "dnsmasq was built without nftset"; exit 1; }
+echo "dnsmasq: built with nftset ($("$ROOT/usr/sbin/dnsmasq" --version | head -n 1))"
 cp files/inittab "$ROOT/etc/inittab"
 cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"
