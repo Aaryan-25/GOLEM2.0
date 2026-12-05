@@ -976,11 +976,14 @@ screen_text("fate-info", prog="panel")
 # The pointer (task 3 on the Dell, 5 Dec): golem-input shares the touchpad's and mouse's movement and clicks (never a key)
 # in /run/golem/pointer, readable by the panel, which runs as you.
 send("od -An -tu4 -N4 /run/golem/pointer | tr -d ' ' | sed s/^/SEQ1=/; ls -l /run/golem/pointer | cut -c1-10"); wait("SEQ1=", timeout=20); wait("-rw-r--r--", timeout=10); wait("$ ")
-mon("mouse_move 40 25"); time.sleep(1); mon("mouse_move -20 10"); time.sleep(1)
+send("doas modprobe psmouse 2>/dev/null; grep -c Mouse /proc/bus/input/devices | sed s/^/MICE$((40+2))=/"); wait("MICE42=", timeout=30, password="arise"); wait("$ "); time.sleep(2)
+mon("mouse_move 40 25"); time.sleep(1); mon("mouse_move -20 10"); time.sleep(1); mon("mouse_button 1"); time.sleep(0.3); mon("mouse_button 0"); time.sleep(1)
 send("od -An -tu4 -N4 /run/golem/pointer | tr -d ' ' | sed s/^/SEQ2=/"); wait("$ ", timeout=20); time.sleep(1)
 seqs = re.findall(r"SEQ([12])=(\d+)", open("tests-typed.txt").read())
 s1 = [int(v) for k, v in seqs if k == "1"]; s2 = [int(v) for k, v in seqs if k == "2"]
-if not s1 or not s2 or s2[-1] <= s1[-1]: fail("the pointer's moves didn't reach /run/golem/pointer (golem-input)")
+if not s1 or not s2 or s2[-1] <= s1[-1]:
+    send("grep -E '^N: Name|^H: Handlers' /proc/bus/input/devices; od -An -td4 /run/golem/pointer; ps | grep golem-input"); wait("$ ", timeout=20); time.sleep(1)
+    fail("the pointer's moves didn't reach /run/golem/pointer (golem-input)")
 ok("the touchpad and mouse reach the Start panel and FATE: golem-input shares only the pointer, readable by the panel")
 mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
@@ -1121,7 +1124,7 @@ ok("no online backer: update refuses an internet address (it takes only files I 
 # lit: it downloads the newest version's notes (here from the test computer) and shows them; the install itself is
 # the same as below (my key's password decides).
 send("doas sh -c 'S=/run/golem/lantern/state; cp $S /tmp/ls; echo dark > $S; /usr/local/bin/update online check; cp /tmp/ls $S; ls /home/.update/download/system.img.xz 2>/dev/null || echo NOTHING-$((40+2))'")
-wait("the Lantern is dark. Light it first", timeout=30, password="golemtest"); wait("NOTHING-42", timeout=10); wait("$ ")
+wait("the Lantern is dark. Light the Lantern first", timeout=30, password="golemtest"); wait("NOTHING-42", timeout=10); wait("$ ")
 send("doas env GOLEM_UPDATE_URL=http://10.0.2.2:8000 update online check && doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"downloaded the newest\" && echo ONLINE-$((40+2))'")
 wait("Downloading through the Lantern", timeout=60, password="golemtest"); wait("You have:", timeout=60); wait("ONLINE-42", timeout=30, password="golemtest"); wait("$ ")
 ok("easy updates: only when asked and only through a lit Lantern (dark: refused); the notes downloaded and shown, in the truth log")

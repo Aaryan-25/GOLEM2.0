@@ -224,11 +224,17 @@ static void choose(void) {
 static void find(void) {
     nfound = 0; if (!*input) return;
     char q[128]; for (int i = 0; input[i] && i < 127; i++) { q[i] = tolower((unsigned char)input[i]); q[i + 1] = 0; }  /* fixed: a list or buffer size (memory, not a choice) */
-    for (int i = 0; i < NPAGES && nfound < 12; i++) {  /* fixed: a list or buffer size (memory, not a choice) */
-        char hay[8192]; char *inf = info_load(PAGES[i].id); snprintf(hay, sizeof hay, "%s %s %s %s", PAGES[i].name, PAGES[i].words, TABS[PAGES[i].tab], inf ? inf : ""); free(inf);
-        for (char *c = hay; *c; c++) *c = tolower((unsigned char)*c);
-        if (strstr(hay, q)) found[nfound++] = i;
-    }
+    /* First the pages whose name or search words match, then the ones whose Info mentions it (a word in many Infos
+     * mustn't push the page itself off the list). */
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < NPAGES && nfound < 12; i++) {  /* fixed: a list or buffer size (memory, not a choice) */
+            int dup = 0; for (int j = 0; j < nfound; j++) if (found[j] == i) dup = 1;
+            if (dup) continue;
+            char hay[8192]; char *inf = pass ? info_load(PAGES[i].id) : NULL;
+            snprintf(hay, sizeof hay, "%s %s %s %s", PAGES[i].name, PAGES[i].words, TABS[PAGES[i].tab], inf ? inf : ""); free(inf);
+            for (char *c = hay; *c; c++) *c = tolower((unsigned char)*c);
+            if (strstr(hay, q)) found[nfound++] = i;
+        }
 }
 static void jump(int page) {
     tab = PAGES[page].tab; list_pages();

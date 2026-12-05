@@ -231,22 +231,22 @@ stamp rooms-open
 # It runs in the background, last in line (Aaryan's choice A, 5 Dec: the check took 54 s of the Dell's 111 s start
 # from a USB 2 pendrive): the start goes on, and if a file was changed it still goes back to the other room.
 (
-$bb mkdir -p /run/golem/start-room
-$bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
-out=$(/usr/local/bin/mask check 2>&1); rc=$?
+$bb mkdir -p /run/golem/check-room
+$bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/check-room 2>/dev/null
+out=$(GOLEM_START_ROOM=/run/golem/check-room /usr/local/bin/mask check 2>&1); rc=$?
 here=$(sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); here=${here:-a}
 other=$([ "$here" = a ] && echo b || echo a)
 if [ $rc = 0 ]; then
     /usr/local/bin/mask log mask "start check: $out"
-    [ -e /run/golem/start-room/golem/fallback ] && { $bb umount /run/golem/start-room
-        $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room && $bb rm -f /run/golem/start-room/golem/fallback; }
+    [ -e /run/golem/check-room/golem/fallback ] && { $bb umount /run/golem/check-room
+        $bb mount -t vfat /run/golem/rooms/start /run/golem/check-room && $bb rm -f /run/golem/check-room/golem/fallback; }
 elif [ $rc = 1 ]; then
     /usr/local/bin/mask log mask "START CHECK FAILED in room $here: $(echo "$out" | $bb tr '\n' ' ')"
-    if [ -s "/run/golem/start-room/golem/$other.sum" ] && [ ! -e /run/golem/start-room/golem/fallback ]; then
-        $bb umount /run/golem/start-room; $bb mount -t vfat /run/golem/rooms/start /run/golem/start-room
-        : > /run/golem/start-room/golem/fallback
-        echo "set default=$([ "$other" = a ] && echo 0 || echo 1)" > /run/golem/start-room/golem/room.cfg
-        $bb umount /run/golem/start-room; $bb sync
+    if [ -s "/run/golem/check-room/golem/$other.sum" ] && [ ! -e /run/golem/check-room/golem/fallback ]; then
+        $bb umount /run/golem/check-room; $bb mount -t vfat /run/golem/rooms/start /run/golem/check-room
+        : > /run/golem/check-room/golem/fallback
+        echo "set default=$([ "$other" = a ] && echo 0 || echo 1)" > /run/golem/check-room/golem/room.cfg
+        $bb umount /run/golem/check-room; $bb sync
         echo "GOLEM2.0: system files in room $here changed without an update. Going back to room $other..."
         $bb sleep 3; $bb reboot -f  # fixed: 3 seconds to read the message before the restart
     fi
@@ -257,7 +257,7 @@ else
     /usr/local/bin/mask log mask "START CHECK COULDN'T RUN in room $here: $(echo "$out" | $bb tr '\n' ' ')"
     echo "The start check couldn't run: room $here's fingerprint (golem/$here.sum) is missing from the start room. Don't trust this start; see the Rescue guide." >> /run/golem/check-failed
 fi
-$bb umount /run/golem/start-room 2>/dev/null
+$bb umount /run/golem/check-room 2>/dev/null
 /usr/local/bin/mask start-chain >/dev/null 2>&1
 stamp mask-checked
 ) </dev/null &

@@ -64,7 +64,7 @@ Only keyboards, mice and headphones are meant for it. Headphones' microphones (c
 recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/panel/pages (bluetooth). Tests: tests/drive.py "Bluetooth: off at every start".
 === mask
 files: recipe/tools/mask recipe/mask/law.c recipe/mask/watch.c recipe/mask/ask-mask.h recipe/files/start
-stamp: 1b598b456a9d
+stamp: 530f00fbc887
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
 How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block; Enter takes the suggested one). SPELL > Truth log shows everything it saw. SPELL > Running lists paused programs.
@@ -96,7 +96,7 @@ recipe/tools/mask, recipe/mask/law.c, recipe/mask/watch.c, recipe/mask/ask-mask.
 Since v1042: mask onmap FILE checks that a script handed to a shell as text (a mod's page, an Echo's old extension) is on the map, by its fingerprint. mask check opens the start room itself (read only) when run after the start. A setting changed by a program that already ended is written as "a program that had already ended", not "?".
 === map
 files: recipe/mask/law.c recipe/tools/mask
-stamp: 36c3ba84295f
+stamp: d6f0f717c4ab
 simple:
 The map: every program GOLEM2.0 may run, by its fingerprint, and its room. Something new is stopped and waits here for one answer.
 How to use: on a waiting program, choose Trusted, Online, Private, Cage or Block (Enter takes the suggested one).
@@ -409,7 +409,7 @@ recipe/settings/settings.txt, recipe/tools/golem-setting. Tests: tests/drive.py 
 Since v1042: battery_worn_percent is new; idle_dim may be never; the never-hang settings and cloud_autostart are locked from mods.
 === look
 files: recipe/panel/panel.c recipe/tools/golem-look
-stamp: 74ac4de1be9a
+stamp: ab1444090690
 simple:
 How GOLEM2.0 looks: black and white with dark red for Red alerts, the face, animations, text size, night light, the keyboard light, look packs.
 How to use: the MIMIC tab's pages.
