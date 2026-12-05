@@ -156,6 +156,13 @@ ok("the laptops' main drivers really load: Intel graphics (the screen), Wi-Fi, B
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
 ok("the token from the letterbox is stored where only admin can read it")
+# A task runs exactly the copy you read (the audit, 5 Dec): FATE's "Run it" uses the copy shown, never a new
+# download, and a copy changed after you read it never runs; what ran is in the truth log with its fingerprint.
+send("doas sh -c 'cd /run/golem && echo \"echo TASK-RAN-\\$((40+2))\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sum && timeout 60 /usr/local/bin/task yes </dev/null | grep -m1 TASK-RAN; /usr/local/bin/mask truth 5 | grep -q \"ran Claude.s task\" && echo TASKLOG-$((40+2))'")
+wait("TASK-RAN-42", timeout=90, password="arise"); wait("TASKLOG-42", timeout=60); wait("$ ")
+send("doas sh -c 'cd /run/golem && echo \"echo SHOWN\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sum && echo \"echo CHANGED-AFTER\" > task.sh && /usr/local/bin/task yes; rm -f task.sh task.sum'")
+wait("The task changed since you read it: not run.", timeout=30, password="arise"); wait("$ ")
+ok("a task runs exactly the copy you read: a copy changed after reading is refused, and what ran is in the truth log")
 
 # How the tests light the Lantern and go online (any part that needs the internet uses it).
 NET = "doas sh -c '/usr/local/bin/lantern lit && /usr/local/bin/busybox udhcpc -i $(ls /sys/class/net | grep -v lo) -s /etc/golem/udhcpc.script -q -n' && curl -sI https://github.com | grep HTTP"
@@ -507,6 +514,10 @@ send("doas mask audit"); wait("Nothing on the system that the cook didn't put th
 ok("bareness audit: nothing on the system the cook didn't put there")
 send("doas sh -c '/usr/sbin/nft delete table inet lantern; sleep 40; cat /run/golem/lantern/state'")
 wait("dark", timeout=90, password="arise"); wait("$ ")
+# The Lantern never says "lit" when its rules didn't load (the audit, 5 Dec): a broken my-rules.nft keeps it dark.
+send("doas sh -c 'f=/etc/golem/lantern/my-rules.nft; cp $f /tmp/mr 2>/dev/null; echo this-is-not-a-rule > $f; /usr/local/bin/lantern lit; echo STATE=$(cat /run/golem/lantern/state); if [ -s /tmp/mr ]; then cp /tmp/mr $f; else rm -f $f; fi'")
+wait("The Lantern couldn't light", timeout=60, password="arise"); wait("STATE=dark", timeout=20); wait("$ ")
+ok("a broken rule never shows as lit: the Lantern says it couldn't light and stays dark")
 send(NET); wait("HTTP/2 200", timeout=60, password="arise"); wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("the Mask and the Lantern guard each other: the firewall removed behind its back -> Red alert and dark at once")
@@ -946,10 +957,10 @@ ok("GADA hosts an extension's panel: the Markdown preview shows the open file be
 # and safe mode; Info on every page (simple and deep).
 send("doas sh -c 's=/usr/local/bin/golem-setting; $s set echo_diary_lines 9999; $s set echo_diary_lines 12; $s echo_diary_lines; $s reset echo_diary_lines; $s list | grep -c \"|\"'")
 wait("must stay from 0 to 500", timeout=30, password="arise"); wait("echo_diary_lines = 12"); wait("echo_diary_lines = 30 (its starting value)"); wait("$ ")
-send("mkdir -p ~/mods/quiet ~/mods/loud; printf 'name=Quiet\\nchanges=the terminal\\nyour notes\\norder=40\\n' > ~/mods/quiet/card.txt; printf 'terminal_long_seconds=33\\nlantern_blocklist=off\\n' > ~/mods/quiet/settings.conf; printf 'about\\n' > ~/mods/quiet/hide.txt; printf 'name=Loud\\nchanges=the terminal\\norder=60\\n' > ~/mods/loud/card.txt; printf 'terminal_long_seconds=44\\n' > ~/mods/loud/settings.conf")
+send("mkdir -p ~/mods/quiet ~/mods/loud; printf 'name=Quiet\\nchanges=the terminal\\nyour notes\\norder=40\\n' > ~/mods/quiet/card.txt; printf 'terminal_long_seconds=33\\nlantern_blocklist=off\\nguard_stop_percent=1\\n' > ~/mods/quiet/settings.conf; printf 'echo \"text|MODPAGE-OK||\"\\n' > ~/mods/quiet/page.sh; printf 'about\\n' > ~/mods/quiet/hide.txt; printf 'name=Loud\\nchanges=the terminal\\norder=60\\n' > ~/mods/loud/card.txt; printf 'terminal_long_seconds=44\\n' > ~/mods/loud/settings.conf")
 wait("$ ")
 send("doas sh -c 'm=/usr/local/bin/golem-mod; s=/usr/local/bin/golem-setting; $m add /home/lilgolemwitch/mods/quiet; $m add /home/lilgolemwitch/mods/loud; $m on quiet; $m on loud; echo LONG=$($s terminal_long_seconds) BLOCK=$($s lantern_blocklist); $m; echo HIDDEN=$(/usr/local/lib/golem/pages index | grep -c \"|about|\"); touch /run/golem/safe-mode; $m apply; echo SAFE=$($s terminal_long_seconds); rm /run/golem/safe-mode; $m off quiet; $m off loud'")
-wait("Refused: quiet can't change lantern_blocklist", timeout=60, password="arise"); wait("LONG=44 BLOCK=on", timeout=30); wait("Clash: terminal_long_seconds", timeout=20); wait("HIDDEN=0", timeout=10); wait("SAFE=10", timeout=30); wait("$ ")
+wait("Refused: quiet can't change lantern_blocklist", timeout=60, password="arise"); wait("Refused: quiet can't change guard_stop_percent", timeout=30); wait("LONG=44 BLOCK=on", timeout=30); wait("Clash: terminal_long_seconds", timeout=20); wait("HIDDEN=0", timeout=10); wait("SAFE=10", timeout=30); wait("$ ")
 send("doas sh -c '/usr/local/bin/busybox killall gada panel 2>/dev/null; sleep 2; panel 2>/tmp/panel-info.log &'"); wait("$ ", password="arise"); time.sleep(8)   # (only FATE on the screen)
 mon("sendkey i"); time.sleep(2); d = drawn("panel")
 if "Info: simple" not in d: print(d[-1500:]); fail("Info (I) didn't open in FATE")
@@ -960,6 +971,10 @@ if "this confused me" not in d: print(d[-800:]); fail("C in Info didn't mark 'th
 screen_text("fate-info", prog="panel")
 mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
+# A mod's page is on the map (the audit, 5 Dec): it runs while unchanged; changed afterwards, it's refused.
+send("doas sh -c 'm=/usr/local/bin/golem-mod; $m page quiet x show; echo \\# changed >> /home/.golem/mods/quiet/page.sh; $m page quiet x show'")
+wait("MODPAGE-OK", timeout=30, password="arise"); wait("isn't on the map", timeout=30); wait("$ ")
+ok("a mod's page runs only while it's on the map: changed after it was added, it's refused")
 send("guide confused | grep -c '|deep' | sed s/^/MARKED$((40+2))=/"); wait("MARKED42=1", timeout=30); wait("$ ")
 ok("'this confused me': C in FATE's Info marks the page, and guide confused lists it")
 send("doas sh -c 'n=$(grep -n mask-law /etc/inittab | cut -d: -f1); /usr/local/lib/golem/pages startup do \"line $n\"; grep -c \"^#.*mask-law\" /etc/inittab | sed s/^/OFFLINES$((40+2))=/'")
@@ -1009,6 +1024,9 @@ send("echo hello > ~/install-marker; doas golem-install disks")
 if wait("/dev/vda|", "$ ", timeout=30, password="arise") != "/dev/vda|":
     fail("Install doesn't offer the PC's own disk")
 wait("$ ")
+send("doas golem-install disks | grep -c '^/dev/dm-' | sed s/^/ROOMDISKS$((40+2))=/")
+if wait("ROOMDISKS42=0", "ROOMDISKS42=", timeout=30, password="arise") != "ROOMDISKS42=0": fail("Install offers one of GOLEM2.0's own locked rooms as a disk")
+wait("$ "); ok("Install never offers GOLEM2.0's own locked rooms (the data room) as a disk")
 send("doas golem-install to /dev/vda NO"); wait("Nothing done", timeout=30, password="arise"); wait("$ ")
 send("doas golem-install check"); wait("Every part has its driver", "No driver on this pendrive", "Driver here", "Firmware missing", timeout=60, password="arise"); wait("$ ")
 send("doas golem-install to /dev/vda ERASE")

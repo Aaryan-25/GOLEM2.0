@@ -44,8 +44,8 @@ stamp: ebd54fd4c0ff
 === claude
 simple: Send a report or a question to Claude, or run a task Claude prepared, only when you choose to.
 common: Send a report when something is wrong.
-note: Nothing is sent by itself: the part list goes only when you send it (parts_send). Everything sent goes through the Lantern (lit).
-stamp: d89c12bea4f2
+note: Nothing is sent by itself: the part list goes only when you send it (parts_send). Everything sent goes through the Lantern (lit). A task: Show it, read ALL of it in a terminal (doas task show), then Run it: exactly the copy you read runs, and a changed one never does.
+stamp: 58a413e8196b
 === truth
 simple: The truth log: everything the Mask and the Lantern saw, chained so no line can be changed or removed unseen.
 common: Read the newest lines; check the chain.

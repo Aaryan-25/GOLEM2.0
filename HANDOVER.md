@@ -61,6 +61,7 @@ All bare-bone (nothing new in the base), on the map, with Info and guides, guard
 14. **Echo extensions for beginners**: Beginner training, Safe training ("don't burn my chips": heat and power
     watch, pause when hot, no training on battery unless asked, time limits), Try a brain first (in a cage),
     Echo checkup (too big for this laptop?), Undo training. Claude's picks: he can change them.
+15. **Device health page + diagnosis** (21:43): WEAVE next to Drivers; health always shown, many diagnoses (Claude chose them; DECISIONS.md), each in plain words with what to do. After v1042.
 
 ## How to work with Aaryan (5 Dec 19:23, his words: "Don't dismiss me")
 When he asks a question, answer it and wait for his choice. Don't decide for him and carry on.

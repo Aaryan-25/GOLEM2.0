@@ -114,7 +114,9 @@ remember_scan() {   # remember_scan ECHO TEXT -> adds its "REMEMBER: ..." lines,
 # 📝 based on old Golem: echo/hands.py
 # The private room can't see my home, so an extension's script is handed to the shell as text
 # (📝 based on old Golem: echo/hands.py's command()).
-ext_sh() { x=$1; shift; /usr/local/bin/room private /usr/local/bin/sh -c "$($bb cat "$x/run")" "$($bb basename "$x")" "$@"; }
+ext_sh() { x=$1; shift
+    /usr/local/bin/mask onmap "$x/run" || { echo "$($bb basename "$x")'s run isn't on the map: not run (doas echoes ext on NAME ECHO puts it there)."; return 1; }
+    /usr/local/bin/room private /usr/local/bin/sh -c "$($bb cat "$x/run")" "$($bb basename "$x")" "$@"; }
 hands() {   # hands ECHO EXT GIVE -> the result
     x=$E/extensions/$2; a=$E/echos/$1/actions.txt; [ -f "/home/.golem/extensions/$2/card.txt" ] && x=/home/.golem/extensions/$2
     $bb grep -qx "ext=$2" "$E/echos/$1/card.txt" 2>/dev/null && [ -f "$x/run" ] || { echo "It did not happen: $2 is not on for $1."; return; }
@@ -128,6 +130,7 @@ hands() {   # hands ECHO EXT GIVE -> the result
     [ "$(card "$1" "perm_$2")" = once ] && setcard "$1" "perm_$2" ""
     if [ "$x" = "/home/.golem/extensions/$2" ]; then        # GOLEM2.0's extensions: a "use" note, its "show" answers
         r=$(printf 'use %s\n' "$3" | ext_notes "$2" | $bb sed -n 's/^show //p' | /usr/bin/head -c "$(gs echo_ext_output)")
+    elif ! /usr/local/bin/mask onmap "$x/run"; then r="It did not happen: $2 isn't on the map (changed since it was switched on?)."
     else r=$(printf '%s' "$3" | ECHO_NAME=$1 timeout "$(gs echo_ext_seconds)" /usr/local/bin/room private /usr/local/bin/sh -c "$($bb cat "$x/run")" "$2" 2>&1 | /usr/bin/head -c "$(gs echo_ext_output)"); fi
     echo "$(date '+%F %T') $2 ran (gave ${#3} letters, got ${#r})" >> "$a"; truth "$1 used $2"; echo "$r"
 }
@@ -266,7 +269,9 @@ ext)
     case "$2" in
     on|off) [ -f "$E/extensions/$3/card.txt" ] || [ -f "/home/.golem/extensions/$3/card.txt" ] || { echo "No extension $3."; exit 1; }; need_echo "$4"
             $bb grep -v "^ext=$3$" "$E/echos/$4/card.txt" > "$E/echos/$4/card.new"; /usr/bin/mv "$E/echos/$4/card.new" "$E/echos/$4/card.txt"
-            [ "$2" = on ] && echo "ext=$3" >> "$E/echos/$4/card.txt"; truth "$4: extension $3 $2"; echo "$4: extension $3 $2." ;;
+            [ "$2" = on ] && echo "ext=$3" >> "$E/echos/$4/card.txt"
+            [ "$2" = on ] && [ -f "$E/extensions/$3/run" ] && /usr/local/bin/mask map "$E/extensions/$3/run" private >/dev/null   # (switching it on is the yes: on the map, private room)
+            truth "$4: extension $3 $2"; echo "$4: extension $3 $2." ;;
     allow)  need_echo "$3"; case "$5" in once|always|never) setcard "$3" "perm_$4" "$5"; truth "$3 may use $4: $5"; echo "$3 may use $4: $5." ;;
             *) echo "Use: echoes ext allow ECHO EXT once|always|never"; exit 1 ;; esac ;;
     use)    need_echo "$3"; hands "$3" "$4" "$5" ;;

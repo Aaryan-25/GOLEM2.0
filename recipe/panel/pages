@@ -239,7 +239,8 @@ claude.show)
 claude.do)
     $bb mkdir -p /run/golem
     case $act in report) /usr/local/bin/report 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
-                 show) /usr/local/bin/task show 2>&1 | tee /run/golem/task-shown | $bb tail -n 12 ;;  # fixed: the page shows the last few lines of what the tool said
+                 show) /usr/local/bin/task show > /run/golem/task-shown 2>&1; n=$($bb wc -l < /run/golem/task-shown)
+                       echo "The task has $n lines. Read ALL of it in a terminal first: doas task show"; /usr/bin/head -n 10 /run/golem/task-shown ;;  # fixed: the page shows the first lines; the whole task is read in the terminal
                  run) /usr/local/bin/task yes 2>&1 | $bb tail -n 6; $bb rm -f /run/golem/task-shown ;;  # fixed: the page shows the last few lines of what the tool said
                  ask) /usr/local/bin/ask "$in" ;;
                  partsmode) set_ parts_send "$(cycle parts_send "off ask auto")"; echo "Part list at start: $(get parts_send off)" ;;

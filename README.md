@@ -43,7 +43,7 @@ Everything about using, rescuing and changing GOLEM2.0 is in **[recipe/docs/star
 | `doas box open` / `doas box close` | GOLEMBOX as a folder (~/GOLEMBOX), to swap files with Windows |
 | `guide` / `guide find WORDS` / `guide rescue` | every guide, one search over everything |
 | `doas practice start` | the practice room (the Asus): a copy of GOLEM2.0 to learn on |
-| `doas report` / `doas task` | send a report to Claude / run Claude's task (shown first, then y) |
+| `doas report` / `doas task` | send a report to Claude / run Claude's task (shown whole, then y; exactly that copy runs) |
 | `doas golem-passwd` | change my password, for the login and the lock on every room at once (the first one is `arise`). **Forgotten = my files are gone for good**: keep it written down somewhere safe |
 | `doas golem-key new` | make my own update key (once, before the first update): it asks a key password twice; the key is kept, locked, in the data room (`/home/.golem/keys`). `doas golem-key backup` puts a still-locked copy in my home folder (`golem-update-key.BACKUP`): copy it off the laptop. **Lost key = no more updates** |
 | `doas reboot` / `doas poweroff` | restart / switch off |

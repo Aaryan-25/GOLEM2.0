@@ -128,6 +128,10 @@ map)    # The map is the law (the Council, 3 Dec): nothing runs that isn't on it
         { $bb awk -v f="$f" -v s="$sum" '$3 != f && $2 != s' "$MAP"; printf '%s %s %s\n' "$3" "$sum" "$f"; } > "$MAP.new" && /usr/bin/mv "$MAP.new" "$MAP"
         [ -f "$M/asks.txt" ] && { $bb awk -F'\t' -v s="$sum" '$3 != s' "$M/asks.txt" > "$M/asks.new"; /usr/bin/mv "$M/asks.new" "$M/asks.txt"; }
         log mask "mapped: $f -> $3 (fingerprint $(echo $sum | $bb cut -c1-16))"; echo "On the map: $f, room $3." ;;
+onmap)  # mask onmap FILE: is this exact file on the map (not blocked)? For scripts handed to a shell as text
+        # (a mod's page, an Echo's old extension): the same law, checked by fingerprint (the audit, 5 Dec).
+        [ -f "$2" ] || exit 1; sum=$($bb sha256sum "$2" | $bb cut -d' ' -f1)
+        $bb awk -v s="$sum" '$2 == s && $1 != "block" && $1 != "cage" {f=1} END {exit !f}' "$M/map.txt" 2>/dev/null ;;
 map-dir)   # (installers) every program in a fingerprint-checked download: mask map-dir DIR ROOM
         [ -d "$2" ] || exit 1
         /usr/bin/find "$2" -type f -perm -u+x | while read -r x; do "$0" map "$x" "${3:-trusted}" >/dev/null; done

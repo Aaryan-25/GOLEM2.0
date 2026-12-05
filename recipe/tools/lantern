@@ -216,7 +216,13 @@ dark() {
 }
 
 lit() {
-    rules lit; echo lit > "$R/state"; $bb chmod 644 "$R/state"
+    if ! rules lit; then        # (the audit, 5 Dec: never say "lit" when the rules didn't load; it stays dark)
+        rules dark; echo dark > "$R/state"; $bb chmod 644 "$R/state"
+        truth "couldn't light: the firewall rules didn't load (a mistake in my-rules.nft?)"
+        echo "The Lantern couldn't light: its rules didn't load (the line is shown above). Check /etc/golem/lantern/my-rules.nft. It stays dark."
+        return 1
+    fi
+    echo lit > "$R/state"; $bb chmod 644 "$R/state"
     for c in $(cards); do $bb ip link set "$c" up 2>/dev/null; done
     $bb pgrep '^dnsmasq$' >/dev/null || lookups
     [ -s "$R/watch.pid" ] && $bb kill -0 "$($bb cat "$R/watch.pid")" 2>/dev/null || {

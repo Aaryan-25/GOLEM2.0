@@ -15,7 +15,7 @@ say() { echo "$*"; }
 
 disks() {
     for b in /sys/block/*; do
-        n=${b##*/}; case $n in loop*|ram*|zram*|sr*|mmcblk*boot*) continue ;; esac
+        n=${b##*/}; case $n in loop*|ram*|zram*|sr*|mmcblk*boot*|dm-*|md*|nbd*) continue ;; esac   # (dm-: the locked rooms themselves, never a disk; task 4 on the Dell)
         [ "/dev/$n" = "$mine" ] && continue
         [ "$($bb cat "$b/removable")" = 1 ] && continue
         $bb readlink -f "$b" | $bb grep -q /usb && continue                      # USB drives aren't "this PC"

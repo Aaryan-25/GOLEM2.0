@@ -35,6 +35,9 @@ Said plainly:
 - **A few seconds** when the Mask starts (at every start) or is restarted after being stuck. For its first 3 seconds, a program that started a moment before keeps its loader without being asked. After a restart, programs started while it was stuck weren't checked (the truth log says so).
 - **The Windows side** of the Golem Key app: Windows sees GOLEMBOX.
 - **The first minutes with the first password.** Until you change `arise`, anyone with the pendrive could open it. GOLEMBOX's copies (the Golem Key app's seed, the data room's header copy) get your new lock when you change it; change it at once.
+- **Claude's task** (`doas task`) is a deliberate exception to the map: you read the whole script and type y, and exactly that copy runs, as admin. A copy changed after you read it never runs, and its fingerprint goes in the truth log. Read it all before saying y.
+- **Firmware downloaded with `laptop find`** is read by the kernel, not run as a program, so the map doesn't judge it. Its fingerprint is written down when it arrives, and a changed file isn't used at the next start, but there is no known fingerprint to check the first download against: it rests on the secure connection to Linux's collection.
+- **`doas update online`**: your key password is your yes to the version you were shown. Whether the file itself is genuine rests on the secure connection to GitHub and the fingerprint file from the same release.
 - **A USB keyboard already plugged in at the start** counts as the laptop's own (never cut by the panic key).
 
 ## How the pieces fit together

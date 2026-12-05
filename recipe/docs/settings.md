@@ -1,6 +1,6 @@
 # Settings book
 Where am I: GOLEM2.0's guides > Settings book. Back: [Start here](start.md). Words: [Glossary](glossary.md).
-Every setting of GOLEM2.0: its starting value, its safe range, and what it does. Change one on TRUE NAME > Settings: AREA (R sets it back), or `golem-setting set NAME VALUE`. Your values live in /etc/golem/settings.conf and are kept by updates. Mods can't change the guards' settings (lantern_, mask_, asus_, update_, parts_send).
+Every setting of GOLEM2.0: its starting value, its safe range, and what it does. Change one on TRUE NAME > Settings: AREA (R sets it back), or `golem-setting set NAME VALUE`. Your values live in /etc/golem/settings.conf and are kept by updates. Mods can't change the guards' settings (lantern_, mask_, asus_, update_, parts_send, cloud_autostart) nor the never-hang ones (the speed area).
 
 ## Contents
 - [look](#look)

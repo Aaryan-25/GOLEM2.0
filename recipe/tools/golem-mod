@@ -21,7 +21,7 @@ safe() { [ -e /run/golem/safe-mode ]; }
 card() { $bb sed -n "s/^$2=//p" "$D/$1/card.txt" 2>/dev/null | /usr/bin/head -n 1; }
 admin() { [ "$(/usr/bin/id -u)" = 0 ] || { echo "Use: doas golem-mod $*"; exit 1; }; }
 name_ok() { case "$1" in ""|*[!A-Za-z0-9_-]*) echo "Names may use letters, digits, - and _ only."; exit 1 ;; esac; }
-LOCKED='^(lantern_|mask_|asus_|parts_send|update_|mods_safe)'
+LOCKED='^(lantern_|mask_|asus_|parts_send|update_|mods_safe|cloud_autostart|zram_percent|guard_|first_priority|heavy_|room_memory_percent|pids_max|rescue_key)'
 ordered() { for d in "$D"/*/; do n=$($bb basename "$d"); [ -e "$d/.on" ] && echo "$(card "$n" order | $bb tr -cd 0-9 | $bb sed 's/^$/50/') $n"; done | $bb sort -n | $bb cut -d' ' -f2; }
 clashes() {   # two mods changing the same setting: the later one in the load order wins
     for n in $(ordered); do [ -f "$D/$n/settings.conf" ] && $bb sed -n 's/^\([a-z_0-9]*\)=.*/\1/p' "$D/$n/settings.conf" | $bb sed "s/$/ $n/"; done \
@@ -56,7 +56,7 @@ add)   admin add "$2"; [ -f "$2/card.txt" ] || { echo "No card.txt in $2: not a 
        $bb mkdir -p "$D"; $bb rm -rf "$D/$n"; $bb cp -r "$2" "$D/$n"; $bb rm -f "$D/$n/.on"
        # its programs go on the map (the Mask asks their room: Private, unless it said; my password was the yes)
        r=$(card "$n" room); r=${r:-private}
-       /usr/bin/find "$D/$n" -type f -perm -u+x | while read -r x; do /usr/local/bin/mask map "$x" "$r" >/dev/null; done
+       /usr/bin/find "$D/$n" -type f \( -perm -u+x -o -name '*.sh' \) | while read -r x; do /usr/local/bin/mask map "$x" "$r" >/dev/null; done   # (page.sh too: it runs)
        /usr/local/bin/mask log mod "mod $n added (changes: $(card "$n" changes); its programs: room $r)" >/dev/null
        echo "Added $n (off). It changes: $(card "$n" changes)." ;;
 on|off) admin "$1" "$2"; name_ok "$2"; [ -f "$D/$2/card.txt" ] || { echo "No mod $2."; exit 1; }
@@ -72,6 +72,7 @@ hide-filter) h=$(safe || for n in $(ordered); do [ -f "$D/$n/hide.txt" ] && $bb 
        $bb awk -F'|' -v h=" $h " 'index(h, " " $3 " ") == 0' ;;
 page)  # golem-mod page NAME PAGE VERB ACT: a mod's page, drawn by its page.sh in the private room
        name_ok "$2"; [ -e "$D/$2/.on" ] && ! safe || exit 0; s=$D/$2/page.sh; [ -f "$s" ] || exit 0
+       /usr/local/bin/mask onmap "$s" || { echo "text|$2's page isn't on the map (changed since it was added?): not run.||"; exit 0; }
        /usr/local/bin/room private /usr/local/bin/busybox sh -c "$($bb cat "$s")" page "$3" "$4" "$5" ;;
 *) /usr/bin/sed -n '2,22p' "$0"; exit 1 ;;
 esac

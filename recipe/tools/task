@@ -5,32 +5,42 @@
 #   4. sends the result back as a report automatically.
 # Use:  doas task         show it, ask, run, send the result
 #       doas task show    only show it (the Control Panel uses this)
-#       doas task yes     run it without asking (the Control Panel asks you itself)
+#       doas task yes     run the copy you were just shown (the Control Panel asks you itself); a changed task never runs
 bb=/usr/local/bin/busybox
 . /etc/golem/github.conf
 TOKEN_FILE=/etc/golem/github-token
 [ -s "$TOKEN_FILE" ] || { echo "No token yet. First run: doas report setup"; exit 1; }
 
-code=$(curl -s -o /tmp/task.sh -w '%{http_code}' \
-    -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
-    -H "Accept: application/vnd.github.raw" \
-    "https://api.github.com/repos/$REPO/contents/task/next.sh")
-[ "$code" = 200 ] || { echo "Couldn't get the task (GitHub said $code). Are you online?"; exit 1; }  # fixed: 200 is GitHub's "OK"
-
-echo "================ Claude's task ================"
-$bb cat /tmp/task.sh
-echo "================================================"
-[ "$1" = show ] && exit 0
-if [ "$1" != yes ]; then
-    printf "Run it? Type y and press Enter (anything else = no): "
-    read -r yes
-    [ "$yes" = y ] || { echo "Not run."; exit 0; }
+T=/run/golem/task.sh                       # the copy you read is the copy that runs (the audit, 5 Dec): admin's only
+umask 077; $bb mkdir -p /run/golem
+if [ "$1" = yes ] && [ -s "$T" ] && [ -s "$T.sum" ]; then
+    :                                     # (FATE's "Run it": the copy shown a moment ago, not a new download)
+else
+    code=$(curl -s -o "$T" -w '%{http_code}' \
+        -H "Authorization: Bearer $($bb cat "$TOKEN_FILE")" \
+        -H "Accept: application/vnd.github.raw" \
+        "https://api.github.com/repos/$REPO/contents/task/next.sh")
+    [ "$code" = 200 ] || { $bb rm -f "$T" "$T.sum"; case $code in 000) echo "Couldn't get the task: no internet (light the Lantern, then join Wi-Fi).";; *) echo "Couldn't get the task (GitHub said $code).";; esac; exit 1; }  # fixed: 200 is GitHub's "OK"
+    $bb sha256sum "$T" | $bb cut -d' ' -f1 > "$T.sum"
+    echo "================ Claude's task ($($bb wc -l < "$T") lines) ================"
+    $bb cat "$T"
+    echo "================================================"
+    [ "$1" = show ] && exit 0
+    if [ "$1" != yes ]; then
+        printf "Run it? Type y and press Enter (anything else = no): "
+        read -r yes
+        [ "$yes" = y ] || { echo "Not run."; exit 0; }
+    fi
 fi
-
+[ "$($bb sha256sum "$T" | $bb cut -d' ' -f1)" = "$($bb cat "$T.sum")" ] || { echo "The task changed since you read it: not run."; exit 1; }
+sum=$($bb cat "$T.sum")
+# A task is a deliberate exception to the map (the Security guide): you read it whole and said y. Its fingerprint
+# goes in the truth log, so what ran can always be matched to the task in golem-reports.
+/usr/local/bin/mask log task "ran Claude's task after your yes (fingerprint ${sum%"${sum#????????????????}"})" >/dev/null 2>&1
 echo "Running..."
-# (handed over as text: you saw it and said y, so it isn't a file the Mask has to map)
-$bb sh -c "$($bb cat /tmp/task.sh)" task > /tmp/task.result 2>&1
+$bb sh -c "$($bb cat "$T")" task > /tmp/task.result 2>&1
 echo "== exit code: $?" >> /tmp/task.result
+$bb rm -f "$T" "$T.sum"
 $bb cat /tmp/task.result
 echo "Sending the result to Claude..."
 /usr/local/bin/report /tmp/task.result
