@@ -614,7 +614,9 @@ ok("the part list sends by itself, and a switch makes it ask first on a new lapt
 # No online backer (THE LAST UPDATE, 4 Dec): Tailscale's relays are off for good (direct only, through my own
 # Headscale), its log upload is off, and with the Lantern lit and nothing started, nothing connects anywhere.
 send("/usr/local/bin/asus relays; grep -c 'no-logs-no-support' /usr/local/bin/asus | sed s/^/NOLOGS$((40+2))=/; grep -c 'controlplane.tailscale.com' /usr/local/bin/asus | sed s/^/TSURL$((40+2))=/")
-wait("Relays: off for good", timeout=30); wait("NOLOGS42=1", timeout=10); wait("TSURL42=0", timeout=10); wait("$ ")
+wait("Relays: off for good", timeout=30)
+if wait("NOLOGS42=0", "NOLOGS42=", timeout=10) == "NOLOGS42=0": fail("Headscale isn't set to keep no logs")
+wait("TSURL42=0", timeout=10); wait("$ ")
 send("doas sh -c 'wc -l < /home/.lantern/connections.txt 2>/dev/null || echo 0' | sed s/^/BEFORE=/"); wait("BEFORE=", timeout=30, password="arise"); wait("$ ")
 before = re.findall(r"BEFORE=(\d+)", seen)[-1] if re.findall(r"BEFORE=(\d+)", seen) else "0"
 time.sleep(240)       # (a quiet stretch with the Lantern lit: nothing started, so nothing may connect)

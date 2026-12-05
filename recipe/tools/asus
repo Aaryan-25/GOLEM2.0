@@ -19,7 +19,7 @@
 bb=/usr/local/bin/busybox
 L=/etc/golem/lantern; A=/home/.lantern/asus; R=/run/golem/lantern
 me=${DOAS_USER:-lilgolemwitch}; H=/home/$me
-$bb mkdir -p "$L" "$A" "$R"; $bb chmod 700 "$A"
+$bb mkdir -p "$L" "$A" "$R" 2>/dev/null; $bb chmod 700 "$A" 2>/dev/null   # (as you, only "asus relays" and "asus status": nothing to make)
 TS="/usr/bin/tailscale --socket=$R/tailscaled.sock"
 # Headscale (only ever run on the Asus): pinned version, fingerprint-checked.
 HSV=0.29.8
