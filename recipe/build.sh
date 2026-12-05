@@ -233,7 +233,7 @@ echo "bash: built with the Mask's check ($($ROOT/usr/bin/bash --version | head -
 DM_V=dnsmasq-2.93; DM_SUM=cc967771abdafeb43d10db18932d6b59fd4bed2c69c22acf8cb96aff6920d55f
 curl -sSfL --retry 3 -o /tmp/$DM_V.tar.gz https://www.thekelleys.org.uk/dnsmasq/$DM_V.tar.gz
 echo "$DM_SUM  /tmp/$DM_V.tar.gz" | sha256sum -c - || exit 1
-xbps-install -y nftables-devel libmnl-devel pkgconf >/dev/null
+xbps-install -y libnftables-devel libmnl-devel pkgconf >/dev/null
 tar -xzf /tmp/$DM_V.tar.gz -C /tmp
 (cd /tmp/$DM_V && make -s COPTS="-DHAVE_NFTSET" >/tmp/dnsmasq-build.log 2>&1 && strip src/dnsmasq && cp src/dnsmasq "$ROOT/usr/sbin/dnsmasq") \
     || { tail -n 30 /tmp/dnsmasq-build.log; echo "dnsmasq with nftset didn't build"; exit 1; }
