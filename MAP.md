@@ -329,6 +329,7 @@ repo:recipe/tools/room	-	kitchen	ours
 repo:recipe/tools/save	-	kitchen	ours
 repo:recipe/tools/save-pendrive	-	kitchen	ours
 repo:recipe/tools/start	-	kitchen	ours
+repo:recipe/tools/stick	-	kitchen	ours
 repo:recipe/tools/task	-	kitchen	ours
 repo:recipe/tools/try	-	kitchen	ours
 repo:recipe/tools/update	-	kitchen	ours

@@ -164,17 +164,16 @@ password.do)
     esac ;;
 
 running.show)
-    for p in /proc/[0-9]*; do   # (paused by the Mask, for changing many of your files: go on, or end it)
-        [ "$($bb awk '{print $3}' "$p/stat" 2>/dev/null)" = T ] || continue; n=${p##*/}; name=$($bb cat "$p/comm")
+    # One read of every program's status (one awk, not four programs per program: task 5 on the Dell, 5 Dec: 1.2 s).
+    all=$($bb awk '/^Name:/{n=$2} /^State:/{s=$2} /^Pid:/{p=$2} /^VmRSS:/{print $2, p, n, s}' /proc/[0-9]*/status 2>/dev/null | $bb sort -rn)
+    echo "$all" | while read -r kb n name st; do   # (paused by the Mask, for changing many of your files: go on, or end it)
+        [ "$st" = T ] || continue
         row "Paused: $name ($n)" "" "resume $n" "Paused by the Mask (it changed many of your files). Enter: let it go on, if it's yours."
         sure "   End $name" "" "end $n" "Enter twice: end it (then load a save if your files were scrambled)."
     done
     txt "Running now" "memory" "Everything running, biggest first. Enter: close it (Enter twice)."
-    for p in /proc/[0-9]*; do
-        n=${p##*/}; [ "$n" = 1 ] && continue
-        kb=$($bb grep VmRSS "$p/status" 2>/dev/null | $bb tr -s ' ' | $bb cut -d' ' -f2)
-        [ -n "$kb" ] && [ "$kb" -gt 0 ] && echo "$kb $n $($bb cat "$p/comm")"
-    done | $bb sort -rn | while read -r kb n name; do
+    echo "$all" | while read -r kb n name st; do
+        [ -n "$kb" ] && [ "$kb" -gt 0 ] && [ "$n" != 1 ] || continue
         case $name in init|getty|login|sh|udevd|panel|golem-input|golem-watch)
             sure "$name" "$(mb "$kb")" "close $n" "CORE part: closing it can break GOLEM2.0 (Enter twice)." ;;
         *)  sure "$name" "$(mb "$kb")" "close $n" "Enter twice: close it." ;; esac

@@ -23,6 +23,8 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <sys/wait.h>
+#include <fcntl.h>
+#include <sys/mman.h>
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 #define STB_IMAGE_IMPLEMENTATION
@@ -93,6 +95,14 @@ static char input[128];                     /* typing (a password, a name, a tim
 static int typing, sure_armed = -1, finding;
 static int found[MAXP], nfound;
 static char alert_msg[200]; static int alert_left;
+/* The pointer (touchpad, mouse), as in the old Golem: the cursor is a lamp in the sand; it moves the light, hovering
+ * chooses, a click (or a tap) does it, two fingers or the wheel scroll. golem-input (admin) shares only the pointer's
+ * movement, scrolling and clicks in /run/golem/pointer (task 3 on the Dell, 5 Dec: the panel can't read the touchpad). */
+typedef struct { volatile unsigned seq; int rx, ry, ax, ay, wheel; unsigned clicks; } GPointer;
+static const GPointer *ptr; static GPointer ptr_last;
+static float mx = -1, my = -1, pointer_speed = 5; static Uint64 mouse_t, busy_t; static int start_idle = 60;  /* fixed: pointer_speed and start_idle_seconds start values (settings) */
+static SDL_FRect hit_tab[8], hit_page[MAXP], hit_row[MAXR];
+static SDL_Texture *lamp;
 static Uint64 key_at, page_at;             /* when the key being answered was pressed (the stopwatch) */
 
 static void say(const char *s) { if (nlines < MAXL) snprintf(lines[nlines++], 160, "%s", s); }  /* fixed: a buffer or list size (memory, not a choice) */
@@ -277,9 +287,11 @@ static void draw_content(float ox, float oy) {
     }
     for (int i = top_item; i < nrows && i < top_item + fit; i++) {
         Row *r = &rows[i]; if (r->kind == K_PIC) continue;
-        if (focus_right && i == sel_item) { light_x = content.x + 60; light_y = y;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        if (i < MAXR) hit_row[i] = (SDL_FRect){content.x + ox - 10, y - 4, content.w - 20, lh};  /* fixed: where and how bright it's drawn: the layout of the black-and-white look */
+        if (focus_right && i == sel_item) { light_x = content.x + 60; light_y = y;  /* fixed: where and how bright it's drawn: the layout of the black-and-white look */
+            static float hy = -1; hy = (hy < 0 || level == ULTRA) ? y : hy + (y - hy) * 0.35f;  /* fixed: the highlight slides to the chosen row (a third of the way each frame) */  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
             float pulse = level >= MID ? 0.10f + 0.06f * sinf(SDL_GetTicks() / 300.0f) : 0.14f;  /* fixed: the chosen row's soft pulse (the look) */
-            fill(content.x + ox - 10, y - 4, content.w - 20, lh, pulse);  /* fixed: the chosen row's highlight, a little wider than the text */
+            fill(content.x + ox - 10, hy - 4, content.w - 20, lh, pulse);  /* fixed: the chosen row's highlight, a little wider than the text */
         }
         text(&f_small, r->label, content.x + ox, y, r->kind == K_TEXT ? 0.7f : 1);  /* fixed: text rows are a little dimmer than rows you can choose */
         if (*r->value) text(&f_small, r->value, vx + ox, y, 0.8f);  /* fixed: values are a little dimmer than their names */
@@ -302,7 +314,12 @@ static void draw_content(float ox, float oy) {
 static void draw_all(void) {
     float t = SDL_GetTicks() / 1000.0f;  /* fixed: thousandths and millionths of a second (a unit, not a choice) */
     float ox = DRIFT[level] * sinf(t * 0.7f), oy = DRIFT[level] * cosf(t * 0.5f);  /* fixed: the gentle drift's speed (the look) */
-    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_light_to(light_x, light_y, W * light_reach);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+    L_fx.level = level; L_fx.t = t; L_fx.negative = paper > 128; L_fx.sw = W;  /* fixed: where and how bright it's drawn: the layout of the black-and-white look */
+    int pointing = mouse_t && SDL_GetTicks() - mouse_t < 3000;   /* fixed: 3 s after the pointer stops, the light goes back to the chosen row (old Golem) */
+    L_light_to(pointing ? mx : light_x, pointing ? my : light_y, W * light_reach);
+    float want_gone = (start_mode && start_idle > 0 && level != ULTRA && SDL_GetTicks() - busy_t > start_idle * 1000ULL) ? 1 : 0;  /* fixed: seconds to thousandths (a unit) */
+    L_fx.gone += (want_gone - L_fx.gone) * (want_gone > L_fx.gone ? 0.01f : 0.15f);  /* fixed: idle: the letters blow away slowly and come back quickly (the look) */
+    if (L_fx.gone < 0.001f) L_fx.gone = 0;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     SDL_SetRenderDrawColor(ren, paper, paper, paper, 255); SDL_RenderClear(ren);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
 
@@ -311,6 +328,7 @@ static void draw_all(void) {
     for (int i = 0; i < NTABS; i++) total += text_width(&f_tab, TABS[i]) + (i ? gap : 0);
     float x = (W - total) / 2;
     for (int i = 0; i < NTABS; i++) {
+        hit_tab[i] = (SDL_FRect){x + ox - 10, H * 0.06f + oy - 6, text_width(&f_tab, TABS[i]) + 20, f_tab.size * 1.4f};  /* fixed: a tab can be clicked a little around its word */
         text(&f_tab, TABS[i], x + ox, H * 0.06f + oy, i == tab ? 1 : 0.35f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         if (i == tab) fill(x + ox, H * 0.06f + oy + f_tab.size * 1.1f, text_width(&f_tab, TABS[i]), 2, 1);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         x += text_width(&f_tab, TABS[i]) + gap;
@@ -323,7 +341,9 @@ static void draw_all(void) {
     if (top_page > 0) text(&f_small, "^", W * 0.05f - 24 + ox, y + oy, 0.5f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     for (int i = top_page; i < npage_ids && i < top_page + fitp; i++) {
         if (i == sel_page && !focus_right) { light_x = W * 0.05f + 40; light_y = y; }  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
-        if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+        hit_page[i] = (SDL_FRect){W * 0.05f - 12 + ox, y - 6, W * 0.25f, f_big.size * 1.3f + 4};  /* fixed: where and how bright it's drawn: the layout of the black-and-white look */
+        static float py = -1; if (i == sel_page) py = (py < 0 || level == ULTRA) ? y : py + (y - py) * 0.35f;  /* fixed: the highlight slides to the chosen page (a third of the way each frame) */
+        if (i == sel_page && !focus_right) fill(W * 0.05f - 12 + ox, py - 6, W * 0.25f, f_big.size * 1.3f + 4, level >= MID ? 0.12f + 0.06f * sinf(t * 3) : 0.15f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         text(&f_big, PAGES[page_ids[i]].name, W * 0.05f + ox, y + oy, i == sel_page ? 1 : 0.7f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
         y += f_big.size * 1.45f;  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     }
@@ -360,9 +380,15 @@ static void draw_all(void) {
         if (*input && !nfound) text(&f_small, "Nothing found.", W * 0.2f, fy, 0.6f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     }
     text(&f_small, finding ? "Type a word      Up / Down  move      Enter  go there      Esc  back"
+                           : start_mode ? "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back      touchpad: point and tap"
                            : "Q / E  tabs      Up / Down  move      Enter  choose      Esc  back      F  find      I  Info      R  starting value",
-         W * 0.05f, H * 0.94f, 0.35f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
+         W * 0.05f, H * 0.94f, 0.55f);  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
 
+    if (lamp && L_fx.gone < 0.5f && !info_on) {               /* the light itself: the cursor of the realm (old Golem) */  /* fixed: where and how bright it's drawn: the layout of the black-and-white look */
+        float s = H * 0.16f, beat = level >= MID ? 1 + 0.08f * sinf(t * 2.2f) : 1;  /* fixed: the lamp's size and its slow beat (the look; from the old Golem) */
+        SDL_FRect d = {L_fx.lx - s * beat / 2, L_fx.ly - s * beat / 2 + f_small.size * 0.5f, s * beat, s * beat};  /* fixed: the lamp sits on the letters' middle */
+        SDL_SetTextureAlphaModFloat(lamp, paper > 128 ? 0.25f : 0.35f); SDL_RenderTexture(ren, lamp, NULL, &d);  /* fixed: how strong the lamp's glow is (the look) */
+    }
     draw_info();
     /* Night light: a warm (or, with the black-and-white filter, grey) veil over everything */
     if (strcmp(night, "off")) {
@@ -400,7 +426,7 @@ static int measure(void) {
     Uint64 start = SDL_GetTicksNS();
     for (int k = 0; k < 10; k++) { SDL_RenderClear(ren); SDL_RenderPoints(ren, pts, 10000); draw_all(); SDL_RenderPresent(ren); }  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     double ms = (SDL_GetTicksNS() - start) / 1e7;     /* per frame */
-    SDL_SetRenderVSync(ren, 1);
+    SDL_SetRenderVSync(ren, 1); SDL_HideCursor();      /* (no arrow: the lamp is the cursor) */
     return ms < 8 ? FULL : ms < 16 ? MID : ms < 40 ? LIGHT : ULTRA;  /* fixed: Auto's levels: a frame under 8 ms is Full, 16 Mid, 40 Light, slower Ultra light */
 }
 
@@ -428,6 +454,62 @@ static void load_scenery(void) {
     if (sf) { scenery = SDL_CreateTextureFromSurface(ren, sf); SDL_DestroySurface(sf); }
     free(rgba); stbi_image_free(g);
 }
+/* Up or Down: the next row (inside a page) or the next page; both wrap around at the ends. */
+static void updown(int d) {
+    sure_armed = -1;
+    if (focus_right) {
+        int i = sel_item;
+        for (int n = 0; n < nrows; n++) { i = (i + d + nrows) % nrows; if (selectable(i)) break; }
+        if (selectable(i)) sel_item = i;
+    } else if (npage_ids) { sel_page = (sel_page + d + npage_ids) % npage_ids; nlines = 0; open_page(); page_changed(); }
+}
+/* The ring: Enter or a click sends a ring of light out from the lamp (old Golem). */
+static void ring(void) { L_fx.ring_t = SDL_GetTicks() / 1000.0f; L_fx.rx = L_fx.lx; L_fx.ry = L_fx.ly; }  /* fixed: thousandths of a second (a unit) */
+static int inside(SDL_FRect r, float x, float y) { return r.w > 0 && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
+/* The pointer: read what golem-input shared, move the lamp, hover, click, scroll. */
+static void pointer_poll(void) {
+    if (!ptr) { int f = open("/run/golem/pointer", O_RDONLY); if (f < 0) return;
+                void *m = mmap(NULL, sizeof(GPointer), PROT_READ, MAP_SHARED, f, 0); close(f); if (m == MAP_FAILED) return;
+                ptr = m; do ptr_last = *ptr; while (ptr_last.seq & 1); return; }
+    GPointer now; unsigned s;
+    do { s = ptr->seq; now = *ptr; } while ((s & 1) || s != ptr->seq);
+    int drx = now.rx - ptr_last.rx, dry = now.ry - ptr_last.ry, dax = now.ax - ptr_last.ax, day = now.ay - ptr_last.ay;
+    int wheel = now.wheel - ptr_last.wheel, clicks = (int)(now.clicks - ptr_last.clicks); ptr_last = now;
+    if (!drx && !dry && !dax && !day && !wheel && !clicks) return;
+    busy_t = SDL_GetTicks();
+    if (access("/run/golem/locked", F_OK) == 0 || alert_left > 0 || info_on || typing || finding) return;   /* (a red alert wants Space; typing wants keys) */
+    if (mx < 0) { mx = L_fx.lx; my = L_fx.ly; }
+    float k = pointer_speed / 5.0f;                    /* fixed: 5 is the pointer_speed setting's middle (its start) */
+    mx += (drx + dax * W / 10000.0f * 1.6f) * k; my += (dry + day * W / 10000.0f * 1.6f) * k;  /* fixed: a touchpad's width moves the lamp 1.6 screens' width at the middle speed */
+    mx = mx < 0 ? 0 : mx > W ? W : mx; my = my < 0 ? 0 : my > H ? H : my;
+    if (drx || dry || dax || day) {
+        mouse_t = SDL_GetTicks();
+        for (int i = 0; i < nrows && i < MAXR; i++) if (inside(hit_row[i], mx, my) && selectable(i) && (i != sel_item || !focus_right)) { sel_item = i; focus_right = 1; sure_armed = -1; }
+        for (int i = 0; i < npage_ids && i < MAXP; i++) if (inside(hit_page[i], mx, my) && (i != sel_page || focus_right)) {
+            focus_right = 0; if (i != sel_page) { sel_page = i; nlines = 0; open_page(); page_changed(); } }
+    }
+    for (; wheel > 0; wheel--) updown(-1);
+    for (; wheel < 0; wheel++) updown(1);
+    while (clicks-- > 0) {
+        for (int i = 0; i < NTABS; i++) if (inside(hit_tab[i], mx, my) && i != tab) {
+            tab = i; sel_page = 0; focus_right = 0; nlines = 0; list_pages(); open_page(); page_changed(); ring(); return; }
+        for (int i = 0; i < nrows && i < MAXR; i++) if (inside(hit_row[i], mx, my) && selectable(i)) { sel_item = i; focus_right = 1; ring(); choose(); return; }
+        for (int i = 0; i < npage_ids && i < MAXP; i++) if (inside(hit_page[i], mx, my)) { focus_right = 0; ring(); if (selectable(sel_item)) focus_right = 1; return; }
+        ring();
+    }
+}
+/* The lamp: a soft round glow, made once (white; the face decides how it shows). */
+static void make_lamp(void) {
+    int n = 128; Uint8 *px = malloc(n * n * 4); if (!px) return;  /* fixed: the lamp's picture is 128 pixels across (a size, not a choice) */
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+        float dx = (x - n / 2.0f) / (n / 2.0f), dy = (y - n / 2.0f) / (n / 2.0f), r2 = dx * dx + dy * dy;
+        Uint8 *p = px + (y * n + x) * 4; p[0] = p[1] = p[2] = paper > 128 ? 0 : 255; p[3] = (Uint8)(255 * expf(-r2 * 4.5f) * (r2 < 1));  /* fixed: the glow fades from the middle (the look) */
+    }
+    lamp = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, n, n);
+    if (lamp) { SDL_UpdateTexture(lamp, NULL, px, n * 4); SDL_SetTextureBlendMode(lamp, SDL_BLENDMODE_BLEND); }  /* fixed: where and how bright it's drawn: the layout of the black-and-white look */
+    free(px);
+}
+
 void load_look(void) {
     char anim[16] = "auto";
     setting("face", face, sizeof face); setting("textsize", textsize, sizeof textsize);
@@ -439,7 +521,9 @@ void load_look(void) {
     font_load(&f_tab, FONT_LATIN, H / 22.0f * k);  /* fixed: letter heights as parts of the screen's height (textsize scales them) */
     { char v[16]; const char *k[] = {"sand_grains_light", "sand_grains_mid", "sand_grains_full"};
       for (int i = 0; i < 3; i++) { snprintf(v, sizeof v, "%d", GRAINS[i + 1]); setting(k[i], v, sizeof v); int g = atoi(v); GRAINS[i + 1] = g < 0 ? 0 : g > 20000 ? 20000 : g; }  /* fixed: the 3 sand settings, each at most 20,000 */
-      snprintf(v, sizeof v, "35"); setting("letters_light_reach", v, sizeof v); light_reach = atoi(v) / 100.0f; }
+      snprintf(v, sizeof v, "35"); setting("letters_light_reach", v, sizeof v); light_reach = atoi(v) / 100.0f;
+      snprintf(v, sizeof v, "5"); setting("pointer_speed", v, sizeof v); pointer_speed = atoi(v) < 1 ? 1 : atoi(v);
+      snprintf(v, sizeof v, "60"); setting("start_idle_seconds", v, sizeof v); start_idle = atoi(v); }
     chosen = AUTO;
     for (int i = 0; i < AUTO; i++) if (!strcmp(anim, LEVEL_NAME[i])) chosen = i;
     if (chosen == AUTO && measured < 0) measured = measure();
@@ -467,7 +551,7 @@ int main(int argc, char **argv) {
     content = (SDL_FRect){W * 0.36f, H * 0.2f, W * 0.6f, H * 0.7f};  /* fixed: where and how bright it's drawn: the layout and greys of the black-and-white look (the face, text size and animation settings change the look) */
     pages_run("index", "", "", add_page);
     if (!NPAGES) { fprintf(stderr, "panel: no pages found in %s\n", PAGES_SH); return 1; }
-    load_look();
+    load_look(); make_lamp(); busy_t = SDL_GetTicks();
     if (argc > 1 && !strcmp(argv[1], "start")) load_scenery();
     list_pages(); open_page();
     fprintf(stderr, "panel: drawing with %s, animations: %s, %d pages\n", SDL_GetRendererName(ren), LEVEL_NAME[level], NPAGES);
@@ -479,15 +563,16 @@ int main(int argc, char **argv) {
             SDL_Event x; while (SDL_PollEvent(&x)) {}
             SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); SDL_RenderPresent(ren); SDL_Delay(100); continue;  /* fixed: looks again ten times a second */
         }
+        pointer_poll();
         SDL_Event e;
-        int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 1000) : SDL_PollEvent(&e);   /* Ultra light: draw only when needed */  /* fixed: how often the screen wakes to check for work */
+        int got = level == ULTRA ? SDL_WaitEventTimeout(&e, 100) : SDL_PollEvent(&e);   /* (Ultra light: 10 looks a second, so the pointer answers) */   /* Ultra light: draw only when needed */  /* fixed: how often the screen wakes to check for work */
         while (got) {
             if (e.type == SDL_EVENT_QUIT) running = 0;
             else if (e.type == SDL_EVENT_TEXT_INPUT && (typing || finding)) {
                 if (strlen(input) + strlen(e.text.text) < sizeof input - 1) strcat(input, e.text.text);
                 if (finding) { find(); sel_item = 0; }
             } else if (e.type == SDL_EVENT_KEY_DOWN) {
-                SDL_Keycode k = e.key.key;
+                SDL_Keycode k = e.key.key; busy_t = SDL_GetTicks();
                 if (!key_at) key_at = e.key.timestamp;
                 if (!finding && !typing && alert_left <= 0 && (k == SDLK_Q || k == SDLK_E || ((k == SDLK_UP || k == SDLK_DOWN) && !focus_right)))
                     page_at = e.key.timestamp;
@@ -520,16 +605,10 @@ int main(int argc, char **argv) {
                     tab = (tab + (k == SDLK_E ? 1 : NTABS - 1)) % NTABS; sel_page = 0; focus_right = 0; nlines = 0;
                     list_pages(); open_page(); page_changed();
                 } else if (k == SDLK_UP || k == SDLK_DOWN) {
-                    int d = k == SDLK_DOWN ? 1 : -1;
-                    sure_armed = -1;
-                    if (focus_right) {
-                        int i = sel_item;
-                        for (int n = 0; n < nrows; n++) { i = (i + d + nrows) % nrows; if (selectable(i)) break; }
-                        if (selectable(i)) sel_item = i;
-                    } else if (npage_ids) { sel_page = (sel_page + d + npage_ids) % npage_ids; nlines = 0; open_page(); page_changed(); }
+                    updown(k == SDLK_DOWN ? 1 : -1);
                 } else if (k == SDLK_RETURN || k == SDLK_RIGHT) {
                     if (!focus_right) { if (selectable(sel_item)) focus_right = 1; }
-                    else if (k == SDLK_RETURN) choose();
+                    else if (k == SDLK_RETURN) { ring(); choose(); }
                 } else if (k == SDLK_ESCAPE || k == SDLK_LEFT) {
                     if (sure_armed >= 0) { sure_armed = -1; nlines = 0; }
                     else if (focus_right) focus_right = 0; else if (k == SDLK_ESCAPE) running = 0;

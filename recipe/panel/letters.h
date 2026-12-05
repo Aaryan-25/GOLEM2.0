@@ -14,8 +14,11 @@ typedef struct {
     float t;                /* seconds */
     float lx, ly, lr;       /* the cursor light: where it is and how far it reaches */
     int negative;           /* ink on white */
+    float ring_t, rx, ry;   /* the ring: when Enter or a click sent it (seconds; -1: none) and from where (📝 based on old Golem: realm.py's pulse) */
+    float sw;               /* the screen's width (for the sweeping band) */
+    float gone;             /* idle: 0 here, 1 blown away (the letters drift off and fade) */
 } LFx;
-static LFx L_fx = {0, 0, 0, 0, 1e9f, 0};
+static LFx L_fx = {0, 0, 0, 0, 1e9f, 0, -1, 0, 0, 1, 0};
 
 typedef struct { unsigned char *data; stbtt_fontinfo info; hb_font_t *hb; int upem; } LFont;
 static LFont L_font[2];                              /* 0 Latin, 1 Devanagari */
@@ -106,18 +109,29 @@ static void L_put(int font, int glyph, float x, float y, int i, void *u) {
     /* the cursor light: full near it, darker away (still readable) */
     float dx = dst.x - L_fx.lx, dy = dst.y - L_fx.ly, near = expf(-(dx * dx + dy * dy) / (L_fx.lr * L_fx.lr));
     float lit = 0.45f + 0.55f * near;  /* fixed: how bright letters are near the cursor's light and far from it (the look) */
+    if (L_fx.level && L_fx.ring_t >= 0) {                   /* the ring rings out from where you chose (📝 old Golem: realm.py) */
+        float age = L_fx.t - L_fx.ring_t, rad = age * L_fx.sw * 0.75f;  /* fixed: the ring crosses most of the screen in a second (the look) */
+        float qx = dst.x - L_fx.rx, qy = dst.y - L_fx.ry, r0 = sqrtf(qx * qx + qy * qy), band = (r0 - rad) / (L_fx.sw * 0.03f);  /* fixed: the ring's width, 3% of the screen (the look) */
+        if (age < 0.6f) { float k = expf(-band * band) * (1 - age / 0.6f); lit += 0.9f * k; dst.x += qx / (r0 + 1) * 4 * k; dst.y += qy / (r0 + 1) * 4 * k; }  /* fixed: the ring lasts 0.6 s, lights and nudges the letters 4 pixels (the look) */
+    }
+    if (L_fx.level >= 2) {                                  /* a band of light sweeps slowly across the words, again and again (old Golem) */
+        float bx = (fmodf(L_fx.t / 7.0f, 1.0f) * 1.2f - 0.1f) * L_fx.sw, q = (dst.x - bx) / (L_fx.sw * 0.04f);  /* fixed: once every 7 seconds, 4% of the screen wide (the look) */
+        lit += 0.35f * expf(-q * q);  /* fixed: how bright the sweeping band is (the look) */
+    }
+    if (lit > 1) lit = 1;
+    if (L_fx.gone > 0) { dst.x += L_fx.gone * L_fx.gone * L_fx.sw * 0.25f * (0.5f + 0.5f * sinf(i * 2.39f)); dst.y -= L_fx.gone * 20 * sinf(i * 1.7f); }  /* fixed: idle: each letter blows off its own way, up to a quarter of the screen (the look) */
     Uint8 r, gg, b;
     if (L_fx.negative) { r = gg = (Uint8)(150 - 130 * lit); b = (Uint8)(155 - 130 * lit); }      /* ink on white */  /* fixed: the greys of ink on white (face: black-on-white) */
     else { r = (Uint8)(110 + 115 * lit); gg = (Uint8)(112 + 117 * lit); b = (Uint8)(120 + 120 * lit); }  /* silver on black */  /* fixed: the silver greys of letters on black (face: white-on-black) */
     if (L_fx.level) {                                       /* the soft breathing aura */
         float breathe = 0.5f + 0.5f * sinf(t * (0.9f + 0.1f * L_fx.level)), rad = 2.5f + 1.0f * L_fx.level;  /* fixed: the aura's breathing (the look; animations sets how much) */
-        SDL_SetTextureColorMod(L_atlas, r, gg, b); SDL_SetTextureAlphaModFloat(L_atlas, d->alpha * (0.02f + 0.035f * breathe) * lit);  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
+        SDL_SetTextureColorMod(L_atlas, r, gg, b); SDL_SetTextureAlphaModFloat(L_atlas, d->alpha * (0.02f + 0.035f * breathe) * lit * (1 - L_fx.gone));  /* fixed: the font picture's size and its letters (the printable ones, 32 to 127) */
         for (int k = 0; k < 8; k++) {  /* fixed: the aura is drawn in 8 directions around each letter */
             float a = k * 0.785f; SDL_FRect o = dst; o.x += cosf(a) * rad; o.y += sinf(a) * rad;  /* fixed: 8 directions: a full turn in steps of 45 degrees */
             SDL_RenderTextureRotated(L_ren, L_atlas, &src, &o, ang, NULL, SDL_FLIP_NONE);
         }
     }
-    SDL_SetTextureColorMod(L_atlas, r, gg, b); SDL_SetTextureAlphaModFloat(L_atlas, d->alpha);
+    SDL_SetTextureColorMod(L_atlas, r, gg, b); SDL_SetTextureAlphaModFloat(L_atlas, d->alpha * (1 - L_fx.gone));
     if (ang != 0) SDL_RenderTextureRotated(L_ren, L_atlas, &src, &dst, ang, NULL, SDL_FLIP_NONE);
     else SDL_RenderTexture(L_ren, L_atlas, &src, &dst);
 }

@@ -41,6 +41,9 @@ Every key on one page. In FATE: TRUE NAME > All keys shows the same.
 | I | Info for this page (Tab: simple or deep; C: this confused me) |
 | R | On a setting: back to its starting value |
 | Space x3 | Dismiss a Red alert |
+| Touchpad or mouse | Moves the lamp (the cursor); pointing at a row or page chooses it |
+| Tap or click | Does it (like Enter); on a tab, opens that tab |
+| Two fingers or the wheel | Up and down |
 
 ## GADA, the editor
 | Keys | What they do |

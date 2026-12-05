@@ -27,6 +27,8 @@ Every setting of GOLEM2.0: its starting value, its safe range, and what it does.
 | red_alert | dark-red | dark-red,black-and-white | The Red alert: dark red (the one colour in GOLEM2.0, because it is an alert) or black and white. |
 | look_pack | none | text | Which imported look pack is used (MIMIC > Import look). |
 | letters_light_reach | 35 | 10-90 | How far the cursor light reaches, as a share of the screen's width. |
+| pointer_speed | 5 | 1-10 | How fast the touchpad or mouse moves the lamp (the cursor) in the Start panel and FATE. |
+| start_idle_seconds | 60 | 0-600 | Seconds without a key or the touchpad before the Start panel's words blow away like sand (any touch brings them back; 0: never). |
 | sand_grains_light | 1200 | 0-4000 | Grains of sand on a page change, at the Light level. |
 | sand_grains_mid | 4000 | 0-8000 | Grains of sand on a page change, at the Mid level. |
 | sand_grains_full | 10000 | 0-20000 | Grains of sand on a page change, at the Full level. |

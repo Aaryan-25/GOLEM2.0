@@ -263,7 +263,7 @@ Your own programs run through their room (try, mask run): your home can't run pr
 recipe/gada/term.h, recipe/gada/termui.h, recipe/files/gada-shellrc. Tests: tests/drive.py "the terminal".
 === guard
 files: recipe/speed/guard.c recipe/panel/golem-input.c
-stamp: f56ddc1c43f8
+stamp: 7e3c4ec789d7
 simple:
 The guard keeps GOLEM2.0 from ever hanging: compressed memory, fair shares for heavy jobs, a memory guard that stops the greediest thing before a freeze, and keys that always answer.
 How to use: nothing to do; TRUE NAME > Settings: Speed changes its numbers. SPELL > Running shows what's running.
@@ -314,7 +314,7 @@ recipe/tools/update, save, save-pendrive, golem-install, golem-passwd, golem-key
 Since v1042: doas update online downloads only when asked, with the Lantern lit, after checking your update key. Install never offers GOLEM2.0's own locked rooms, and gives the PC's data room your password as a second key. The Start panel's MEMORIES tab shows your saves.
 === laptop
 files: recipe/panel/golem-input.c recipe/tools/wifi recipe/tools/laptop recipe/tools/golem-print
-stamp: 5a1d60888d35
+stamp: b0447f825f6e
 simple:
 The laptop's own things: Wi-Fi, sound, screen light, battery, keyboard and touchpad, printing, the clock, drivers and devices.
 How to use: the WEAVE tab's pages. Terminal: doas wifi "Name" (it asks the password), laptop check.
@@ -385,7 +385,7 @@ recipe/tools/golem-ext, golem-ext-run, recipe/extensions/. Tests: tests/drive.py
 Since v1042: an extension can't be put in the cage or block room (it runs inside GOLEM2.0's pages): golem-ext on says so. Make one in your home, then doas golem-ext add ~/FOLDER.
 === settings
 files: recipe/tools/golem-setting recipe/settings/settings.txt
-stamp: ed66f89839cb
+stamp: 10a7a41eee7d
 simple:
 Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
 How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. Terminal: golem-setting.
@@ -409,7 +409,7 @@ recipe/settings/settings.txt, recipe/tools/golem-setting. Tests: tests/drive.py 
 Since v1042: battery_worn_percent is new; idle_dim may be never; the never-hang settings and cloud_autostart are locked from mods.
 === look
 files: recipe/panel/panel.c recipe/tools/golem-look
-stamp: 684c3e84fd37
+stamp: 74ac4de1be9a
 simple:
 How GOLEM2.0 looks: black and white with dark red for Red alerts, the face, animations, text size, night light, the keyboard light, look packs.
 How to use: the MIMIC tab's pages.
@@ -430,6 +430,7 @@ Colour pictures are refused (GOLEM2.0 is black and white).
 A look pack is refused: it has colour pictures.
 # Code and tests
 recipe/panel/panel.c, recipe/tools/golem-look. Tests: tests/drive.py (screens at both sizes, look packs, night light).
+Since v1042: the touchpad or mouse moves the lamp, the cursor (pointer_speed); pointing at a row or page chooses it, a tap or click does it (a ring of light goes out), two fingers or the wheel scroll. The highlight slides to the chosen row, a band of light sweeps across the words, and on the Start panel the words blow away like sand after start_idle_seconds without a touch. golem-input shares only the pointer (never a key) in /run/golem/pointer.
 === key
 files: recipe/key/key.ps1 recipe/key/engine.sh
 stamp: 20026fee6ec5

@@ -53,9 +53,15 @@ static int minutes(const char *key, const char *def) {
 static struct pollfd fds[MAXD];
 static char fdname[MAXD][64];
 static int nfds;
+/* The pointer (touchpad, mouse) for the Start panel and FATE (task 3 on the Dell, 5 Dec: they run as you, who may not
+ * read input devices). Only its movement, scrolling and clicks are shared, never a key: /run/golem/pointer, read only
+ * for others. A touchpad gives places (ABS): the change while a finger is down moves the pointer; a short touch is a click. */
+typedef struct { volatile unsigned seq; int rx, ry, ax, ay, wheel; unsigned clicks; } GPointer;   /* ax, ay: 1/10000 of the pad */
+static GPointer *ptr;
+static struct { int minx, maxx, miny, maxy, lastx, lasty, down, two, moved; struct timespec t0; } pad[MAXD];
 static void drop_device(int i) {
     close(fds[i].fd); nfds--;
-    fds[i] = fds[nfds]; memcpy(fdname[i], fdname[nfds], sizeof fdname[i]);
+    fds[i] = fds[nfds]; memcpy(fdname[i], fdname[nfds], sizeof fdname[i]); pad[i] = pad[nfds];
 }
 static void open_devices(void) {
     DIR *d = opendir("/dev/input"); struct dirent *e;
@@ -65,7 +71,11 @@ static void open_devices(void) {
         if (have) continue;
         char p[300]; snprintf(p, sizeof p, "/dev/input/%s", e->d_name);
         int fd = open(p, O_RDONLY | O_NONBLOCK);
-        if (fd >= 0) { fds[nfds].fd = fd; fds[nfds].events = POLLIN; snprintf(fdname[nfds], sizeof fdname[nfds], "%.60s", e->d_name); nfds++; }
+        if (fd >= 0) { fds[nfds].fd = fd; fds[nfds].events = POLLIN; snprintf(fdname[nfds], sizeof fdname[nfds], "%.60s", e->d_name);
+            struct input_absinfo ax, ay; memset(&pad[nfds], 0, sizeof pad[nfds]);
+            if (!ioctl(fd, EVIOCGABS(ABS_X), &ax) && !ioctl(fd, EVIOCGABS(ABS_Y), &ay) && ax.maximum > ax.minimum && ay.maximum > ay.minimum) {
+                pad[nfds].minx = ax.minimum; pad[nfds].maxx = ax.maximum; pad[nfds].miny = ay.minimum; pad[nfds].maxy = ay.maximum; }
+            pad[nfds].lastx = pad[nfds].lasty = -1; nfds++; }
     }
     if (d) closedir(d);
 }
@@ -233,6 +243,40 @@ static void fn_key(int code, char *said, size_t n) {
     } else said[0] = 0;
 }
 /* The panic key: Ctrl+Alt+Esc (held Ctrl and Alt, any side, then Esc). */
+static long ms_since(struct timespec *t) { struct timespec n; clock_gettime(CLOCK_MONOTONIC, &n); return (n.tv_sec - t->tv_sec) * 1000 + (n.tv_nsec - t->tv_nsec) / 1000000; }  /* fixed: seconds and nanoseconds to thousandths (units) */
+static void pointer_event(int i, const struct input_event *ev) {
+    if (!ptr) return;
+    int changed = 1; ptr->seq++;
+    if (ev->type == EV_REL && ev->code == REL_X) ptr->rx += ev->value;
+    else if (ev->type == EV_REL && ev->code == REL_Y) ptr->ry += ev->value;
+    else if (ev->type == EV_REL && ev->code == REL_WHEEL) ptr->wheel += ev->value;
+    else if (ev->type == EV_KEY && (ev->code == BTN_LEFT || ev->code == BTN_TOUCH || ev->code == BTN_TOOL_DOUBLETAP)) {
+        if (ev->code == BTN_LEFT && ev->value == 1) ptr->clicks++;
+        else if (ev->code == BTN_TOOL_DOUBLETAP) pad[i].two = ev->value;
+        else if (ev->code == BTN_TOUCH && ev->value == 1) { pad[i].down = 1; pad[i].moved = 0; pad[i].lastx = pad[i].lasty = -1; clock_gettime(CLOCK_MONOTONIC, &pad[i].t0); }
+        else if (ev->code == BTN_TOUCH && ev->value == 0) {
+            if (pad[i].down && !pad[i].moved && ms_since(&pad[i].t0) < 200) ptr->clicks++;   /* fixed: a touch shorter than 0.2 s that barely moved is a tap (a click) */
+            pad[i].down = 0; }
+    } else if (ev->type == EV_ABS && pad[i].maxx && (ev->code == ABS_X || ev->code == ABS_Y)) {
+        int x = ev->code == ABS_X, v = ev->value, *last = x ? &pad[i].lastx : &pad[i].lasty;
+        int span = x ? pad[i].maxx - pad[i].minx : pad[i].maxy - pad[i].miny;
+        if (pad[i].down && *last >= 0) {
+            int d = (int)((long)(v - *last) * 10000 / span);   /* fixed: places are shared in 1/10000 of the pad (a unit) */
+            if (d > 30 || d < -30) pad[i].moved = 1;           /* fixed: more than 0.3% of the pad is a move, not a tap */
+            if (pad[i].two && !x) ptr->wheel -= d / 300;       /* fixed: two fingers: 3% of the pad's height is one scroll step */
+            else if (!pad[i].two) { if (x) ptr->ax += d; else ptr->ay += d; }
+        }
+        *last = v;
+    } else changed = 0;
+    ptr->seq++; (void)changed;
+}
+static void pointer_open(void) {
+    int f = open("/run/golem/pointer", O_RDWR | O_CREAT | O_TRUNC, 0644); if (f < 0) return;
+    fchmod(f, 0644); if (ftruncate(f, sizeof(GPointer))) { close(f); return; }
+    void *m = mmap(NULL, sizeof(GPointer), PROT_READ | PROT_WRITE, MAP_SHARED, f, 0); close(f);
+    if (m != MAP_FAILED) { ptr = m; memset(ptr, 0, sizeof *ptr); }
+}
+
 static int ctrl, alt, rescue_on = 1;
 static void panic_key(const struct input_event *ev) {
     if (ev->type != EV_KEY) return;
@@ -259,7 +303,7 @@ static void idle(void) {
     mlockall(MCL_CURRENT | MCL_FUTURE); setpriority(PRIO_PROCESS, 0, -15);   /* (my keys answer even under full load) */
     signal(SIGHUP, on_hup);
     signal(SIGCHLD, SIG_IGN);                  /* the panic key's helper cleans up after itself */
-    find_light();
+    find_light(); pointer_open();
     int dim = 0, lock = 0; time_t last = time(NULL), rescan = 0; int dimmed = 0;
     for (;;) {
         if (reload) { reload = 0; dim = minutes("idle_dim", "2"); lock = minutes("idle_lock", "5");
@@ -268,7 +312,7 @@ static void idle(void) {
         if (poll(fds, nfds, 1000) > 0) {  /* fixed: it wakes every second to count idle time */
             struct input_event ev; int any = 0;
             for (int i = nfds - 1; i >= 0; i--) {
-                if (fds[i].revents & POLLIN) while (read(fds[i].fd, &ev, sizeof ev) == sizeof ev) { any = 1; panic_key(&ev); }
+                if (fds[i].revents & POLLIN) while (read(fds[i].fd, &ev, sizeof ev) == sizeof ev) { any = 1; panic_key(&ev); pointer_event(i, &ev); }
                 if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) drop_device(i);     /* unplugged */
             }
             if (any) { last = time(NULL); if (dimmed) { backlight(0); dimmed = 0; } }

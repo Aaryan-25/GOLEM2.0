@@ -973,6 +973,15 @@ if "Info: deep" not in d or "how it works" not in d.lower(): print(d[-1500:]); f
 mon("sendkey c"); time.sleep(1); d = drawn("panel")
 if "this confused me" not in d: print(d[-800:]); fail("C in Info didn't mark 'this confused me'")
 screen_text("fate-info", prog="panel")
+# The pointer (task 3 on the Dell, 5 Dec): golem-input shares the touchpad's and mouse's movement and clicks (never a key)
+# in /run/golem/pointer, readable by the panel, which runs as you.
+send("od -An -tu4 -N4 /run/golem/pointer | tr -d ' ' | sed s/^/SEQ1=/; ls -l /run/golem/pointer | cut -c1-10"); wait("SEQ1=", timeout=20); wait("-rw-r--r--", timeout=10); wait("$ ")
+mon("mouse_move 40 25"); time.sleep(1); mon("mouse_move -20 10"); time.sleep(1)
+send("od -An -tu4 -N4 /run/golem/pointer | tr -d ' ' | sed s/^/SEQ2=/"); wait("$ ", timeout=20); time.sleep(1)
+seqs = re.findall(r"SEQ([12])=(\d+)", open("tests-typed.txt").read())
+s1 = [int(v) for k, v in seqs if k == "1"]; s2 = [int(v) for k, v in seqs if k == "2"]
+if not s1 or not s2 or s2[-1] <= s1[-1]: fail("the pointer's moves didn't reach /run/golem/pointer (golem-input)")
+ok("the touchpad and mouse reach the Start panel and FATE: golem-input shares only the pointer, readable by the panel")
 mon("sendkey esc"); time.sleep(1); mon("sendkey esc"); time.sleep(2)
 ok("settings: every number with its safe range and starting value; mods: load order, clashes, the guards locked, safe mode, hidden pages; Info: simple and deep (I)")
 # A mod's page is on the map (the audit, 5 Dec): it runs while unchanged; changed afterwards, it's refused.
