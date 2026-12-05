@@ -160,9 +160,9 @@ send("doas stick open"); wait("No USB stick here. Plug it in and let it in first
 ok("a USB stick: doas stick open says plainly what to do when none is here (never the pendrive itself)")
 # A task runs exactly the copy you read (the audit, 5 Dec): FATE's "Run it" uses the copy shown, never a new
 # download, and a copy changed after you read it never runs; what ran is in the truth log with its fingerprint.
-send("doas sh -c 'cd /run/golem && echo \"echo TASK-RAN-\\$((40+2))\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sum && timeout 60 /usr/local/bin/task yes </dev/null | grep -m1 TASK-RAN; /usr/local/bin/mask truth 5 | grep -q \"ran Claude.s task\" && echo TASKLOG-$((40+2))'")
+send("doas sh -c 'cd /run/golem && echo \"echo TASK-RAN-\\$((40+2))\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sh.sum && timeout 60 /usr/local/bin/task yes </dev/null | grep -m1 TASK-RAN; /usr/local/bin/mask truth 5 | grep -q \"ran Claude.s task\" && echo TASKLOG-$((40+2))'")
 wait("TASK-RAN-42", timeout=90, password="arise"); wait("TASKLOG-42", timeout=60); wait("$ ")
-send("doas sh -c 'cd /run/golem && echo \"echo SHOWN\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sum && echo \"echo CHANGED-AFTER\" > task.sh && /usr/local/bin/task yes; rm -f task.sh task.sum'")
+send("doas sh -c 'cd /run/golem && echo \"echo SHOWN\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sh.sum && echo \"echo CHANGED-AFTER\" > task.sh && /usr/local/bin/task yes; rm -f task.sh task.sh.sum'")
 wait("The task changed since you read it: not run.", timeout=30, password="arise"); wait("$ ")
 ok("a task runs exactly the copy you read: a copy changed after reading is refused, and what ran is in the truth log")
 
