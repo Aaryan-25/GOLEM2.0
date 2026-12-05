@@ -47,7 +47,10 @@ for need in ("ERASES THE WHOLE PENDRIVE", "BitLocker", "Esc trick", "fingerprint
 rs = docs.get("rescue.md", "")
 for need in ("Esc trick", "BitLocker"):
     if need not in rs: bad.append(f"the Rescue guide doesn't say: {need}")
+lp = docs.get("laptops.md", "")     # plug it in and it starts (Aaryan, 5 Dec 18:16): USB first, for both laptops
+for need in ("## Plug it in and it starts (USB first)", "Boot Sequence", "Boot Option #1", "BitLocker", "Install onto this PC"):
+    if need not in lp: bad.append(f"the Laptop notes don't say how to start from USB first: {need}")
 if "recipe/docs/start.md" not in open("README.md").read(): bad.append("the README doesn't point to the guides (recipe/docs/start.md)")
 for b in sorted(set(bad)): print("FAIL: " + b)
-if not bad: print(f"OK: every guide is there and works ({len(docs)} guides: links, contents, the Settings book, short sentences, the glossary, the flashing warnings)")
+if not bad: print(f"OK: every guide is there and works ({len(docs)} guides: links, contents, the Settings book, short sentences, the glossary, the flashing warnings, plug it in and it starts: USB first)")
 sys.exit(1 if bad else 0)
