@@ -70,3 +70,18 @@ When he asks a question, answer it and wait for his choice. Don't decide for him
 Push after each step; `sh tests/info-check.sh --restamp` then `sh tests/board.sh` must show 0 gate failures
 before every commit; decide small things yourself and mark them "📝 decided by itself"; never publish
 without Aaryan's yes; never touch his laptops.
+
+## 6 Dec, night: DOWNSIZED (read this first; it overrides the wish lists above)
+Aaryan downsized: only **FATE, the Lantern, the Mask, Info and the guides** are worked on now; Echo, GADA, the Lab,
+NVIDIA, the cloud, the Golem Key app, mods, extensions and Install are frozen (hidden, never deleted). v1042 on the
+`wishes` branch is on hold (its last Check failed only because ftp.gnu.org didn't answer).
+Plans written as Claude Docs (read them before building):
+- The Start menu = the old Golem's realm (DECISIONS.md, 5-6 Dec night).
+- MEMORIES (the Lantern, the Mask, the Needle): https://claude.ai/artifact/UBjBKr4Y7hcNmqbSufZupa — every word and
+  item goes in, none of the 20 bolder ideas; both guards built together.
+- FATE audit (with Windows XP and the old Golem): https://claude.ai/artifact/DR3yS6PPeMorkThPS8h9kP — an
+  independent audit scored it 5/10 (report: wrong marks, password risk, contradictions); FATE was put aside:
+  "the problem lies much more behind". Every XP setting: https://claude.ai/artifact/TJHeNy1fijDSeLcLJ6uD8d
+- Old Golem vs GOLEM2.0, every difference: https://claude.ai/artifact/UQotdPS3UajoenRRpzC5DE
+Rules Aaryan set tonight: nothing asks the password just to look (only applying); work from source-by-source
+checklists, then an independent audit, before showing anything as done; don't dismiss his questions.

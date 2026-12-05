@@ -230,3 +230,9 @@ Device health and diagnosis (a later update, not v1042), | later
 A: the Mask's start check runs in the background, last in | test: a system file changed without an update was caught at the start
 B: the pendrive keeps only the Dell's and the Asus's firmwa | test: one pendrive for every laptop
 GADA's CRT screen works, on from the start (Aaryan, 5 Dec 23 | test: GADA: opens the file with its sidebar
+Downsizing (5 Dec, 23:59 and 6 Dec, 00:02): GOLEM2.0 was m | rule
+Nothing asks the password just to look (6 Dec, 00:43): only  | later
+The Start menu is the old Golem's realm (6 Dec, 00:12 and 01 | later
+MEMORIES (6 Dec, 01:05–01:21): looks exactly like the Start | later
+The Lantern's and the Mask's menus: every word and every it | later
+The Needle (later): everything becomes a config file; moddi | later
