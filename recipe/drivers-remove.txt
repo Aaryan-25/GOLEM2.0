@@ -12,7 +12,7 @@ drivers/net/ethernet  keep: realtek intel   # wired internet: only Realtek (the 
 drivers/net/wireless/broadcom
 drivers/net/wireless/marvell
 drivers/net/wireless/ralink
-drivers/media                # TV tuners, cameras, webcams
+drivers/media  keep: cec rc mc v4l2-core common usb   # TV tuners and the like; keeps CEC and remote-control (Intel graphics need them: without them i915 can't load, no screen) and the webcam's parts (usb, v4l2-core, mc, common)
 drivers/staging              # unfinished drivers
 drivers/isdn                 # old phone-line internet
 drivers/md  keep: dm-mod.* dm-crypt.*   # disk arrays (RAID); keeps only the lock's two drivers (your rooms are locked)

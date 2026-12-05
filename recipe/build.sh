@@ -143,6 +143,24 @@ for card in laptops/*.txt; do
     echo "  $(sed -n 's/^name: //p' "$card")" | tee -a "$OUT/parts-received.txt"
 done
 [ -z "$LOST" ] || { echo "MISSING for a laptop:$LOST"; exit 1; }
+# ...and every one of them must really LOAD: each driver and everything it needs is here, with every
+# symbol it uses (i915 once needed CEC from a removed folder: no screen on the real Dell, 5 Dec).
+for kv in "$ROOT"/usr/lib/modules/*; do
+    kv=${kv##*/}; sm=$(ls "$ROOT"/boot/System.map-"$kv" 2>/dev/null | head -n 1)
+    [ -n "$sm" ] || { echo "The kernel's symbol list (System.map) is missing: can't check that the drivers load"; exit 1; }
+    depmod -b "$ROOT" -e -F "$sm" "$kv" 2> /tmp/depmod-e.txt
+    echo "Drivers checked against the kernel's symbols: $(grep -c 'needs unknown symbol' /tmp/depmod-e.txt) unknown symbol(s) in all drivers" | tee -a "$OUT/parts-received.txt"
+    for card in laptops/*.txt; do
+        for m in $(sed -n 's/#.*//; s/^driver://p' "$card"); do
+            chain=$(modprobe -d "$ROOT" -S "$kv" --show-depends "$m" 2>&1) || { LOST="$LOST $card:$m:$chain"; continue; }
+            for f in $(echo "$chain" | sed -n 's/^insmod \([^ ]*\).*/\1/p'); do
+                n=$(basename "$f" | sed 's/\.ko.*//')
+                grep -q "/$n\.ko.* needs unknown symbol" /tmp/depmod-e.txt && LOST="$LOST $card:$m(needs $n, which can't load)"
+            done
+        done
+    done
+done
+[ -z "$LOST" ] || { echo "A laptop's driver can't load:$LOST"; grep "needs unknown symbol" /tmp/depmod-e.txt | head -n 20; exit 1; }
 mkdir -p "$ROOT/usr/local/lib/golem/laptops"; cp laptops/*.txt "$ROOT/usr/local/lib/golem/laptops/"
 # The language data (ICU, about 32 MB): only sqlite asks for it (util-linux -> liblastlog2 -> sqlite),
 # and only for its "upper/lower/LIKE in every language" extras, which nothing in GOLEM2.0 uses.

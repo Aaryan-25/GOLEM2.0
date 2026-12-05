@@ -146,6 +146,12 @@ if wait("ALL LAPTOPS OK", "MISSING", timeout=30) != "ALL LAPTOPS OK":
     wait("$ "); fail("a laptop card's driver or firmware is missing on the system")
 wait("$ ")
 ok("one pendrive for every laptop: the Dell's, the Asus's and other computers' drivers and firmware are all here")
+# ...and they really load (this virtual laptop has none of that hardware, but a driver still loads when
+# everything it needs is there: the real Dell once had no screen because i915 couldn't load, 5 Dec).
+send("doas sh -c 'for m in i915 iwlmvm btusb uvcvideo snd_hda_intel; do modprobe $m 2>&1 || echo CANT-LOAD-$((40+2))-$m; done; echo LOADED-$((40+2))'")
+if wait("CANT-LOAD-42", "LOADED-42", timeout=120, password="arise") != "LOADED-42": wait("$ "); fail("a laptop's driver can't load (see above)")
+wait("$ ")
+ok("the laptops' main drivers really load: Intel graphics (the screen), Wi-Fi, Bluetooth, webcam, sound")
 
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
