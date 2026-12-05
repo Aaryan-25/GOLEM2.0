@@ -227,3 +227,5 @@ Every new piece stays bare-bone and guarded: nothing new in t | rule
 My chosen Echos go with me everywhere (not the Lab, not train | later
 Echo extensions for beginners, each an extension (in its own | later
 Device health and diagnosis (a later update, not v1042), | later
+A: the Mask's start check runs in the background, last in | test: a system file changed without an update was caught at the start
+B: the pendrive keeps only the Dell's and the Asus's firmwa | test: one pendrive for every laptop

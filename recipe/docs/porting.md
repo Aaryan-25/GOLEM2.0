@@ -8,7 +8,7 @@ Where am I: GOLEM2.0's guides > Porting guide. Back: [Start here](start.md). Wor
 - [What can't move](#what-cant-move)
 
 ## Will it start on another laptop?
-Usually: any x86-64 laptop with UEFI, Secure Boot off and a USB port. GOLEM2.0 carries the drivers for most PCs: graphics (Intel, AMD, NVIDIA's open driver), Wi-Fi (Intel, Realtek, MediaTek, Qualcomm, Broadcom, Marvell), wired internet, Bluetooth, sound, USB keyboards, mice and storage. Once it starts well, you can install it onto that PC (SPELL > Install onto this PC). It won't start on Apple-chip Macs. The Golem Key app is the other way: GOLEM2.0 inside that laptop's Windows, no restart ([Golem Key guide](golem-key.md)).
+Usually: any x86-64 laptop with UEFI, Secure Boot off and a USB port. GOLEM2.0 carries the drivers for most PCs: graphics (Intel, AMD, NVIDIA's open driver), Wi-Fi (Intel, Realtek, and the Dell's and Asus's Qualcomm and MediaTek; the firmware for other cards, such as Marvell, Broadcom and newer Qualcomm and MediaTek, comes with `doas laptop find` over a cable or your phone), wired internet, Bluetooth, sound, USB keyboards, mice and storage. Once it starts well, you can install it onto that PC (SPELL > Install onto this PC). It won't start on Apple-chip Macs. The Golem Key app is the other way: GOLEM2.0 inside that laptop's Windows, no restart ([Golem Key guide](golem-key.md)).
 
 ## Checking a new laptop
 1. Start from the pendrive (its boot menu key: often F12, F11, F8 or Esc).

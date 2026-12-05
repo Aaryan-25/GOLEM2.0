@@ -1,19 +1,17 @@
 # Firmware to KEEP. Every other firmware file is removed from the pendrive.
-# (5 Dec: GOLEM2.0 installs onto any PC, so graphics, Wi-Fi and Bluetooth firmware for most PCs is kept.)
+# (5 Dec: GOLEM2.0 installs onto any PC. 5 Dec evening, Aaryan's choice B: the system room was 85% full on the Dell, so
+# the pendrive keeps the Dell's and the Asus's firmware and the most common kinds: graphics so any screen lights up,
+# Intel, Realtek and the laptops' Qualcomm and MediaTek Wi-Fi. The rest (Marvell, Broadcom, newer Qualcomm, other
+# MediaTek, USB Wi-Fi sticks) is downloaded when a PC needs it: doas laptop find, through the Lantern.)
 # One pattern per line; * means "anything".
 
 i915/*            # Intel graphics, every generation (the Dell's HD 500, the Asus's UHD 630, and other PCs)
 xe/*              # the newest Intel graphics (other PCs)
-amdgpu/*          # AMD graphics (other PCs)
+amdgpu/*          # AMD graphics (other PCs: so the screen lights up before anything can be downloaded)
 radeon/*          # older AMD graphics (other PCs)
-brcm/*            # Broadcom Wi-Fi (other PCs, older Macs)
-mrvl/*            # Marvell Wi-Fi (other PCs)
-mediatek/*        # MediaTek Wi-Fi and Bluetooth (the Asus's option and other PCs)
-ath9k_htc/*       # Qualcomm Atheros USB Wi-Fi sticks
-ath10k/*          # Qualcomm Atheros Wi-Fi (the Dell's option and other PCs)
-ath11k/*          # newer Qualcomm Wi-Fi (other PCs)
-rt2*.bin          # Ralink / MediaTek USB Wi-Fi sticks
-rt3*.bin
+mediatek/WIFI_MT7961*        # MediaTek MT7921 Wi-Fi: the Asus's option
+mediatek/WIFI_RAM_CODE_MT7961* # (its second file)
+ath10k/QCA9377/*  # Qualcomm QCA9377 Wi-Fi: the Dell's option
 rtl_nic/*         # Realtek wired internet, every card
 rtl_bt/*          # Realtek Bluetooth, every card
 intel/ibt-*       # Intel Bluetooth, every card

@@ -50,7 +50,7 @@ rooms() {
         case "$n" in golem-*) /usr/bin/ln -sf "/dev/${p##*/}" "/run/golem/rooms/${n#golem-}" ;; esac
     done
 }
-rooms
+rooms; stamp rooms-found
 
 # The room key: a random key, made on the very first start and kept inside the locked system room
 # (so only your password reaches it). It opens the data room by itself, and lets updates and
@@ -85,6 +85,7 @@ lockroom() {   # lockroom DEVICE: a new empty locked room that opens with the ro
 # A first start cut off halfway (power gone) is safe to repeat (the Auditor's item 4): the letterbox's files
 # wait in a staging copy at the far end of the pendrive (noted in the start room, golem/first-start) until
 # the new letterbox holds them; the data room is made, locked and formatted only where that isn't done yet.
+stamp room-key-checked
 FS=/run/golem/fs-start; $bb mkdir -p $FS
 $bb mount -t vfat /run/golem/rooms/start $FS 2>/dev/null
 if [ ! -e /run/golem/rooms/data ] || [ -s $FS/golem/first-start ]; then
@@ -179,10 +180,13 @@ if [ -e /run/golem/rooms/data ]; then
         && /usr/bin/mkfs.ext4 -q -L GOLEMDATA /dev/mapper/golem-data < /dev/null
     [ -e /dev/mapper/golem-data ] && $bb rm -f $FS/golem/first-start      # the first start is done: no more staging copy
 fi
-$bb umount $FS 2>/dev/null; $bb sync
+$bb umount $FS 2>/dev/null          # (its own writes are flushed by the umount; no whole-system sync here: task 5, 5 Dec)
+stamp letterbox-ready
 [ -e /dev/mapper/golem-data ] || /usr/bin/cryptsetup open --key-file "$KEY" /run/golem/rooms/data golem-data 2>/dev/null
+stamp data-unlocked
 data=/dev/mapper/golem-data; [ -e "$data" ] || data=/run/golem/rooms/data                  # (an older, unlocked data room)
 if $bb mount "$data" /home 2>/dev/null; then
+    stamp data-mounted
     # Loading a save (save-pendrive): this start brings your files back as they were in it.
     if [ -s /home/.saves/.restore ]; then
         r=$($bb cat /home/.saves/.restore); $bb rm -f /home/.saves/.restore
@@ -224,6 +228,9 @@ stamp rooms-open
 # The Mask's start check: is every system file exactly as cooked (or as the last update left it)?
 # If not, GOLEM2.0 refuses to go on with it: it goes back to the other room (the last good version),
 # once; if that one is changed too, it stays and shows a Red alert.
+# It runs in the background, last in line (Aaryan's choice A, 5 Dec: the check took 54 s of the Dell's 111 s start
+# from a USB 2 pendrive): the start goes on, and if a file was changed it still goes back to the other room.
+(
 $bb mkdir -p /run/golem/start-room
 $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
 out=$(/usr/local/bin/mask check 2>&1); rc=$?
@@ -253,6 +260,8 @@ fi
 $bb umount /run/golem/start-room 2>/dev/null
 /usr/local/bin/mask start-chain >/dev/null 2>&1
 stamp mask-checked
+) </dev/null &
+stamp mask-check-started
 
 # The Lantern: dark at every start (network cards off, the firewall closed), the lookup helper
 # ready, and from now on every new USB device waits for your yes. Light it on WEAVE > Lantern.
