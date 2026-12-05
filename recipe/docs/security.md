@@ -32,14 +32,14 @@ Said plainly:
 - **The firmware** (BIOS) and the hardware itself.
 - **Websites.** Once you visit a site, what you tell it is up to you.
 - **Typed commands.** What you type at a keyboard isn't asked about.
-- **A few seconds** if the Mask itself is ever stuck and restarted: programs started in those seconds weren't checked (the truth log says so).
+- **A few seconds** when the Mask starts (at every start) or is restarted after being stuck. For its first 3 seconds, a program that started a moment before keeps its loader without being asked. After a restart, programs started while it was stuck weren't checked (the truth log says so).
 - **The Windows side** of the Golem Key app: Windows sees GOLEMBOX.
 - **The first minutes with the first password.** Until you change `arise`, anyone with the pendrive could open it. GOLEMBOX's copies (the Golem Key app's seed, the data room's header copy) get your new lock when you change it; change it at once.
 - **A USB keyboard already plugged in at the start** counts as the laptop's own (never cut by the panic key).
 
 ## How the pieces fit together
 - **The Lantern** is the only door to the outside (internet, USB, Bluetooth). See the [Handbook](handbook.md).
-- **The Mask** sees inside: the map law, the watch, the truth log, the start check.
+- **The Mask** sees inside: the map law, the watch, the truth log, the start check. Its guards always start: SPELL > Startup can't switch them off.
 - **Rooms** keep programs apart (kernel groups and their own view of files and network).
 - **Cages** are whole pretend computers for anything dangerous.
 - **Encryption** locks the rooms; the data room also opens with your password alone, and its lock header has copies.

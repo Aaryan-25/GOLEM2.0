@@ -18,9 +18,9 @@ You are GOLEM2.0's developer now. This guide is how it's made and how to change 
 
 ## The big picture
 GOLEM2.0 = the Linux kernel + a strict list of parts from Void Linux (its "parts shop") + our own small files on top. Our files are shell scripts and small C programs, each with a top comment saying what it does and why.
-- **The start**: GRUB (recipe/files/grub.cfg) > the starter pack (dracut-made, with recipe/unlock asking the password) > init (recipe/files/inittab) > the start script (recipe/files/start).
+- **The start**: GRUB (recipe/files/grub.cfg) > the starter pack (dracut-made, with recipe/unlock asking the password) > init (recipe/files/inittab) > the start script (recipe/files/start). GRUB also shows its menu on a serial port when the computer has one (only the virtual test laptop does: the tests read it there).
 - **The Mask**: recipe/mask/law.c (the map law, fanotify), recipe/mask/watch.c (the watch), recipe/mask/ask-mask.h (the shells' question), recipe/tools/mask (the command).
-- **The Lantern**: recipe/tools/lantern (nftables, dnsmasq, USB), recipe/tools/bt (Bluetooth).
+- **The Lantern**: recipe/tools/lantern (nftables, dnsmasq, USB), recipe/tools/bt (Bluetooth). dnsmasq is built by recipe/build.sh from its own source (2.93, Void's fingerprint) with nftset, because Void's has none and "no lookup, no connection" needs it.
 - **The screens**: recipe/panel/panel.c (FATE and the Start panel, SDL3), recipe/panel/pages and start-pages (every page, as shell), recipe/gada/ (GADA and its terminal).
 - **The guard**: recipe/speed/guard.c. **Keys**: recipe/panel/golem-input.c.
 MAP.md lists every file: where it is, what it does, why it's there.

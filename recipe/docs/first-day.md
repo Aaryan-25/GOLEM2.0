@@ -16,7 +16,7 @@ Where am I: GOLEM2.0's guides > First day. Back: [Start here](start.md). Words: 
 1. **Your own password.** FATE (asks the password) > SPELL > Password. Type `arise`, then your new password twice. It changes the start, the login, admin and every locked room at once. Write it down somewhere safe: **forgotten means your files are gone for good**.
 2. **Your update key.** In a terminal (Start panel > GADA, or Ctrl+Alt+T): `doas golem-key new`, then `doas golem-key backup`. Keep the backup and its password safe ([Backup and restore](backup.md)).
 3. **Go online, if you want.** WEAVE > Lantern, Enter on "The Lantern" (it turns lit). Then WEAVE > Wi-Fi > Scan, pick your network, type its password.
-4. **The lock.** SPELL > Power > Lock after: 5 minutes is the start. The lock only hides the screen; everything keeps running.
+4. **The lock.** SPELL > Power > Lock after: 5 minutes is the start (5, 10, 15, 30 minutes or never). The lock only hides the screen; everything keeps running.
 
 ## The first hour
 - **Make a save**: SPELL > Saves > Make a save. Now you can always come back to this moment.

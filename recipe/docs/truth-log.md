@@ -16,7 +16,7 @@ It's never rolled back: not by loading a save, not by an update.
 - When it happened.
 - Who wrote it (lantern, mask, update, save, setting, key, cage, practice, echo...).
 - What happened, in plain words.
-- `prev=`: the fingerprint of the line before. That's the chain.
+- `prev=`: the fingerprint of the line before. That's the chain. Lines are written one at a time, so two written at once can't break it.
 
 ## Checking the chain
 SPELL > Truth log > Check the chain (or `doas mask verify`). "The truth log is whole: N lines, none changed or removed." Any changed or missing line breaks the chain at that point, and the check says where.

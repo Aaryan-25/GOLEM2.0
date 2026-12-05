@@ -25,7 +25,7 @@ The Lantern is the door to the outside. It's dark at every start.
 - Panic: **Ctrl+Alt+Esc** goes dark at once, cuts every USB device (never the laptop's own keyboard and touchpad) and switches Bluetooth off.
 - Trackers and adverts answer "nowhere" (the blocklist). Block a site yourself on the same page.
 - WEAVE > Live connections shows every connection: site, company, country, program, how much.
-- A VPN: WEAVE > Lantern > Add a VPN, with its file (WireGuard .conf or OpenVPN .ovpn). While it's on, nothing goes around it.
+- A VPN: WEAVE > Lantern > Add a VPN, with its file (WireGuard .conf or OpenVPN .ovpn). While it's on, nothing goes around it, not even your own network (a printer or the Asus at home is reached through the VPN, or not at all).
 
 ## The Mask every day
 The Mask watches everything; the map is the law: nothing runs that isn't on the map.
@@ -46,7 +46,7 @@ The Mask watches everything; the map is the law: nothing runs that isn't on the 
 
 ## Bluetooth, sound, screen, battery
 - Bluetooth is off at every start. WEAVE > Bluetooth: on, Scan, Pair (type yes). Headphones: "Sound to" them.
-- The Fn keys work everywhere: screen light, sound, airplane mode (every radio off).
+- The Fn keys work everywhere: screen light, sound, airplane mode (every radio that is on goes off; pressing it again brings back only those, so Bluetooth stays off if it was off).
 - WEAVE > Battery: stop charging at 80% to keep the battery healthy. On the Asus the NVIDIA card sleeps when unused.
 
 ## Mods and extensions
@@ -58,4 +58,4 @@ The Mask watches everything; the map is the law: nothing runs that isn't on the 
 Your own AIs, offline. See the [Echo and Lab guide](echo-and-lab.md).
 
 ## The Asus as your own cloud
-The Asus keeps the big things. `asus join ADDRESS KEY` once (your own Headscale), then `asus on`: folders you chose sync every asus_sync_minutes, directly (relays are off for good).
+The Asus keeps the big things. `asus join ADDRESS KEY` once (your own Headscale), then `asus on`: folders you chose sync every asus_sync_minutes, directly (relays are off for good). `asus off` stops the tunnel and all its helpers until the next `asus on`. Tailscale's own servers are never reached, and it never asks your home router to open ports.

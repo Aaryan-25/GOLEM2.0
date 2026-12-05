@@ -19,7 +19,7 @@ Every key on one page. In FATE: TRUE NAME > All keys shows the same.
 | Ctrl+Alt+T | The terminal, full screen |
 | Fn + light keys | Screen light up or down |
 | Fn + sound keys | Louder, quieter, mute |
-| Fn + airplane key | Airplane mode: every radio (Wi-Fi, Bluetooth) off, or back on |
+| Fn + airplane key | Airplane mode: every radio that is on (Wi-Fi, Bluetooth) goes off; again: only those come back |
 | Ctrl+Alt+F1 ... Ctrl+Alt+F6 | The text screens (the second to sixth ask your password) |
 | Ctrl+Alt+Del | Restart |
 
