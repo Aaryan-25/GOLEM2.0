@@ -971,7 +971,7 @@ ok("the practice room: made from GOLEMBOX's copy of GOLEM2.0, reset and removed;
 # terminal's "try": Private, Online or Cage); a lot of pasted text makes a file "from outside" (asked about,
 # a room suggested) instead of Trusted (the Council, 4 Dec).
 send("grep -q '^.sh  *sh %f' /etc/golem/gada-run.txt && echo RUNLIST-$((40+2))"); wait("RUNLIST-42", timeout=20); wait("$ ")
-send("printf 'echo TRY > /tmp/try.out; ls ~ > /tmp/try.home\\n' > ~/t1.sh; rm -f /tmp/try.out; doas -n /usr/local/bin/gada /home/lilgolemwitch/t1.sh 2>/tmp/gt5.log & sleep 7"); wait("$ ", timeout=30)
+send("printf 'echo TRY > /tmp/try.out; ls ~ > /tmp/try.home\\n' > ~/t1.sh; rm -f /tmp/try.out; doas /usr/local/bin/busybox killall panel gada 2>/dev/null; sleep 1; doas -n /usr/local/bin/gada /home/lilgolemwitch/t1.sh 2>/tmp/gt5.log & i=0; while ! grep -q 'gada: ready' /tmp/gt5.log 2>/dev/null && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done; sleep 2"); wait("$ ", timeout=60, password="arise")   # (GADA has the screen and is ready before the keys)
 mon("sendkey shift-f5"); time.sleep(3)
 send("printf 'p\\n' > /tmp/gada-type-now; sleep 3; printf 'arise\\n' > /tmp/gada-type-now; sleep 8; cat /tmp/try.out; grep -v '^bin$' /tmp/try.home | grep -c . | sed s/^/HOMEFILES$((40+2))=/")
 wait("TRY", timeout=60); r = wait("HOMEFILES42=1", "HOMEFILES42=", timeout=20); wait("$ ")
