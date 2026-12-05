@@ -59,7 +59,23 @@ The Mask watches everything; the map is the law: nothing runs that isn't on the 
 Your own AIs, offline. See the [Echo and Lab guide](echo-and-lab.md).
 
 ## The Asus as your own cloud
-The Asus keeps the big things. `asus join ADDRESS KEY` once (your own Headscale), then `asus on`: folders you chose sync every asus_sync_minutes, directly (relays are off for good). `asus off` stops the tunnel and all its helpers until the next `asus on`. Tailscale's own servers are never reached, and it never asks your home router to open ports.
+One of your laptops keeps the big things (Echo's brains, the Lab, your synced folders) and the others reach it through a private tunnel. It's your own: the tunnel's "phone book" (Headscale) runs on your cloud laptop, never on a company's server.
+
+**Choosing who is the cloud.** Any laptop running GOLEM2.0 can be it: the one where you type `doas asus serve`. Usually the Asus (more memory, the bigger disk), but it's your choice. Only one laptop is the cloud at a time.
+
+**Setting it up once.**
+1. On the cloud laptop: WEAVE > Lantern (lit), then `doas asus serve`. The first time it downloads Headscale (fingerprint-checked). It prints its address (like `http://192.168.1.20:8080`) and a **join key** (valid 24 hours; `doas asus key` makes a new one).
+2. On each other laptop: light the Lantern, then `doas asus join ADDRESS KEY` with that address and key. It's now in your tunnel.
+3. Choose what syncs, on each laptop: `doas asus folder add docs` (any folder inside your home). `asus` shows the folders and the last sync.
+
+**Every day.**
+- On the cloud laptop, after each start: `doas asus serve` (the Lantern lit). It isn't started by itself.
+- On the other laptops: `doas asus on`. The chosen folders sync every asus_sync_minutes (5 at first) while the Lantern is lit; `doas asus sync` syncs now. Both ways, the newer file wins, nothing is deleted.
+- `doas asus off` stops the tunnel and all its helpers.
+
+**Changing who is the cloud.** Run `doas asus serve` on the new cloud laptop, then `doas asus join NEW-ADDRESS KEY` on the others. The files already synced stay on each laptop.
+
+**Limits.** Relays are off for good, so laptops reach the cloud directly: at home on the same Wi-Fi this always works; away from home (mobile data, another network) the direct way may not get through. The cloud laptop must be on and running GOLEM2.0.
 
 ## Installing onto a PC
 GOLEM2.0 can live on a PC's own disk instead of the pendrive: faster, and no pendrive needed to start.

@@ -35,6 +35,10 @@ Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on 
    with his update key's password.
 5. "Plug it in and it starts like other OSs": set the laptop's boot order to USB first (BIOS), or install
    onto the PC.
+6. **The cloud laptop**: Aaryan chooses which laptop is the cloud (`doas asus serve` on it; the Handbook's
+   "The Asus as your own cloud" explains it). Not built yet: the cloud role starting by itself at every start
+   (today `doas asus serve` after each start), and reaching the cloud away from home (relays are off for good,
+   so only a direct path works).
 These change "no online backer" (THE LAST UPDATE): they are Aaryan's new decisions, write them in DECISIONS.md.
 
 ## Working rules (from the Council)
