@@ -33,7 +33,7 @@ daemon() {   # the tunnel's helper, its state kept in the data room
     $bb pgrep '^tailscaled$' >/dev/null || {
         /usr/bin/modprobe -q tun; [ -e /dev/net/tun ] || { $bb mkdir -p /dev/net; /usr/bin/mknod -m 600 /dev/net/tun c 10 200; }  # fixed: the tunnel door's device numbers (10, 200: Linux's own)
         # (no-logs-no-support: Tailscale's own log upload off; nothing phones home, THE LAST UPDATE 4 Dec)
-        TS_NO_LOGS_NO_SUPPORT=true /usr/bin/setpriv --bounding-set=-all,+net_admin,+net_raw --no-new-privs /usr/bin/tailscaled --no-logs-no-support --state="$A/tailscaled.state" --socket="$R/tailscaled.sock" --tun=golemasus \
+        TS_NO_LOGS_NO_SUPPORT=true TS_DISABLE_PORTMAPPER=1 /usr/bin/setpriv --bounding-set=-all,+net_admin,+net_raw --no-new-privs /usr/bin/tailscaled --no-logs-no-support --state="$A/tailscaled.state" --socket="$R/tailscaled.sock" --tun=golemasus \
             --port=41641 </dev/null >>"$A/tailscaled.log" 2>&1 &  # fixed: Tailscale's own port
     }
     i=0; while [ ! -S "$R/tailscaled.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done  # fixed: waits up to 10 s (50 x 0.2 s) for Tailscale to start
@@ -79,7 +79,12 @@ on)
     echo "The tunnel to the Asus is on (syncs by itself every 5 minutes while the Lantern is lit)." ;;
 off)
     [ -s "$R/asus-sync.pid" ] && $bb kill "$($bb cat "$R/asus-sync.pid")" 2>/dev/null; $bb rm -f "$R/asus-sync.pid"
-    up && $TS down; $bb killall tailscaled 2>/dev/null
+    up && $TS down
+    # Everything of the tunnel stops (and the Asus's own helpers, if this laptop is the Asus): quiet until "asus on".
+    [ -s "$R/asus-outside.pid" ] && $bb kill "$($bb cat "$R/asus-outside.pid")" 2>/dev/null; $bb rm -f "$R/asus-outside.pid"
+    $bb killall tailscaled headscale 2>/dev/null; [ -s "$A/rsyncd.pid" ] && $bb kill "$($bb cat "$A/rsyncd.pid")" 2>/dev/null
+    i=0; while $bb pgrep '^tailscaled$' >/dev/null && [ $i -lt 10 ]; do $bb sleep 0.5; i=$((i+1)); done   # fixed: up to 5 s to close properly
+    $bb killall -9 tailscaled headscale 2>/dev/null
     echo "The tunnel to the Asus is off." ;;
 folder)
     : >> "$L/asus-folders.txt"
@@ -163,7 +168,7 @@ EOF
     i=0; while [ ! -S "$R/headscale.sock" ] && [ $i -lt 50 ]; do $bb sleep 0.2; i=$((i+1)); done  # fixed: waits up to 10 s (50 x 0.2 s) for Headscale to start
     "$HS" -c "$A/hs/config.yaml" users create golem >/dev/null 2>&1
     # The sync helper: one shared place, "golem", one folder per laptop inside it, only on the tunnel.
-    printf 'uid = root\ngid = root\nuse chroot = yes\n[golem]\n  path = %s\n  read only = false\n  hosts allow = 100.64.0.0/10 127.0.0.1\n' "$A/files" > "$A/rsyncd.conf"
+    printf 'uid = root\ngid = root\nuse chroot = yes\npid file = %s\n[golem]\n  path = %s\n  read only = false\n  hosts allow = 100.64.0.0/10 127.0.0.1\n' "$A/rsyncd.pid" "$A/files" > "$A/rsyncd.conf"
     $bb pgrep '^rsync$' >/dev/null || /usr/bin/rsync --daemon --config="$A/rsyncd.conf"
     # The Lantern lets laptops reach the Asus's two doors (Headscale 8080, the tunnel 41641).
     printf 'tcp dport 8080 accept\nudp dport 41641 accept\niifname "golemasus" tcp dport 873 accept\niifname "lo" tcp dport 873 accept\n' > "$L/asus-doors.nft"

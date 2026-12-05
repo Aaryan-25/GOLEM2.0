@@ -324,7 +324,9 @@ send("doas mask outside"); wait("exactly as the Asus remembers it", timeout=60, 
 send("doas sh -c 'mount /run/golem/rooms/start /mnt && cp /mnt/golem/a.sum /tmp/a.sum && echo x >> /mnt/golem/a.sum && umount /mnt; /usr/local/bin/mask outside; mount /run/golem/rooms/start /mnt && cp /tmp/a.sum /mnt/golem/a.sum && umount /mnt; rm -f /run/golem/alert'")
 wait("start room CHANGED", timeout=60, password="arise"); wait("$ ")
 ok("the outside check: the Asus remembers this pendrive's boot files; a change is caught (and the other way round)")
-send("doas asus off"); wait("is off", password="arise"); wait("$ ")
+send("doas asus off; /usr/local/bin/busybox pgrep '^(tailscaled|headscale)$' || echo TUNNEL-GONE-$((40+2))"); wait("is off", password="arise")
+if wait("TUNNEL-GONE-42", timeout=20, quiet=True) is None: fail("asus off left the tunnel's helpers running")
+wait("$ ")
 
 #@ part mask needs online
 # The Mask (item 4): the start check passed, the truth log is chained, system files locked, kernel hardened,
