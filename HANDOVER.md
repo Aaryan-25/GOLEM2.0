@@ -45,8 +45,7 @@ These change "no online backer" (THE LAST UPDATE): written in DECISIONS.md (5 De
 wish 4 (`doas update online`, SPELL > Update > Download the newest tested version), wish 6 (the cloud starts by
 itself when the Lantern is lit; `asus unserve`), wishes 1 and 3 (`doas laptop find`, WEAVE > Drivers > Find and
 get what's missing, the installer checks the PC's parts), wish 5 (Laptop notes > USB first). **Wish 2 (NVIDIA):
-not started.** Aaryan chose NVIDIA's open modules; where it lives (a download pack, or on the pendrive) is HIS
-choice and still open: ask him, don't decide.
+not started.** Aaryan chose NVIDIA's open modules, as a **download pack** (20:31), through the Lantern after his yes.
 
 ## Aaryan's wishes, 5 Dec 19:24–19:34 (in DECISIONS.md; nothing built yet)
 7. **A beginner audit first** (user and developer), by a separate Auditor.
