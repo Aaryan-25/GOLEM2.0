@@ -2,10 +2,10 @@
 # (simple), what people do there most (common), and what the rows alone don't say (note, for the deep layer).
 # "stamp:" is the fingerprint of the page's code when this was last checked against it (tests/info-check.sh).
 === update
-simple: Puts a new version of GOLEM2.0 that you brought (in GOLEMBOX/update or on a USB stick) into the room you're not using; your room stays as it is until the new one starts well.
+simple: Puts a new version of GOLEM2.0 into the room you're not using: one you brought (in GOLEMBOX/update or on a USB stick), or, when you ask, the newest tested one downloaded through the Lantern (doas update online). Your room stays as it is until the new one starts well.
 common: Look for an update I brought, then Install it with your update key's password.
-note: GOLEM2.0 never fetches updates from the internet. A version is accepted only if it's signed with your own key (doas golem-key new makes it once). After the flash there are no new versions planned: this page is for a version you build or bring yourself.
-stamp: d85edd68c6e9
+note: GOLEM2.0 never looks for updates by itself. doas update online downloads only when you ask, only with the Lantern lit (you see it in lantern records and the truth log), shows what changed and asks before the big download. Either way a version is accepted only if it's signed with your own key: your update key's password signs it (doas golem-key new makes the key once).
+stamp: c77071affe21
 === power
 simple: Restart, switch off, and when the screen dims and locks by itself.
 common: Lock after 5, 10, 15 or 30 minutes, or never; switch off.

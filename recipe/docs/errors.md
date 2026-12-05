@@ -66,7 +66,9 @@ Press Space three times to dismiss one.
 ## Updates, saves, passwords
 | Message | What it means | What to do |
 |---|---|---|
-| GOLEM2.0 doesn't fetch updates from the internet | An address was given to update. | Put the files in GOLEMBOX/update (or a USB stick) and run `doas update`. |
+| update from takes a folder, not an address | An address was given to `update from`. | Put the files in GOLEMBOX/update (or a USB stick) and run `doas update`, or download the newest tested version with `doas update online`. |
+| Update stopped: the Lantern is dark | `doas update online` needs the internet. | Light the Lantern (`doas lantern lit`, or turn Wi-Fi on), then ask again. |
+| Update stopped: couldn't download | The internet or GitHub couldn't be reached. | Check Wi-Fi in `lantern live`, then try again; nothing was changed. |
 | no update files in FOLDER | Nothing to install there. | Put system.img.xz, system.img.sha256, its .sig, version.txt, changes.txt there. |
 | updates are accepted only if signed with your own key | You have no update key yet. | `doas golem-key new`. |
 | NOT signed by my key | The signature isn't yours. | Don't install it. |

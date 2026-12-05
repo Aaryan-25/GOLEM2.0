@@ -9,7 +9,7 @@ Where am I: GOLEM2.0's guides > Privacy guide. Back: [Start here](start.md). Wor
 - [How to stop each one](#how-to-stop-each-one)
 
 ## The rule
-Nothing leaves the laptop unless you start it. GOLEM2.0 starts dark (no internet) every time, never checks for updates, never phones home and sends nothing by itself. The test proves it: a full start, then four quiet minutes with the Lantern lit, and zero connections nobody started.
+Nothing leaves the laptop unless you start it. GOLEM2.0 starts dark (no internet) every time, never checks for updates by itself (`doas update online` downloads only when you ask, with the Lantern lit), never phones home and sends nothing by itself. The test proves it: a full start, then four quiet minutes with the Lantern lit, and zero connections nobody started.
 
 ## Everything that can ever leave the laptop
 Only while the Lantern is lit, and only when you do one of these:

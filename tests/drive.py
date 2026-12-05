@@ -1073,8 +1073,16 @@ wait("Not signed (wrong key password?)", timeout=30); wait("Signed by my key.", 
 ok("signed updates: only my key's signature is accepted (another key's is refused; a wrong key password signs nothing)")
 send("doas golem-setting set textsize big"); wait("textsize = big", timeout=30, password="golemtest"); wait("$ ")
 send("doas update from https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download")
-wait("doesn't fetch updates from the internet", timeout=30, password="golemtest"); wait("$ ")
+wait("takes a folder, not an address", timeout=30, password="golemtest"); wait("$ ")
 ok("no online backer: update refuses an internet address (it takes only files I bring)")
+# Easy updates (Aaryan, 5 Dec 18:16): only when asked, through the Lantern. Dark: it refuses and downloads nothing;
+# lit: it downloads the newest version's notes (here from the test computer) and shows them; the install itself is
+# the same as below (my key's password decides).
+send("doas sh -c 'S=/run/golem/lantern/state; cp $S /tmp/ls; echo dark > $S; /usr/local/bin/update online check; cp /tmp/ls $S; ls /home/.update/download/system.img.xz 2>/dev/null || echo NOTHING-$((40+2))'")
+wait("the Lantern is dark. Light it first", timeout=30, password="golemtest"); wait("NOTHING-42", timeout=10); wait("$ ")
+send("doas env GOLEM_UPDATE_URL=http://10.0.2.2:8000 update online check && doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"downloaded the newest\" && echo ONLINE-$((40+2))'")
+wait("Downloading through the Lantern", timeout=60, password="golemtest"); wait("You have:", timeout=60); wait("ONLINE-42", timeout=30, password="golemtest"); wait("$ ")
+ok("easy updates: only when asked and only through a lit Lantern (dark: refused); the notes downloaded and shown, in the truth log")
 send("doas sh -c 'mkdir -p /run/golembox && mount -t exfat /run/golem/rooms/box /run/golembox && mkdir -p /run/golembox/update && cd /run/golembox/update && for f in system.img.xz system.img.sha256 version.txt changes.txt; do curl -sf -O http://10.0.2.2:8000/$f || echo MISSING-$f; done; cd /; umount /run/golembox; echo BROUGHT-$((40+2))'")
 wait("BROUGHT-42", timeout=300, password="golemtest"); wait("$ ")
 send("doas update again")

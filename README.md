@@ -9,7 +9,7 @@ My own bare-bone system that I can understand: small, fast, nothing hidden.
 ## The idea
 - One pendrive, my whole system: it starts on the Dell and the Asus (it recognises which and loads the right drivers), and inside a friend's Windows as the Golem Key app. Nothing on another computer is touched.
 - Dark by default: no internet until I light the Lantern, no new USB device or Bluetooth pairing without my yes, nothing runs that isn't on the map.
-- No online backer: GOLEM2.0 never fetches updates or anything else by itself and never phones home. A new version is only a file I bring, signed with my own key.
+- No online backer: GOLEM2.0 never fetches updates or anything else by itself and never phones home. A new version is a file I bring, or one I ask for with `doas update online` (downloaded through the lit Lantern); either way it installs only when signed with my own key.
 - The Asus is my own cloud for big things (direct, through my own Headscale).
 - Won't start on Apple-chip Macs.
 

@@ -214,6 +214,6 @@ Downloads are allowed when they go through the Lantern and | later
 A real installer that checks the PC's hardware by itself an | later
 Automatic driver finding and downloading like any OS: GOLEM | later
 Echo and the Lab on the GPU: NVIDIA's proprietary driver wi | later
-Easy updates, still signed with my own key: when I ask, GOL | later
+Easy updates, still signed with my own key: when I ask, GOL | test: easy updates: only when asked and only through a lit Lantern
 Plug it in and it starts: the guides show how to set USB fi | later
 The cloud laptop is my choice and starts by itself: the lap | later

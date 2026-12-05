@@ -43,7 +43,7 @@ The Mask watches everything; the map is the law: nothing runs that isn't on the 
 
 ## Saves and updates
 - **Saves** (SPELL > Saves): the whole system and your files, kept in your data room. Make one before anything big. Loading one restarts into it. The truth log is never rolled back.
-- **Updates** (SPELL > Update): only a version you bring (GOLEMBOX/update or a USB stick), signed with your own key. It goes into the other room; your room stays as it is. GOLEM2.0 never fetches updates.
+- **Updates** (SPELL > Update): a version you bring (GOLEMBOX/update or a USB stick), or, when you ask, the newest tested one downloaded through the Lantern: light it, then `doas update online`. It shows what changed, asks before the big download, and installs only after your update key's password. It goes into the other room; your room stays as it is. GOLEM2.0 never looks for updates by itself.
 
 ## Bluetooth, sound, screen, battery
 - Bluetooth is off at every start. WEAVE > Bluetooth: on, Scan, Pair (type yes). Headphones: "Sound to" them.

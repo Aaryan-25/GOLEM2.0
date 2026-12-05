@@ -1,6 +1,9 @@
 #!/usr/local/bin/sh
-# update: install a TESTED, SIGNED version of GOLEM2.0 that you bring yourself (THE LAST UPDATE, 4 Dec: no
-# online backer; GOLEM2.0 never looks on GitHub or any server for updates). Put the version's files
+# update: install a TESTED, SIGNED version of GOLEM2.0. Two ways to get it:
+#  - online (Aaryan, 5 Dec 18:16): only when you ask, it downloads the newest tested release from GitHub
+#    through the Lantern (lit, so you see it in lantern live / records), shows what changed, and installs it
+#    only after your update key's password. GOLEM2.0 never looks for updates by itself.
+#  - you bring it yourself (THE LAST UPDATE, 4 Dec): put the version's files
 # (system.img.xz, system.img.sha256, its .sig if you already signed it, version.txt, changes.txt) in the letterbox's "update" folder
 # (GOLEMBOX/update, from Windows or the phone) or in a folder on a USB stick, then run it.
 # It goes into the system room you're NOT using, so the running one is never touched.
@@ -10,14 +13,44 @@
 #       update check          only show what's new (the Control Panel uses this)
 #       doas update yes       install without asking (the Control Panel asks you itself)
 #       doas update from FOLDER [yes|again]   the same, from a folder you name (e.g. on a USB stick)
+#       doas update online [check|yes|again]   download the newest tested version through the Lantern, then the same
 bb=/usr/local/bin/busybox
+ASKED=                                      # (online: you already said yes to downloading)
 SRC=                                        # (the folder the version's files are in; empty: GOLEMBOX/update)
 KEEPERS="/etc/golem/update-key.pub /etc/golem/settings.mods.conf /etc/shadow /etc/golem/wifi.conf /etc/golem/github-token /etc/golem/settings.conf /etc/golem/rooms.key /etc/golem/lantern/block.txt /etc/golem/lantern/usb-always.txt /etc/golem/lantern/my-rules.nft"
 WORK=/home/.update
 
 stop() { echo "Update stopped: $1"; /usr/bin/cryptsetup close golem-new 2>/dev/null; exit 1; }
 [ "$1" = from ] && { SRC=$2; shift 2; }
-case "$SRC" in http://*|https://*|*://*) echo "GOLEM2.0 doesn't fetch updates from the internet. Bring the files on a USB stick or in GOLEMBOX/update."; exit 1 ;; esac
+case "$SRC" in http://*|https://*|*://*) echo "update from takes a folder, not an address. To download the newest tested version through the Lantern: doas update online"; exit 1 ;; esac
+if [ "$1" = online ]; then      # download the newest tested release, through the Lantern, only now that you asked
+    shift
+    URL=${GOLEM_UPDATE_URL:-https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download}   # (the tests point it at the test computer)
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || stop "the Lantern is dark. Light it first (doas lantern lit, or Wi-Fi on), then ask again."
+    DL=$WORK/download; $bb rm -rf "$DL"; $bb mkdir -p "$DL" || stop "no space to download."
+    echo "Downloading through the Lantern from ${URL%%/releases*} (you'll see it in: lantern records)"
+    for f in version.txt changes.txt; do
+        /usr/bin/curl -sSfL -m 60 -o "$DL/$f" "$URL/$f" || stop "couldn't download $f (is the internet reachable?). Nothing was changed."   # fixed: a minute for a small file
+    done
+    /usr/local/bin/mask log update "asked: downloaded the newest version's notes ($($bb cat "$DL/version.txt"))" >/dev/null 2>&1
+    newer=; [ "$($bb cat "$DL/version.txt")" != "$($bb cat /etc/golem/version)" ] && newer=1
+    if [ "$1" != check ] && { [ -n "$newer" ] || [ "$1" = again ]; }; then
+        echo "Newest tested: $($bb cat "$DL/version.txt")"
+        echo "================ What changed ================"; $bb cat "$DL/changes.txt"
+        echo "=============================================="
+        if [ "$1" != yes ]; then
+            printf "Download it (about 1 GB, through the Lantern) and install it? Type y and press Enter: "
+            read -r yes; [ "$yes" = y ] || { echo "Not downloaded."; exit 0; }
+        fi
+        for f in system.img.sha256 system.img.xz; do
+            echo "Downloading $f..."
+            /usr/bin/curl -sSfL -o "$DL/$f" "$URL/$f" || stop "couldn't download $f. Nothing was changed."
+        done
+        /usr/local/bin/mask log update "asked: downloaded $($bb cat "$DL/version.txt") through the Lantern" >/dev/null 2>&1
+        ASKED=1                    # (you said yes already; your key's password still decides below)
+    fi
+    SRC=$DL
+fi
 if [ -z "$SRC" ]; then                     # the letterbox's update folder (mounted until the update ends)
     $bb mkdir -p /run/golembox
     { $bb mount -t exfat /run/golem/rooms/box /run/golembox 2>/dev/null || $bb mount -t vfat /run/golem/rooms/box /run/golembox 2>/dev/null; } || true
@@ -46,7 +79,7 @@ echo "================ What changed ================"
 $bb cat "$SRC/changes.txt" 2>/dev/null || echo "(no notes)"
 echo "=============================================="
 [ "$1" = check ] && exit 0
-if [ "$1" != yes ]; then
+if [ "$1" != yes ] && [ -z "$ASKED" ]; then
     printf "Install %s into room %s? Type y and press Enter: " "$newest" "$there"
     read -r yes; [ "$yes" = y ] || { echo "Not installed."; exit 0; }
 fi
@@ -126,6 +159,6 @@ $bb umount /mnt
 
 echo "$($bb date): $current (room $here) -> $newest (room $there)" >> "$WORK/history.txt"
 /usr/local/bin/mask log update "$current (room $here) -> $newest (room $there)" 2>/dev/null
-$bb rm -f system.img.xz system.img.sha256 system.img.sha256.sig
+$bb rm -f system.img.xz system.img.sha256 system.img.sha256.sig; $bb rm -rf "$WORK/download"
 echo "Done. Restart to use $newest:  doas reboot"
 echo "If it doesn't work, pick 'room $(echo $here | $bb tr ab AB)' in the boot menu to go back."

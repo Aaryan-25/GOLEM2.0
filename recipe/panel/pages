@@ -108,15 +108,18 @@ case "$page.$verb" in
 update.show)
     txt "Updates" "" "Each new version goes into the room you're not using; yours stays safe."
     row "Look for an update I brought" "" check "Looks in GOLEMBOX/update (put a signed version's files there from Windows or the phone) and shows what changed. GOLEM2.0 never looks online by itself."
+    row "Download the newest tested version" "" online "Only when you press it, through the Lantern (light it first): shows the newest tested version and what changed. Install then downloads it (about 1 GB) and asks your key's password."
     [ -s /run/golem/update-ready ] && secret "Install it (your update key's password)" "$(cat /run/golem/update-ready)" install "Accepted only if signed with your own key: type its password to sign and install. Restart afterwards."
     [ -f /etc/golem/update-key.pub ] || txt "No update key yet" "" "Updates are accepted only if signed with your own key: make it in a terminal: doas golem-key new" ;;
 update.do)
     $bb mkdir -p /run/golem
     case $act in
-        check) out=$(/usr/local/bin/update check 2>&1); echo "$out"
-               echo "$out" | $bb grep -q "up to date" && $bb rm -f /run/golem/update-ready || \
+        check|online) if [ $act = online ]; then out=$(/usr/local/bin/update online check 2>&1); echo online > /run/golem/update-from
+                      else out=$(/usr/local/bin/update check 2>&1); $bb rm -f /run/golem/update-from; fi; echo "$out"
+               echo "$out" | $bb grep -q "up to date\|stopped" && $bb rm -f /run/golem/update-ready || \
                echo "$out" | $bb grep -o "Newest tested: .*" | $bb cut -d' ' -f3 > /run/golem/update-ready ;;
-        install) GK_PASS=$in /usr/local/bin/update yes 2>&1 | $bb tail -n 4; $bb rm -f /run/golem/update-ready ;;  # fixed: the page shows the last few lines of what the tool said
+        install) if [ -s /run/golem/update-from ]; then GK_PASS=$in /usr/local/bin/update online yes 2>&1 | $bb tail -n 4  # fixed: the page shows the last few lines of what the tool said
+                 else GK_PASS=$in /usr/local/bin/update yes 2>&1 | $bb tail -n 4; fi; $bb rm -f /run/golem/update-ready /run/golem/update-from ;;  # fixed: the page shows the last few lines of what the tool said
     esac ;;
 
 power.show)
