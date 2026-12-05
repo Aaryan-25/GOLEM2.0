@@ -5,7 +5,7 @@
 # Use (as admin):
 #   asus                     how it is: tunnel on/off, the Asus reachable?, the folders, last sync
 #   asus join ADDRESS KEY    join my tunnel (ADDRESS = the Asus's Headscale, KEY = a join key it gave)
-#   asus on | off            the tunnel (needs the Lantern lit); "on" also syncs by itself every 5 minutes
+#   asus on | off            the tunnel (needs the Lantern lit); "on" also syncs by itself (every asus_sync_minutes)
 #   asus folder add DIR | folder remove DIR      the folders that sync (inside your home folder)
 #   asus sync                sync now: each chosen folder both ways, newer file wins, nothing deleted
 #   asus relays              says so: relays are off for good (THE LAST UPDATE): the Asus is reached directly,
@@ -78,7 +78,7 @@ on)
     [ -s "$R/asus-sync.pid" ] && $bb kill -0 "$($bb cat "$R/asus-sync.pid")" 2>/dev/null || {
         ( while :; do $bb sleep $(( $(/usr/local/bin/golem-setting asus_sync_minutes) * 60 )); up && [ -n "$(asus_ip)" ] && sync_now >/dev/null; done ) </dev/null >/dev/null 2>&1 &
         echo $! > "$R/asus-sync.pid"; }
-    echo "The tunnel to the Asus is on (syncs by itself every 5 minutes while the Lantern is lit)." ;;
+    echo "The tunnel to the cloud is on (syncs by itself every $(/usr/local/bin/golem-setting asus_sync_minutes) minutes while the Lantern is lit)." ;;
 off)
     for p in $($bb pgrep -f '/usr/local/bin/asus serve'); do $bb kill "$p" 2>/dev/null; done    # (a cloud still starting by itself stops too)
     [ -s "$R/asus-sync.pid" ] && $bb kill "$($bb cat "$R/asus-sync.pid")" 2>/dev/null; $bb rm -f "$R/asus-sync.pid"
@@ -110,6 +110,7 @@ serve)
         /usr/bin/mv "$HS.new" "$HS"; $bb chmod 700 "$HS"
     fi
     addr=${2:-$($bb ip -4 addr show 2>/dev/null | /usr/bin/sed -n 's/.*inet \([0-9.]*\).* scope global.*/\1/p' | /usr/bin/head -n 1)}
+    [ -n "$addr" ] || { echo "Join a network first (WEAVE > Wi-Fi, or the phone): the cloud needs an address."; exit 1; }
     $bb mkdir -p "$A/hs" "$A/files"
         # Direct first (an entry for this Asus itself, for finding the direct way); Tailscale's relays only
     # far away, when no direct way works, unless switched off (the Council, 3 Dec).
@@ -186,7 +187,7 @@ EOF
     [ -s "$R/asus-outside.pid" ] && $bb kill -0 "$($bb cat "$R/asus-outside.pid")" 2>/dev/null || {
         ( while :; do /usr/local/bin/mask outside >/dev/null 2>&1; $bb sleep $(( $(/usr/local/bin/golem-setting mask_outside_minutes) * 60 )); done ) </dev/null >/dev/null 2>&1 &
         echo $! > "$R/asus-outside.pid"; }
-    echo "This laptop is the Asus now: Headscale at http://$addr:8080"
+    echo "This laptop is the cloud now: Headscale at http://$addr:8080"
     echo "Join key (24 hours): $k" ;;
 unserve)   # stop being the cloud: everything stops, and it no longer starts by itself
     "$0" off >/dev/null; $bb rm -f "$L/asus-is-me" "$L/asus-doors.nft" "$L/asus.conf"

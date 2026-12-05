@@ -19,8 +19,8 @@ stamp: b01f0ea03368
 === password
 simple: Your one password: it opens your locked rooms at every start, your login, admin (doas) and the lock screen.
 common: Change it (type the old one, then the new one twice).
-note: It changes everywhere at once: the login, both system rooms and the data room's second key. If you forget it, nobody can open your rooms, you included: write it down somewhere safe (the Keys book).
-stamp: 58f83b84eec5
+note: It changes everywhere at once: the login, both system rooms and the data room's second key. A wrong current password is said at once; arise and passwords shorter than 8 letters are refused. If you forget it, nobody can open your rooms, you included: write it down somewhere safe (the Keys book).
+stamp: 3741891cf156
 === running
 simple: Everything running now, biggest first; close what you don't need.
 common: Close a program that's stuck (Enter twice); let a paused one go on.
@@ -64,8 +64,8 @@ stamp: b5c085d6ca04
 === wifi
 simple: Join a Wi-Fi network (WPA3 or WPA2).
 common: Scan, choose a network, type its password.
-note: The password is typed here or asked by doas wifi: never on a command line, so it never lands in the terminal's history. The Lantern must be lit first.
-stamp: e5a7afe42a4c
+note: The password is typed here or asked by doas wifi: never on a command line, so it never lands in the terminal's history. The Lantern must be lit first: while it's dark the page says so, and a Scan that can't run says why (the Lantern dark, no Wi-Fi card, airplane mode).
+stamp: 0c7ea9eb1571
 === phone
 simple: Go online through your phone's internet (USB tethering).
 common: Plug in the phone, turn on USB tethering, Connect.
@@ -93,8 +93,8 @@ note: TRUE NAME > All keys lists every key, including the ones that work anywher
 stamp: afeaecf1efa1
 === drivers
 simple: Every part inside the laptop and whether it has its driver.
-common: Check why something (Wi-Fi, sound) doesn't work.
-note: GOLEM2.0 carries the drivers for the Dell, the Asus and common parts. A part marked missing stays unused.
+common: Check why something (Wi-Fi, sound) doesn't work; Find and get what's missing loads or downloads what a part needs.
+note: GOLEM2.0 carries the drivers for the Dell, the Asus and common parts. Find and get what's missing (the Lantern lit) loads a driver the pendrive carries and, after your yes, downloads missing firmware. A driver the pendrive doesn't carry needs a new version: send the part list.
 stamp: 72d63ef3419e
 === devices
 simple: Screens, cameras, printers and USB drives plugged in now.
@@ -119,8 +119,8 @@ stamp: a8a48db0f4b6
 === battery
 simple: The battery's charge and health, and charging limits.
 common: Stop charging at 80% to keep the battery healthy.
-note: On the Asus the NVIDIA card shows here too: asleep when not used, so it doesn't drain the battery. On the Dell the charge limit is set in the BIOS.
-stamp: daf84f99be8c
+note: Health is how much it holds compared with new; the % above is of what it still holds. Below battery_worn_percent (40%) it says Worn out: keep the charger in. On the Asus the NVIDIA card shows here too: asleep when not used, so it doesn't drain the battery. On the Dell the charge limit is set in the BIOS.
+stamp: f53443459139
 === keyboard
 simple: Key repeat, and the touchpad on or off.
 common: Switch the touchpad off while typing.
@@ -332,10 +332,10 @@ common: Enter.
 note: FATE runs as admin after your password; the Start panel needs none.
 stamp: 8a799d38f145
 === memories
-simple: Not in this version: the apps drawer (your programs and extensions in one place) wasn't built.
-common: Open your programs from GADA's terminal, extensions from TRUE NAME > Extensions.
-note: It stays a placeholder on purpose: this flash is the final system.
-stamp: d7131f39d434
+simple: Your saves: moments of your whole system and files you can come back to (the same as SPELL > Saves).
+common: Make a save before a big change; load one to go back.
+note: Loading a save puts it into the other room and brings your files back at the next start; the truth log is never rolled back.
+stamp: 59161fdc0808
 === slumber
 simple: Sleep, restart or switch off (Enter twice each).
 common: Switch off.

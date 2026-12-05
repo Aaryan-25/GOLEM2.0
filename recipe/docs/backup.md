@@ -27,9 +27,9 @@ SPELL > Saves (or `doas save make NAME`). A save holds the whole system and your
 
 ## Your files, somewhere else
 A pendrive can be lost or break. Keep a copy elsewhere:
-- **The Asus**: `asus on` syncs the folders you chose, directly between your laptops.
+- **The cloud** (usually the Asus): `doas asus on` syncs the folders you chose, directly between your laptops.
 - **GOLEMBOX**: `doas box open`, copy into ~/GOLEMBOX, then `doas box close`. Windows can read them.
-- **A second USB stick**: plug it in, say yes to it (the Lantern), copy.
+- **A second USB stick**: plug it in, say yes to it (WEAVE > Lantern, USB waiting), `doas stick open`, copy into ~/STICK, then `doas stick close`.
 
 ## Echos
 ECHO > Saves and carry: save an Echo (a snapshot), or carry it to the Asus. A brain is a big file: keep your brain files on the Asus or a USB stick.

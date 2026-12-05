@@ -16,7 +16,7 @@ Only while the Lantern is lit, and only when you do one of these:
 | What you do | What goes out | To where |
 |---|---|---|
 | Use a website or program online | What that program sends | The site (recorded in WEAVE > Live connections) |
-| SPELL > Send to Claude > Send a report | The report you see first (no files unless you add them) | Your own GitHub repository (golem-reports), with your token |
+| SPELL > Send to Claude > Send a report (`doas report`) | Sent at once when you choose it: the version, the kernel, the hardware list (PCI and USB), the network cards and their addresses (MAC), the latest 200 kernel messages; no files unless you add them | Your own GitHub repository (golem-reports), with your token |
 | SPELL > Send to Claude > Ask Claude online, or `ask` | Your question | Your own GitHub repository |
 | SPELL > Send to Claude > Show Claude's task (`task`) | A request for the task file Claude left (nothing of yours) | Your own GitHub repository |
 | Send the part list (`doas report parts`) | The laptop's parts (what hardware it has) | Your own GitHub repository |

@@ -26,7 +26,7 @@ new) admin new; [ -f "$K/update.key" ] && [ "$2" != again ] && { echo "There's a
 backup) admin backup; [ -f "$K/update.key" ] || { echo "No key yet."; exit 1; }
      d=${2:-/home/${DOAS_USER:-lilgolemwitch}}; $bb cp "$K/update.key" "$d/golem-update-key.BACKUP"; $bb chown "${DOAS_USER:-lilgolemwitch}" "$d/golem-update-key.BACKUP" 2>/dev/null
      echo "A backup (still locked with the key's password): $d/golem-update-key.BACKUP. Keep it off this laptop too." ;;
-restore) admin restore; [ -f "$2" ] || exit 1; ask "Key password: "
+restore) admin restore; [ -f "$2" ] || { echo "No such file: $2 (use: doas golem-key restore FILE)"; exit 1; }; ask "Key password: "
      $O pkey -in "$2" -passin env:GK_PASS -pubout -out /tmp/gk.pub 2>/dev/null || { echo "That key doesn't open with this password."; exit 1; }
      $bb mkdir -p "$K"; $bb cp "$2" "$K/update.key"; $bb chmod 600 "$K/update.key"; /usr/bin/mv /tmp/gk.pub "$K/update.pub"; $bb cp "$K/update.pub" "$PUB"; echo "The key is back." ;;
 sign) admin sign; [ -f "$2" ] && [ -f "$K/update.key" ] || { echo "Use: doas golem-key sign FILE (and make a key first: doas golem-key new)"; exit 1; }

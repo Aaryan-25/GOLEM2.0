@@ -153,8 +153,11 @@ password.show)
 password.do)
     umask 077; $bb mkdir -p /run/golem
     case $act in
-        current) printf '%s' "$in" > /run/golem/pw.panel; echo "Now the new password." ;;
-        new)     printf '%s' "$in" > /run/golem/pw.panel.new; echo "Now type it again." ;;
+        current) if printf '%s' "$in" | /usr/local/bin/golem-passwd check; then printf '%s' "$in" > /run/golem/pw.panel; echo "Now the new password."
+                 else echo "That isn't your current password. Try again."; fi ;;
+        new)     case "$in" in arise) echo "Not arise: everyone who reads the guides knows it. Choose another."; exit 0 ;; esac
+                 [ ${#in} -ge 8 ] || { echo "At least 8 letters, please. Choose another."; exit 0; }   # fixed: the shortest password worth having
+                 printf '%s' "$in" > /run/golem/pw.panel.new; echo "Now type it again." ;;
         again)   if [ "$in" != "$($bb cat /run/golem/pw.panel.new 2>/dev/null)" ]; then echo "They don't match. Try again."
                  else PW_OLD=$($bb cat /run/golem/pw.panel) PW_NEW=$in /usr/local/bin/golem-passwd < /dev/null 2>&1 | $bb tail -n 2; fi
                  $bb rm -f /run/golem/pw.panel /run/golem/pw.panel.new ;;
@@ -317,7 +320,8 @@ live.do) echo "Looked again." ;;
 wifi.show)
     if inapp; then
         row "Internet through Windows" "$([ -e /run/golem/net-on ] && echo on || echo off)" toggle "Enter: on or off. In the app the internet is off at every start."; exit 0; fi
-    row "Scan" "" scan "Shows the networks around you."
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || txt "The Lantern is dark" "" "Light it first: WEAVE > Lantern. Then Scan shows the networks around you."
+    row "Scan" "" scan "Shows the networks around you (the Lantern lit)."
     row "Disconnect" "" off "Leaves the network."
     [ -s /run/golem/wifi-seen ] && while read -r n; do [ -n "$n" ] && echo "secret|$n||join $n|Type its password, then Enter."; done < /run/golem/wifi-seen ;;
 wifi.do)
@@ -325,7 +329,9 @@ wifi.do)
     case $act in
         toggle) if [ -e /run/golem/net-on ]; then /usr/local/bin/wifi off; $bb rm -f /run/golem/net-on
                 else /usr/local/bin/wifi && : > /run/golem/net-on; fi ;;
-        scan) /usr/local/bin/wifi list | $bb tail -n +2 > /run/golem/wifi-seen; echo "$($bb grep -c . /run/golem/wifi-seen) networks found." ;;
+        scan) out=$(/usr/local/bin/wifi list 2>&1); rc=$?
+              if [ $rc != 0 ]; then : > /run/golem/wifi-seen; echo "$out" | $bb tail -n 1    # (the reason: the Lantern dark, no card, airplane mode)
+              else echo "$out" | $bb tail -n +2 > /run/golem/wifi-seen; echo "$($bb grep -c . /run/golem/wifi-seen) networks found."; fi ;;
         off) /usr/local/bin/wifi off ;;
         join\ *) WIFI_PW="$in" /usr/local/bin/wifi "${act#join }" ;;
     esac ;;
@@ -478,7 +484,10 @@ battery.show)
     b=$(bat); [ -z "$b" ] && { txt "Battery" "none" "This computer has no battery (or GOLEM2.0 is in the Golem Key app)."; exit 0; }
     txt "Battery" "$($bb cat "$b/capacity")% $($bb cat "$b/status")" ""
     full=$($bb cat "$b/energy_full" 2>/dev/null || $bb cat "$b/charge_full" 2>/dev/null); design=$($bb cat "$b/energy_full_design" 2>/dev/null || $bb cat "$b/charge_full_design" 2>/dev/null)
-    [ -n "$full" ] && [ -n "$design" ] && txt "Health" "$(( full * 100 / design ))% of new" "How much it holds compared with when it was new."
+    [ -n "$full" ] && [ -n "$design" ] && txt "Health" "$(( full * 100 / design ))% of new" "How much it holds compared with when it was new. The % above is of what it can still hold."
+    if [ -n "$full" ] && [ -n "$design" ] && [ $(( full * 100 / design )) -lt "$(get battery_worn_percent 40)" ] || [ "$($bb cat "$b/capacity_level" 2>/dev/null)" = Critical ]; then
+        txt "Worn out" "replace it" "It holds only $(( full * 100 / design ))% of what it did when new. Keep the charger in: unplugged, the laptop may switch off at once. A new one: match the battery's name ($($bb cat "$b/model_name" 2>/dev/null)) or the laptop's model."
+    fi
     for d in /sys/bus/pci/devices/*; do [ "$($bb cat "$d/vendor" 2>/dev/null)" = 0x10de ] && [ "$($bb cat "$d/class" | $bb cut -c1-4)" = 0x03 ] && \
         txt "NVIDIA card" "$($bb cat "$d/power/runtime_status" 2>/dev/null)" "Asleep (suspended) when not used, so it doesn't drain the battery. This version has no driver for it: Echo uses the processor (Intel graphics run the screen)."; done
     if [ -f "$b/charge_control_end_threshold" ]; then

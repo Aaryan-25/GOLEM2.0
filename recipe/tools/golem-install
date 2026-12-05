@@ -70,5 +70,14 @@ say "Making the data room and copying your files..."
   && /usr/bin/mkfs.ext4 -q -F -L GOLEMDATA /dev/mapper/golem-instdata || { say "Couldn't make the data room."; exit 1; }
 $bb mount /dev/mapper/golem-instdata /run/inst && { $bb cp -a /home/. /run/inst/; $bb rm -rf /run/inst/.parts-sent; $bb umount /run/inst; }
 /usr/bin/cryptsetup close golem-instdata; $bb sync
+# Its second key, your password, like the pendrive's (the audit, 5 Dec: so the Rescue guide's "your password alone" works on
+# the PC too). Your password comes from GI_PASS (the page) or is asked here; it must be your current one.
+pw=$GI_PASS
+if [ -z "$pw" ] && [ -t 0 ]; then printf "Your password, so the PC's data room opens with it alone too (nothing shows): "; $bb stty -echo; read -r pw; $bb stty echo; echo; fi
+if [ -n "$pw" ] && printf '%s' "$pw" | /usr/local/bin/golem-passwd check; then
+    # fixed: argon2id with 256 MB, as on the pendrive (the next line)
+    printf '%s' "$pw" | /usr/bin/cryptsetup luksAddKey -q --key-file /etc/golem/rooms.key --pbkdf argon2id --pbkdf-memory 262144 "$p4" - \
+        && say "The PC's data room opens with your password too." || say "(The PC's data room's second key wasn't added: after the restart, SPELL > Password adds it.)"  # fixed: argon2id with 256 MB, as on the pendrive
+else say "(The PC's data room opens with the room key; after the restart, SPELL > Password (even the same password) gives it your password as a second key.)"; fi
 say "Installed. Restart, and pick this PC's disk in its boot menu (F12)."
 /usr/local/bin/laptop missing 2>/dev/null | $bb grep -q '^Every part' || say "Some parts miss a driver or firmware: after the restart, light the Lantern and run doas laptop find (or WEAVE > Drivers > Find and get what's missing)."

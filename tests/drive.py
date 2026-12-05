@@ -156,6 +156,8 @@ ok("the laptops' main drivers really load: Intel graphics (the screen), Wi-Fi, B
 send("doas sh -c 'grep -q test-token /etc/golem/github-token && echo TOKEN-$((40+2))'")
 wait("TOKEN-42", password="arise"); wait("$ ")
 ok("the token from the letterbox is stored where only admin can read it")
+send("doas stick open"); wait("No USB stick here. Plug it in and let it in first", timeout=30, password="arise"); wait("$ ")
+ok("a USB stick: doas stick open says plainly what to do when none is here (never the pendrive itself)")
 # A task runs exactly the copy you read (the audit, 5 Dec): FATE's "Run it" uses the copy shown, never a new
 # download, and a copy changed after you read it never runs; what ran is in the truth log with its fingerprint.
 send("doas sh -c 'cd /run/golem && echo \"echo TASK-RAN-\\$((40+2))\" > task.sh && sha256sum task.sh | cut -d\" \" -f1 > task.sum && timeout 60 /usr/local/bin/task yes </dev/null | grep -m1 TASK-RAN; /usr/local/bin/mask truth 5 | grep -q \"ran Claude.s task\" && echo TASKLOG-$((40+2))'")
@@ -595,6 +597,8 @@ ok("the Lab's data lab: e-mails, numbers and links taken out, repeats and empty 
 # recipe is a plain file I edit, its remembered list, branching with a family tree, its pictures.
 send("doas sh -c 'cd /usr/local/bin; golem-ext examples; golem-ext on clock; golem-ext on calculator; golem-ext on markdown-preview; golem-ext | grep -c \"\\[on\"'")
 wait("is on, in the private room", timeout=60, password="arise"); wait("$ ")
+send("doas golem-ext on clock cage"); wait("An extension can't run in the cage room", timeout=30, password="arise"); wait("$ ")
+ok("an extension is never put in the cage room, where it couldn't run: the reason is said plainly")
 send("doas sh -c 'e=/usr/local/bin/echoes; $e ext on calculator storyteller; $e ext allow storyteller calculator always; $e ext use storyteller calculator \"12*7+3\"'")
 wait("12*7+3 = 87", timeout=60, password="arise"); wait("$ ")
 send("doas sh -c 'e=/usr/local/bin/echoes; $e ext on clock storyteller >/dev/null; echo \"Speak like a stone golem.\" >> /home/.echo/echos/storyteller/recipe.txt; $e chat storyteller hi >/dev/null; grep -q \"Today is\" /home/.echo/echos/storyteller/system.txt && grep -q \"stone golem\" /home/.echo/echos/storyteller/system.txt && echo RECIPE-$((40+2))'")
@@ -1029,12 +1033,14 @@ if wait("ROOMDISKS42=0", "ROOMDISKS42=", timeout=30, password="arise") != "ROOMD
 wait("$ "); ok("Install never offers GOLEM2.0's own locked rooms (the data room) as a disk")
 send("doas golem-install to /dev/vda NO"); wait("Nothing done", timeout=30, password="arise"); wait("$ ")
 send("doas golem-install check"); wait("Every part has its driver", "No driver on this pendrive", "Driver here", "Firmware missing", timeout=60, password="arise"); wait("$ ")
-send("doas golem-install to /dev/vda ERASE")
+send("doas env GI_PASS=arise golem-install to /dev/vda ERASE")
 wait("This PC's parts, checked:", timeout=60, password="arise")
 if wait("Installed.", "Copying the system failed", "Couldn't make", "Couldn't copy", timeout=900, password="arise") != "Installed.":
     fail("installing onto the PC's disk failed")
 wait("$ ")
 ok("installed onto the PC's own disk (only after the word ERASE)")
+send("printf arise | doas cryptsetup open --test-passphrase --key-file=- /dev/vda4 && echo PCDATAKEY-$((40+2))"); wait("PCDATAKEY-42", timeout=120, password="arise"); wait("$ ")
+ok("the PC's data room opens with the password alone too (its second key), as the Rescue guide says")
 ok("the installer checks the PC's parts by itself first (what has its driver, what's missing)")
 
 # Game-like saves on the pendrive: save, change a file, load the save; after the restart below the
@@ -1049,12 +1055,13 @@ wait("$ ")
 ok("saves on the pendrive: made, listed, and loaded (it comes back on the next start)")
 
 # First as the First-day guide says: FATE > SPELL > Password (the page's own steps: current, new, new again).
-send("doas sh -c 'P=/usr/local/lib/golem/pages; PANEL_INPUT=arise $P password do current; PANEL_INPUT=golemtest2 $P password do new; PANEL_INPUT=golemtest2 $P password do again'")
-if wait("Password changed", "Nothing changed", "didn't", "don't match", timeout=300, password="arise") != "Password changed":
+send("doas sh -c 'P=/usr/local/lib/golem/pages; PANEL_INPUT=not-my-pw $P password do current; PANEL_INPUT=arise $P password do new; PANEL_INPUT=short $P password do new; PANEL_INPUT=arise $P password do current; PANEL_INPUT=golemtest2 $P password do new; PANEL_INPUT=golemtest2 $P password do again'")
+wait("That isn't your current password", timeout=60, password="arise"); wait("Not arise", timeout=20); wait("At least 8 letters", timeout=20)
+if wait("Password changed", "Nothing changed", "didn't", "don't match", timeout=300) != "Password changed":
     fail("changing the password on SPELL > Password failed")
 wait("$ ")
 PW = "golemtest2"
-ok("the password changed on SPELL > Password (current, then the new one twice), as the First-day guide says")
+ok("the password changed on SPELL > Password (current, then the new one twice), as the First-day guide says; a wrong current one, arise and a short one are refused")
 # Then as the Flashing guide says: doas golem-passwd in a terminal.
 send("doas golem-passwd")
 wait("Current password:", password="golemtest2"); send("golemtest2")

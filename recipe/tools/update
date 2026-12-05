@@ -25,8 +25,9 @@ stop() { echo "Update stopped: $1"; /usr/bin/cryptsetup close golem-new 2>/dev/n
 case "$SRC" in http://*|https://*|*://*) echo "update from takes a folder, not an address. To download the newest tested version through the Lantern: doas update online"; exit 1 ;; esac
 if [ "$1" = online ]; then      # download the newest tested release, through the Lantern, only now that you asked
     shift
+    [ -f /etc/golem/update-key.pub ] || stop "updates are accepted only if signed with your own key. Make it first: doas golem-key new (nothing was downloaded)."
     URL=${GOLEM_UPDATE_URL:-https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download}   # (the tests point it at the test computer)
-    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || stop "the Lantern is dark. Light it first (doas lantern lit, or Wi-Fi on), then ask again."
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || stop "the Lantern is dark. Light the Lantern first (WEAVE > Lantern, or doas lantern lit), then join Wi-Fi, then ask again."
     DL=$WORK/download; $bb rm -rf "$DL"; $bb mkdir -p "$DL" || stop "no space to download."
     echo "Downloading through the Lantern from ${URL%%/releases*} (you'll see it in: lantern records)"
     /usr/bin/curl -sSfL -m 60 -o "$DL/version.txt" "$URL/version.txt" || stop "couldn't download version.txt (is the internet reachable?). Nothing was changed."   # fixed: a minute for a small file
@@ -66,7 +67,7 @@ esac
 current=$($bb cat /etc/golem/version)
 
 # 1. What's the newest tested version?
-[ -f "$SRC/version.txt" ] || stop "no update files in $SRC (put system.img.xz, system.img.sha256, version.txt and changes.txt there)."
+[ -f "$SRC/version.txt" ] || stop "no update files in $(echo "$SRC" | /usr/bin/sed 's|^/run/golembox|GOLEMBOX|') (put system.img.xz, system.img.sha256, version.txt and changes.txt there)."
 newest=$($bb cat "$SRC/version.txt")
 echo "You have: $current (room ${here})      Newest tested: $newest"
 if [ "$newest" = "$current" ] && [ "$1" != again ]; then

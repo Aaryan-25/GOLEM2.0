@@ -47,7 +47,7 @@ Said plainly:
 - **Cages** are whole pretend computers for anything dangerous.
 - **Encryption** locks the rooms; the data room also opens with your password alone, and its lock header has copies.
 - **The security chip** (TPM) records each start.
-- **Signed updates** use your own key: GOLEM2.0 never fetches anything by itself.
+- **Signed updates** use your own key: GOLEM2.0 never fetches anything by itself, only when you ask (`doas update online`, `doas laptop find`), through the lit Lantern.
 
 ## Extensions and mods
 - An **extension** runs in a room (Private unless its card asks for another); it sees only what it plugs into. Its suggested commands run only after your y.

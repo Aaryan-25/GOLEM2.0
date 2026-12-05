@@ -103,5 +103,5 @@ DECISIONS.md is the reason behind every design choice, with dates. A few that sh
 - Bare and readable: only what's on the parts list; our own small files.
 - Dark by default: the Lantern starts dark; nothing leaves unless you start it.
 - The map is the law: nothing runs that isn't on it.
-- No online backer: GOLEM2.0 never fetches anything by itself; new versions are files you bring, signed with your key.
+- No online backer: GOLEM2.0 never fetches anything by itself. New versions are files you bring, or the newest tested one you ask for (`doas update online`, through the lit Lantern); either way signed with your key.
 - In the loop, easy words, options, nothing unasked: the four principles (TRUE NAME > Golem's principles).

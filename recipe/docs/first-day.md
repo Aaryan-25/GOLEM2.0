@@ -9,13 +9,13 @@ Where am I: GOLEM2.0's guides > First day. Back: [Start here](start.md). Words: 
 
 ## The first start
 1. Start from the pendrive ([Flashing guide](flashing.md), step 6). The first start takes a minute or two longer.
-2. At `GOLEM2.0: your password:` type `arise` (nothing shows while you type). It then logs you in by itself as `lilgolemwitch`. Later logins (after the lock, or after logging out) ask the same password.
-3. The Start panel opens by itself: CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER. Choose with the arrows and Enter.
+2. The very first start asks nothing: it locks your system room with the first password, `arise` (a minute or two). From the next start, at `GOLEM2.0: your password:` type `arise` (nothing shows while you type). It then logs you in by itself as `lilgolemwitch`. Later logins (after the lock, or after logging out) ask the same password.
+3. The Start panel opens by itself: CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER. Q and E switch tabs, Up and Down move, Enter chooses, Esc goes back. CONTINUE closes the panel (type `start` to open it again).
 
 ## The first ten minutes
 1. **Your own password.** FATE (asks the password) > SPELL > Password. Type `arise`, then your new password twice. It changes the start, the login, admin and every locked room at once. Write it down somewhere safe: **forgotten means your files are gone for good**.
-2. **Your update key.** In a terminal (Start panel > GADA, or Ctrl+Alt+T): `doas golem-key new`, then `doas golem-key backup`. Keep the backup and its password safe ([Backup and restore](backup.md)).
-3. **Go online, if you want.** WEAVE > Lantern, Enter on "The Lantern" (it turns lit). Then WEAVE > Wi-Fi > Scan, pick your network, type its password.
+2. **Your update key.** In a terminal (Start panel > GADA, or Ctrl+Alt+T): `doas golem-key new`. It asks your start password, then a **new** password just for the key (at least 8 letters, not the same as your start password). Then put a backup off the laptop: `doas box open`, `doas golem-key backup ~/GOLEMBOX`, `doas box close`, and copy it from GOLEMBOX to your phone or a stick. Keep the backup and its password safe ([Backup and restore](backup.md)).
+3. **Go online, if you want.** WEAVE > Lantern, Enter on "The Lantern" (it turns lit). Then WEAVE > Wi-Fi > Scan, pick your network (its name, as your phone shows it), type its password. When you're done: the Lantern dark again.
 4. **The lock.** SPELL > Power > Lock after: 5 minutes is the start (5, 10, 15, 30 minutes or never). The lock only hides the screen; everything keeps running.
 
 ## The first hour

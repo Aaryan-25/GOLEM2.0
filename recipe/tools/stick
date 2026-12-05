@@ -1,0 +1,36 @@
+#!/usr/local/bin/sh
+# stick: a USB stick you let in (WEAVE > Lantern, USB waiting), opened as a folder in your home (the audit, 5 Dec:
+# a stick could be let in, but nothing opened it).
+# Use (as admin):
+#   doas stick open      the stick appears as ~/STICK (copy files in and out; nothing in it can run from there)
+#   doas stick close     closed again: do this before pulling it out
+#   doas stick           which sticks are here, and open or closed
+# Never the pendrive GOLEM2.0 runs from. Files copied out of it count as "from outside": the Mask asks before any runs.
+# For an update brought on a stick: doas stick open, then doas update from ~/STICK/FOLDER, then doas stick close.
+bb=/usr/local/bin/busybox
+me=${DOAS_USER:-lilgolemwitch}; d=/home/$me/STICK
+mine=$($bb readlink -f /run/golem/rooms/start); mine=$($bb basename "$($bb readlink -f "/sys/class/block/${mine##*/}/..")")
+sticks() {   # the parts of USB disks (not the pendrive) that hold files: /dev/X
+    for b in /sys/block/sd*; do
+        [ -e "$b" ] || continue; n=${b##*/}; [ "$n" = "$mine" ] && continue
+        $bb readlink -f "$b" | $bb grep -q /usb || continue
+        p=$(for x in "$b"/"$n"*; do [ -e "$x/partition" ] && echo "${x##*/}"; done | /usr/bin/head -n 1)
+        echo "/dev/${p:-$n}"
+    done
+}
+case "$1" in
+open)  $bb mountpoint -q "$d" && { echo "The stick is already open: ~/STICK"; exit 0; }
+       s=$(sticks | /usr/bin/head -n 1)
+       [ -n "$s" ] || { echo "No USB stick here. Plug it in and let it in first: WEAVE > Lantern (USB waiting)."; exit 1; }
+       $bb mkdir -p "$d"; $bb chown "$me" "$d"; u=$(/usr/bin/id -u "$me"); g=$(/usr/bin/id -g "$me")
+       $bb mount -t exfat -o "uid=$u,gid=$g,noexec,nosuid,nodev" "$s" "$d" 2>/dev/null \
+         || $bb mount -t vfat -o "uid=$u,gid=$g,noexec,nosuid,nodev" "$s" "$d" 2>/dev/null \
+         || $bb mount -o noexec,nosuid,nodev "$s" "$d" 2>/dev/null \
+         || { /usr/bin/rmdir "$d" 2>/dev/null; echo "The stick couldn't be opened (GOLEM2.0 reads exFAT, FAT and Linux sticks)."; exit 1; }
+       /usr/local/bin/mask log box "USB stick $s opened (by $me)" >/dev/null 2>&1; echo "The stick is open: ~/STICK" ;;
+close) $bb sync; if $bb mountpoint -q "$d"; then $bb umount "$d" 2>/dev/null || { $bb sleep 1; $bb umount "$d"; } || { echo "The stick is busy (a program is using a file on it): close that first."; exit 1; }; fi; /usr/bin/rmdir "$d" 2>/dev/null
+       /usr/local/bin/mask log box "USB stick closed" >/dev/null 2>&1; echo "The stick is closed: you can pull it out." ;;
+"")    n=$(sticks | $bb wc -l); echo "USB sticks here: $n"
+       $bb mountpoint -q "$d" && echo "Open: ~/STICK (doas stick close)" || echo "Closed (doas stick open)" ;;
+*)     echo "use: doas stick [open|close]"; exit 1 ;;
+esac

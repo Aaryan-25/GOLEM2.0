@@ -14,7 +14,7 @@ Where am I: GOLEM2.0's guides > Handbook. Back: [Start here](start.md). Words: [
 - [Installing onto a PC](#installing-onto-a-pc)
 
 ## The screens
-- **The Start panel** opens after login: CONTINUE (back to where you were), GADA (editor and terminal), ECHO (your AIs), FATE (the Control Panel), MEMORIES, SLUMBER (sleep, restart, switch off). No password needed.
+- **The Start panel** opens after login: CONTINUE (back to where you were), GADA (editor and terminal), ECHO (your AIs), FATE (the Control Panel), MEMORIES (your saves), SLUMBER (sleep, restart, switch off). No password needed.
 - **FATE** (the Control Panel) asks your password, because it can change the system. Its tabs: SPELL (the system), WEAVE (the laptop and the outside), MIMIC (the look, the map, mods), TRUE NAME (settings, extensions, about, keys).
 - **Text screens**: Ctrl+Alt+F1 to Ctrl+Alt+F6 (Alt+F1 to Alt+F6 also work on a text screen). The first is where you started; the others each ask your password. Ctrl+Alt+T opens the terminal full screen.
 - Every page has an Info (press I): simple first, Tab for the deep layer.
@@ -22,7 +22,7 @@ Where am I: GOLEM2.0's guides > Handbook. Back: [Start here](start.md). Words: [
 ## The Lantern every day
 The Lantern is the door to the outside. It's dark at every start.
 - Going online: WEAVE > Lantern, Enter on "The Lantern" (it turns lit). Going offline: Enter on "The Lantern" again (it turns dark).
-- A USB stick or keyboard you plug in waits for your yes: a Red alert asks; WEAVE > Lantern, the "USB waiting" row lets it in (once, or every time).
+- A USB stick or keyboard you plug in waits for your yes: a Red alert asks; WEAVE > Lantern, the "USB waiting" row lets it in (once, or every time). A stick then opens as a folder: `doas stick open` (it appears as ~/STICK), and `doas stick close` before you pull it out.
 - Panic: **Ctrl+Alt+Esc** goes dark at once, cuts every USB device (never the laptop's own keyboard and touchpad) and switches Bluetooth off.
 - Trackers and adverts answer "nowhere" (the blocklist). Block a site yourself on the same page.
 - WEAVE > Live connections shows every connection: site, company, country, program, how much.

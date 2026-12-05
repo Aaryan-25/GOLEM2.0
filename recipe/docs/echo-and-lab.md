@@ -15,7 +15,7 @@ An Echo is your own AI, offline. Each one is a folder you can read: its card (wh
 
 ## The engine and a brain
 1. **The engine** (llama.cpp) is already on the pendrive, in GOLEMBOX/packs, fingerprint-checked. ECHO > Chat > Install Echo's engine, or `doas echoes install`. Nothing is downloaded.
-2. **A brain** is one GGUF file (Llama, Qwen, Gemma, Mistral, Phi...). Bring it on a USB stick or in GOLEMBOX, then `doas echoes brain local NAME /PATH/FILE.gguf`. (`doas echoes brain add NAME ADDRESS FINGERPRINT` downloads one instead, with the Lantern lit, and checks its fingerprint.) A small brain (1-3 B) suits the Dell; the Asus can take bigger ones.
+2. **A brain** is one GGUF file (Llama, Qwen, Gemma, Mistral, Phi...). Bring it on a USB stick (`doas stick open`: it's in ~/STICK) or in GOLEMBOX, then `doas echoes brain local NAME /PATH/FILE.gguf`. (`doas echoes brain add NAME ADDRESS FINGERPRINT` downloads one instead, with the Lantern lit, and checks its fingerprint.) A small brain (1-3 B) suits the Dell; the Asus can take bigger ones.
 
 ## Your first Echo
 1. `doas echoes new friend BRAIN`

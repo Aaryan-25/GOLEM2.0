@@ -137,4 +137,5 @@ code=$(curl -s -o /tmp/report.answer -w '%{http_code}' -X PUT \
     --data @/tmp/report.json \
     "https://api.github.com/repos/$REPO/contents/reports/$name.txt")
 if [ "$code" = 201 ]; then echo "Report sent: reports/$name.txt"  # fixed: 201 is GitHub's "made"
-else echo "Couldn't send (GitHub said $code). Are you online? Is the token right?"; exit 1; fi
+elif [ "$code" = 000 ]; then echo "Couldn't send: no internet. Light the Lantern (WEAVE > Lantern), join Wi-Fi, then try again."; exit 1
+else echo "Couldn't send (GitHub said $code). Is the token right? (FAQ: sending reports the first time)"; exit 1; fi

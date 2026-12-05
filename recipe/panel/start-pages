@@ -21,7 +21,7 @@ ECHO|Usage|echousage|memory processor
 ECHO|Saves and carry|echosaves|snapshot carry asus letterbox
 ECHO|The Lab|lab|training learning experiments
 FATE|FATE|fate|control panel settings
-MEMORIES|MEMORIES|memories|apps drawer
+MEMORIES|Saves|memories|saves memories moments come back
 SLUMBER|SLUMBER|slumber|sleep restart switch off power
 X
 exit 0; fi
@@ -93,7 +93,8 @@ lab.do)
                  start\ *) /usr/local/bin/lab queue "${act#start }"; ( /usr/local/bin/lab queue go >/dev/null 2>&1 & ); echo "Started (it keeps learning in the background)." ;; esac ;;
 fate.show)     echo "row|Open the Control Panel||fate|It asks your password (it changes the system)." ;;
 fate.do)       echo "EXIT 10" ;;
-memories.show) echo "text|Not in this version||The apps drawer wasn't built: open programs from GADA's terminal, extensions from TRUE NAME > Extensions." ;;
+memories.show) /usr/local/lib/golem/pages saves show ;;      # (MEMORIES are your saves: a moment to come back to; task 3, 5 Dec: no dead tab)
+memories.do)   /usr/local/lib/golem/pages saves do "$act" ;;
 slumber.show)
     echo "sure|Sleep||sleep|Enter twice: the laptop sleeps; press a key or the power button to wake it."
     echo "sure|Restart||reboot|Enter twice: restarts GOLEM2.0."

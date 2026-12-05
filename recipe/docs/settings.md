@@ -35,6 +35,7 @@ Every setting of GOLEM2.0: its starting value, its safe range, and what it does.
 | Setting | Start | Safe range | What it does |
 |---|---|---|---|
 | alert_battery | 10 | 1-50 | The battery level (%) that raises a Red alert. |
+| battery_worn_percent | 40 | 5-90 | Below this much of its first capacity, the battery page says it's worn out and should be replaced. |
 | alert_disk | 90 | 50-99 | How full (%) a disk may get before a Red alert. |
 | alert_usb | on | on,off | A Red alert when a new USB device asks to come in. |
 | alert_presses | 3 | 1-10 | How many Space presses dismiss a Red alert. |
@@ -42,7 +43,7 @@ Every setting of GOLEM2.0: its starting value, its safe range, and what it does.
 ## power
 | Setting | Start | Safe range | What it does |
 |---|---|---|---|
-| idle_dim | 2 | 1-60 | Minutes without a key before the screen dims. |
+| idle_dim | 2 | 1-60,never | Minutes without a key before the screen dims. |
 | idle_lock | 5 | 1-120,never | Minutes without a key before the screen locks. |
 | sound_step | 5 | 1-25 | How much louder or quieter one press makes the sound, in percent (WEAVE > Sound). |
 | brightness_steps | 10 | 2-50 | How many steps the screen's brightness has from dark to brightest (WEAVE > Brightness). |

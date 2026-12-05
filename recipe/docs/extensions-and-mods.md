@@ -16,7 +16,7 @@ Neither can touch the guards. The [Security guide](security.md) says what they c
 
 ## Extensions: the reference
 An extension is a folder:
-- `card.txt`: `name=`, `does=` (plain words), `plugs=` (echo, gada, terminal, fate, start, and lantern or mask to read only), `touches=` (what it touches, in plain words), `room=` (private, online, trusted or cage; private if not said).
+- `card.txt`: `name=`, `does=` (plain words), `plugs=` (echo, gada, terminal, fate, start, and lantern or mask to read only), `touches=` (what it touches, in plain words), `room=` (private, online or trusted; private if not said. Not cage: an extension runs inside GOLEM2.0's pages).
 - `run`: its working part (a script or program). It runs in its room.
 It talks in short notes, one per line. GOLEM2.0 sends, for example: `hello PLACE`, `open PATH` (then the file as `text` lines), `select`, `save`, `failed` (a terminal command that failed), `key`, `input`, `prompt`, `use`, `page`, `lantern`, `mask`. The extension answers: `show`, `heading`, `code`, `clear`, `picture`, `prompt`, `suggest`, `say`, and ends each answer with `done`. Every note is in the full guide. A `suggest` (a command) runs only after your y.
 Switch one on: TRUE NAME > Extensions, or `doas golem-ext on NAME` (your password is the yes). The full guide: `golem-ext guide`.

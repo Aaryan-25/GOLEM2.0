@@ -23,6 +23,6 @@ A laptop card (recipe/laptops/NAME.txt) says what a laptop needs: how to recogni
 3. Cook, test and bring the new version in ([Developer guide](developer.md)).
 
 ## What can't move
-- A missing driver can't be fetched: this version never downloads drivers.
+- A missing driver: `doas laptop find` (the Lantern lit) loads it if the pendrive carries it, and downloads missing firmware after your yes. A driver the pendrive doesn't carry needs a new version: send the part list (`doas report parts`).
 - NVIDIA graphics: the open driver is carried, but not NVIDIA's own firmware (too big), so newer NVIDIA cards may not show the panels. A laptop with Intel graphics beside the NVIDIA card (like the Asus) uses the Intel graphics.
 - AMD and NVIDIA graphics are drawn by the processor (no 3D acceleration in this version): fine for the panels and GADA.

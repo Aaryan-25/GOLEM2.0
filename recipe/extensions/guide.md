@@ -6,7 +6,9 @@ can never change them.
 
 ## What an extension is
 
-An extension is one folder in `/home/.golem/extensions/NAME/` with:
+An extension is one folder. Make it in your home (for example `~/my-ext`), then add it and switch it on:
+`doas golem-ext add ~/my-ext`, then `doas golem-ext on my-ext` (or TRUE NAME > Extensions). GOLEM2.0 keeps its
+copy in `/home/.golem/extensions/NAME/` (admin's). The folder has:
 
 - **`card.txt`**: what it is, in plain words. One `key=value` per line:
   - `name=` its name, as you'd say it
@@ -15,7 +17,7 @@ An extension is one folder in `/home/.golem/extensions/NAME/` with:
     `lantern` (read only), `mask` (read only)
   - `touches=` what it touches, in plain words (files, the internet, devices, nothing)
   - `room=` the room it asks for: `private` (no internet, its own folder: the usual), `online`,
-    `trusted`, `cage`
+    `trusted` (not `cage`: an extension runs inside GOLEM2.0's pages)
 - **`run`**: the working part, in any language GOLEM2.0 can run (a shell script starting with
   `#!/usr/local/bin/sh` always works).
 - **pictures**, if it needs them (PNG, black and white), next to `run`.

@@ -233,6 +233,8 @@ cp /tmp/busybox "$ROOT/usr/local/bin/busybox"
 for name in init getty login sh passwd reboot poweroff; do
     ln -sf busybox "$ROOT/usr/local/bin/$name"
 done
+# A few everyday commands for the terminal, when the system has none of its own (task 3 on the Dell, 5 Dec).
+for name in awk free uptime; do [ -e "$ROOT/usr/bin/$name" ] || ln -sf busybox "$ROOT/usr/local/bin/$name"; done
 # bash (GADA's terminal shell) built from GNU's source, the same version as Void's (5.3), only so it asks the
 # Mask before running a script file it's given ("bash file"), like the toolbox's sh (the Council, 4 Dec).
 BASH_V=bash-5.3; BASH_SUM=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba

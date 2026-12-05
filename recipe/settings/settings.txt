@@ -13,10 +13,11 @@ look|sand_grains_light|1200|0-4000|Grains of sand on a page change, at the Light
 look|sand_grains_mid|4000|0-8000|Grains of sand on a page change, at the Mid level.
 look|sand_grains_full|10000|0-20000|Grains of sand on a page change, at the Full level.
 alerts|alert_battery|10|1-50|The battery level (%) that raises a Red alert.
+alerts|battery_worn_percent|40|5-90|Below this much of its first capacity, the battery page says it's worn out and should be replaced.
 alerts|alert_disk|90|50-99|How full (%) a disk may get before a Red alert.
 alerts|alert_usb|on|on,off|A Red alert when a new USB device asks to come in.
 alerts|alert_presses|3|1-10|How many Space presses dismiss a Red alert.
-power|idle_dim|2|1-60|Minutes without a key before the screen dims.
+power|idle_dim|2|1-60,never|Minutes without a key before the screen dims.
 power|idle_lock|5|1-120,never|Minutes without a key before the screen locks.
 keys|key_repeat|normal|slow,normal,fast|How soon and how quickly a held key repeats.
 lantern|lantern_blocklist|on|on,off|Trackers and ads from the blocklist answer nowhere.

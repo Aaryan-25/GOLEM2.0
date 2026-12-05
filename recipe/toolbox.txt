@@ -17,6 +17,7 @@ mountpoint
 hostname
 dmesg         # the kernel's messages
 free          # memory in use
+uptime        # how long since the start, and how busy
 uname         # which kernel is running
 date
 

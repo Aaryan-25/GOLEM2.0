@@ -62,7 +62,8 @@ check)
     # cook and by updates; the list says what every system file must be.
     { $bb mkdir -p /sys/fs/cgroup/golem/scan; echo $$ > /sys/fs/cgroup/golem/scan/cgroup.procs; } 2>/dev/null   # (a Mask scan: a heavy job, last in line)
     room=$(/usr/bin/sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); room=${room:-a}
-    want=$($bb cat "/run/golem/start-room/golem/$room.sum" 2>/dev/null)
+    sr=; [ -f "/run/golem/start-room/golem/$room.sum" ] || { $bb mkdir -p /run/golem/start-room; $bb mount -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null && sr=1; }   # (after the start it's closed: opened read-only for the check; task 3, 5 Dec)
+    want=$($bb cat "/run/golem/start-room/golem/$room.sum" 2>/dev/null); [ -n "$sr" ] && $bb umount /run/golem/start-room
     have=$($bb sha256sum "$SUMS" 2>/dev/null | $bb cut -d' ' -f1)
     if [ -z "$want" ]; then echo "No fingerprint for room $room in the start room: can't check."; exit 2; fi
     [ "$want" = "$have" ] || { echo "The list of system files was changed."; exit 1; }

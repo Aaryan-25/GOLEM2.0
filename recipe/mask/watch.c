@@ -179,7 +179,8 @@ static void file_written(pid_t pid, const char *path) {
         static char last[PATH_MAX]; static time_t when;                 /* (one line per file per minute) */
         if (strcmp(last, path) || time(0) - when > 60) {  /* fixed: the same file is written down again at most once a minute */
             snprintf(last, sizeof last, "%s", path); when = time(0);
-            snprintf(line, sizeof line, "settings changed: %s by %s", path, *exe ? exe : "?"); truth(line);
+            /* (a quick tool like wifi or golem-key has often ended before it can be named: say so, not "?") */
+            snprintf(line, sizeof line, "settings changed: %s by %s", path, *exe ? exe : *comm ? comm : "a program that had already ended"); truth(line);
         }
     }
 }

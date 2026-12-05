@@ -78,7 +78,7 @@ GOLEM2.0 starts at once: its own menu is hidden. To see it (to choose room A or 
 
 ## 7. The first start
 1. The first start takes a minute or two longer: GOLEM2.0 grows GOLEMBOX, makes your data room and prepares the Golem Key app. Don't switch off. (If the power goes anyway, it just goes on at the next start.)
-2. It asks `GOLEM2.0: your password:`. The first password is `arise` (nothing shows while you type; that's normal). Then it logs you in by itself as `lilgolemwitch`: one password per start.
+2. The very first start asks nothing: it locks your system room with the first password, `arise` (a minute or two). From the next start it asks `GOLEM2.0: your password:`: type `arise` (nothing shows while you type; that's normal). Then it logs you in by itself as `lilgolemwitch`: one password per start.
 3. **Change the password at once**: FATE (the Control Panel) > SPELL > Password, or `doas golem-passwd`. Then read [Backup and restore](backup.md): your password can never be recovered.
 4. Then the [First day](first-day.md) walks you through the rest.
 

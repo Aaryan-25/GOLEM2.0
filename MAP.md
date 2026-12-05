@@ -39,6 +39,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | tools/golem-passwd | Changes your password everywhere: the login, the rooms' lock and the data room's second key (SPELL > Password uses it) |
 | tools/golem-roomheader | Copies the data room's lock header to the start room and GOLEMBOX (opens with your password if the room's own is damaged) |
 | tools/box | GOLEMBOX as a folder in my home (doas box open / close), to swap files with Windows |
+| tools/stick | A USB stick I let in, as a folder in my home (doas stick open / close), never runnable from there |
 | tools/guide | Every guide, one search over every guide, Info page and MAP.md, the offline helper (guide ask) |
 | tools/practice | The practice room: a whole copy of GOLEM2.0 in a pretend computer, to learn on (the Asus) |
 | docs/ | The guides (Start here, Flashing, Rescue, Handbook, Developer...); also in GOLEMBOX/guides and /usr/local/share/golem/guides |
@@ -184,6 +185,7 @@ repo:.github/workflows/check.yml	-	kitchen	ours
 repo:.github/workflows/cook.yml	-	kitchen	ours
 repo:.github/workflows/test.yml	-	kitchen	ours
 repo:.gitignore	-	kitchen	ours
+repo:.shellcheckrc	-	kitchen	ours
 repo:CHAT-PROMPTS.md	-	kitchen	ours
 repo:CHATS.md	-	kitchen	ours
 repo:DECISIONS.md	-	kitchen	ours
@@ -196,6 +198,28 @@ repo:recipe/build.sh	-	kitchen	ours
 repo:recipe/cage/build-cage.sh	-	kitchen	ours
 repo:recipe/cage/build-qemu.sh	-	kitchen	ours
 repo:recipe/cage/cage-init	-	kitchen	ours
+repo:recipe/docs/backup.md	-	kitchen	ours
+repo:recipe/docs/developer.md	-	kitchen	ours
+repo:recipe/docs/echo-and-lab.md	-	kitchen	ours
+repo:recipe/docs/errors.md	-	kitchen	ours
+repo:recipe/docs/extensions-and-mods.md	-	kitchen	ours
+repo:recipe/docs/faq.md	-	kitchen	ours
+repo:recipe/docs/first-day.md	-	kitchen	ours
+repo:recipe/docs/flashing.md	-	kitchen	ours
+repo:recipe/docs/glossary.md	-	kitchen	ours
+repo:recipe/docs/golem-key.md	-	kitchen	ours
+repo:recipe/docs/handbook.md	-	kitchen	ours
+repo:recipe/docs/keys.md	-	kitchen	ours
+repo:recipe/docs/laptops.md	-	kitchen	ours
+repo:recipe/docs/learning.md	-	kitchen	ours
+repo:recipe/docs/make-settings.sh	-	kitchen	ours
+repo:recipe/docs/porting.md	-	kitchen	ours
+repo:recipe/docs/privacy.md	-	kitchen	ours
+repo:recipe/docs/rescue.md	-	kitchen	ours
+repo:recipe/docs/security.md	-	kitchen	ours
+repo:recipe/docs/settings.md	-	kitchen	ours
+repo:recipe/docs/start.md	-	kitchen	ours
+repo:recipe/docs/truth-log.md	-	kitchen	ours
 repo:recipe/drivers-remove.txt	-	kitchen	ours
 repo:recipe/echo/avatar.c	-	kitchen	ours
 repo:recipe/echo/build-echo.sh	-	kitchen	ours
@@ -208,6 +232,7 @@ repo:recipe/extensions/clock/run	-	kitchen	ours
 repo:recipe/extensions/guide.md	-	kitchen	ours
 repo:recipe/extensions/markdown-preview/card.txt	-	kitchen	ours
 repo:recipe/extensions/markdown-preview/run	-	kitchen	ours
+repo:recipe/files/bt-dbus.conf	-	kitchen	ours
 repo:recipe/files/doas.conf	-	kitchen	ours
 repo:recipe/files/dracut.conf	-	kitchen	ours
 repo:recipe/files/gada-errors.txt	-	kitchen	ours
@@ -239,6 +264,7 @@ repo:recipe/graphics.sh	-	kitchen	ours
 repo:recipe/info/components.txt	-	kitchen	ours
 repo:recipe/info/limits.txt	-	kitchen	ours
 repo:recipe/info/make-info.sh	-	kitchen	ours
+repo:recipe/info/pages.txt	-	kitchen	ours
 repo:recipe/key/GOLEM-KEY.cmd	-	kitchen	ours
 repo:recipe/key/engine.sh	-	kitchen	ours
 repo:recipe/key/key.ps1	-	kitchen	ours
@@ -272,6 +298,8 @@ repo:recipe/toolbox-settings.txt	-	kitchen	ours
 repo:recipe/toolbox.txt	-	kitchen	ours
 repo:recipe/tools/ask	-	kitchen	ours
 repo:recipe/tools/asus	-	kitchen	ours
+repo:recipe/tools/box	-	kitchen	ours
+repo:recipe/tools/bt	-	kitchen	ours
 repo:recipe/tools/cage	-	kitchen	ours
 repo:recipe/tools/echo-talk	-	kitchen	ours
 repo:recipe/tools/echoes	-	kitchen	ours
@@ -284,52 +312,25 @@ repo:recipe/tools/golem-install	-	kitchen	ours
 repo:recipe/tools/golem-key	-	kitchen	ours
 repo:recipe/tools/golem-look	-	kitchen	ours
 repo:recipe/tools/golem-mod	-	kitchen	ours
+repo:recipe/tools/golem-pack	-	kitchen	ours
 repo:recipe/tools/golem-passwd	-	kitchen	ours
 repo:recipe/tools/golem-print	-	kitchen	ours
 repo:recipe/tools/golem-roomheader	-	kitchen	ours
-repo:recipe/tools/try	-	kitchen	ours
-repo:recipe/tools/box	-	kitchen	ours
-repo:recipe/tools/guide	-	kitchen	ours
-repo:recipe/tools/practice	-	kitchen	ours
-repo:tests/docs-check.sh	-	kitchen	ours
-repo:tests/docs-check.py	-	kitchen	ours
-repo:recipe/docs/make-settings.sh	-	kitchen	ours
-repo:recipe/docs/backup.md	-	kitchen	ours
-repo:recipe/docs/developer.md	-	kitchen	ours
-repo:recipe/docs/echo-and-lab.md	-	kitchen	ours
-repo:recipe/docs/errors.md	-	kitchen	ours
-repo:recipe/docs/extensions-and-mods.md	-	kitchen	ours
-repo:recipe/docs/faq.md	-	kitchen	ours
-repo:recipe/docs/first-day.md	-	kitchen	ours
-repo:recipe/docs/flashing.md	-	kitchen	ours
-repo:recipe/docs/glossary.md	-	kitchen	ours
-repo:recipe/docs/golem-key.md	-	kitchen	ours
-repo:recipe/docs/handbook.md	-	kitchen	ours
-repo:recipe/docs/keys.md	-	kitchen	ours
-repo:recipe/docs/laptops.md	-	kitchen	ours
-repo:recipe/docs/learning.md	-	kitchen	ours
-repo:recipe/docs/porting.md	-	kitchen	ours
-repo:recipe/docs/privacy.md	-	kitchen	ours
-repo:recipe/docs/rescue.md	-	kitchen	ours
-repo:recipe/docs/security.md	-	kitchen	ours
-repo:recipe/docs/settings.md	-	kitchen	ours
-repo:recipe/docs/start.md	-	kitchen	ours
-repo:recipe/docs/truth-log.md	-	kitchen	ours
-repo:recipe/tools/bt	-	kitchen	ours
-repo:recipe/files/bt-dbus.conf	-	kitchen	ours
-repo:recipe/tools/golem-pack	-	kitchen	ours
 repo:recipe/tools/golem-setting	-	kitchen	ours
+repo:recipe/tools/guide	-	kitchen	ours
 repo:recipe/tools/lab	-	kitchen	ours
 repo:recipe/tools/lantern	-	kitchen	ours
 repo:recipe/tools/laptop	-	kitchen	ours
 repo:recipe/tools/mask	-	kitchen	ours
 repo:recipe/tools/phone	-	kitchen	ours
+repo:recipe/tools/practice	-	kitchen	ours
 repo:recipe/tools/report	-	kitchen	ours
 repo:recipe/tools/room	-	kitchen	ours
 repo:recipe/tools/save	-	kitchen	ours
 repo:recipe/tools/save-pendrive	-	kitchen	ours
 repo:recipe/tools/start	-	kitchen	ours
 repo:recipe/tools/task	-	kitchen	ours
+repo:recipe/tools/try	-	kitchen	ours
 repo:recipe/tools/update	-	kitchen	ours
 repo:recipe/tools/wifi	-	kitchen	ours
 repo:recipe/unlock/golem-unlock.sh	-	kitchen	ours
@@ -337,14 +338,14 @@ repo:recipe/unlock/module-setup.sh	-	kitchen	ours
 repo:tests/board.sh	-	kitchen	ours
 repo:tests/decisions.py	-	kitchen	ours
 repo:tests/decisions.txt	-	kitchen	ours
-repo:tests/numbers.py	-	kitchen	ours
-repo:tests/info-check.sh	-	kitchen	ours
-repo:recipe/info/pages.txt	-	kitchen	ours
-repo:.shellcheckrc	-	kitchen	ours
+repo:tests/docs-check.py	-	kitchen	ours
+repo:tests/docs-check.sh	-	kitchen	ours
 repo:tests/drive.py	-	kitchen	ours
+repo:tests/info-check.sh	-	kitchen	ours
 repo:tests/key-test.ps1	-	kitchen	ours
 repo:tests/layout.py	-	kitchen	ours
 repo:tests/map-check.sh	-	kitchen	ours
+repo:tests/numbers.py	-	kitchen	ours
 repo:tests/part.py	-	kitchen	ours
 repo:tests/parts-map.txt	-	kitchen	ours
 repo:tests/speed.py	-	kitchen	ours

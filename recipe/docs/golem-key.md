@@ -23,7 +23,7 @@ Start GOLEM2.0 once from the boot menu (on your own laptop). That first start gr
 
 ## Inside it
 - It uses half the laptop's memory (at most 4 GB).
-- The internet is off at every start. `doas wifi` (or WEAVE > Wi-Fi) plugs it in through Windows' connection; `doas wifi off` unplugs it.
+- The internet is off at every start. Light the Lantern first (WEAVE > Lantern), then `doas wifi` (or WEAVE > Wi-Fi) plugs it in through Windows' connection; `doas wifi off` unplugs it.
 - It has its own pendrive file, made from the copy of your system: your files on the real pendrive aren't in it.
 - Windows sees only GOLEMBOX.
 

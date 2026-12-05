@@ -6,7 +6,7 @@
 # sh tests/info-check.sh --restamp).
 === lantern
 files: recipe/tools/lantern recipe/lantern/where.c recipe/files/lantern-dnsmasq.conf recipe/files/lantern-usb.rules recipe/tools/asus
-stamp: 52893e87d31a
+stamp: c15d96457fe4
 simple:
 The Lantern is GOLEM2.0's only door to the outside: the internet and the USB ports. It is dark at every start (nothing in, nothing out) until you light it.
 How to use: WEAVE > Lantern: Enter on "The Lantern" lights it or makes it dark; the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.
@@ -35,6 +35,7 @@ A program in the Trusted room can reach any site while lit (give it the Online r
 "Could not resolve host" or "The Lantern is dark. Light it first.": light it (WEAVE > Lantern). A USB stick does nothing: it waits for your yes (WEAVE > Lantern, the "USB waiting" row). A site works by name but not by its number: that's "no lookup, no connection" (look it up by name, or switch lantern_lookup_first off).
 # Code and tests
 recipe/tools/lantern, recipe/lantern/where.c, recipe/files/lantern-dnsmasq.conf, recipe/files/lantern-usb.rules, recipe/tools/asus. Tests: tests/drive.py, part "lantern" (dark at start, lit, blocklist, secret lookups, no lookup no connection, USB, panic, built-in keyboard, VPN, Wi-Fi, Bluetooth, the Asus).
+Since v1042: if its rules don't load (a mistake in my-rules.nft), it says it couldn't light, writes that in the truth log and stays dark. lantern live names a program that already ended by the name it had when it connected. On the cloud laptop the cloud starts by itself when it's lit (cloud_autostart).
 === bluetooth
 files: recipe/tools/bt recipe/files/bt-dbus.conf
 stamp: d796a968e7c1
@@ -63,7 +64,7 @@ Only keyboards, mice and headphones are meant for it. Headphones' microphones (c
 recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/panel/pages (bluetooth). Tests: tests/drive.py "Bluetooth: off at every start".
 === mask
 files: recipe/tools/mask recipe/mask/law.c recipe/mask/watch.c recipe/mask/ask-mask.h recipe/files/start
-stamp: 3776c2647953
+stamp: 3e6472837198
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
 How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block; Enter takes the suggested one). SPELL > Truth log shows everything it saw. SPELL > Running lists paused programs.
@@ -92,9 +93,10 @@ What you type at a keyboard isn't asked about (you typed it). A program the kern
 "Permission denied" running a program from your home: programs run through their room: doas mask run FILE, try FILE, or F5 in GADA. "the Mask stopped X: not on the map": MIMIC > The map gives it a room. "Stopped: X runs only in the private room": mask run X. "the Mask stopped the script piped into sh": save it to a file, read it, then sh FILE.
 # Code and tests
 recipe/tools/mask, recipe/mask/law.c, recipe/mask/watch.c, recipe/mask/ask-mask.h (the shells' question), recipe/files/start (the start check). Tests: tests/drive.py, part "mask" (the map law, the script gap, piped scripts, ransomware fast and slow, the guard holes, never freezing).
+Since v1042: mask onmap FILE checks that a script handed to a shell as text (a mod's page, an Echo's old extension) is on the map, by its fingerprint. mask check opens the start room itself (read only) when run after the start. A setting changed by a program that already ended is written as "a program that had already ended", not "?".
 === map
 files: recipe/mask/law.c recipe/tools/mask
-stamp: 9f8dd2b8e5c4
+stamp: 36c3ba84295f
 simple:
 The map: every program GOLEM2.0 may run, by its fingerprint, and its room. Something new is stopped and waits here for one answer.
 How to use: on a waiting program, choose Trusted, Online, Private, Cage or Block (Enter takes the suggested one).
@@ -115,6 +117,7 @@ The map knows files by fingerprint: a program that downloads more code later nee
 A program you mapped stopped again: it changed (an update of it): map it again. Nothing waiting but something won't run: SPELL > Truth log says why.
 # Code and tests
 recipe/mask/law.c, recipe/tools/mask (map, run, try). Tests: tests/drive.py "the map is the law".
+Since v1042: a mod's page.sh goes on the map when the mod is added, and an Echo's old extension when it's switched on; changed afterwards, neither runs. Claude's task is the one exception: you read it whole, exactly that copy runs, and its fingerprint goes in the truth log.
 === room
 files: recipe/tools/room recipe/tools/try
 stamp: 5ae89f685a7c
@@ -163,7 +166,7 @@ Only Linux programs run inside. Slow on the Dell.
 recipe/tools/cage, recipe/cage/. Tests: tests/drive.py "cages", ".github/workflows/test.yml" (the cage's own build test).
 === echo
 files: recipe/tools/echoes recipe/echo/feed.c recipe/echo/avatar.c recipe/tools/golem-pack
-stamp: 3d680f2d1318
+stamp: 308fdbf307b0
 simple:
 Echo: your own AIs, offline. Each Echo is a card: who it is, its brain, its language, rules, notes, diary, remembered list, extensions and permissions.
 How to use: the Start panel's ECHO tab (Chat, Echos, Brains, Permissions, Rules, Diaries, Compare, Extensions, Activity, Usage, Saves and carry, the Lab). Terminal: doas echoes (it lists every command).
@@ -188,6 +191,7 @@ On the Dell a small brain answers slowly; the Asus is the better home (the offli
 "Echo's engine isn't installed yet": doas echoes install (from GOLEMBOX/packs). "No brain": add a .gguf file. Very slow: a smaller brain, or the Asus.
 # Code and tests
 recipe/tools/echoes, recipe/echo/, recipe/tools/golem-pack. Tests: tests/drive.py, part "lab" (Echo with a tiny brain).
+Since v1042: an Echo's old extension goes on the map when it's switched on (doas echoes ext on), and doesn't run if it was changed afterwards.
 === lab
 files: recipe/tools/practice recipe/tools/lab recipe/lab/tiny.py recipe/lab/lora.py recipe/lab/teach.py recipe/lab/mix.py recipe/lab/merge.py recipe/lab/fit.py
 stamp: 7ea534e285ba
@@ -282,7 +286,7 @@ A program you wanted was stopped: memory was almost gone; close something heavy 
 recipe/speed/guard.c, recipe/panel/golem-input.c. Tests: tests/speed.py (full memory, full processor, the rescue key, a start with no security chip).
 === system
 files: recipe/tools/box recipe/tools/guide recipe/tools/update recipe/tools/save recipe/tools/save-pendrive recipe/tools/golem-install recipe/tools/golem-passwd recipe/tools/golem-key recipe/tools/golem-roomheader recipe/files/grub.cfg recipe/files/grubenv.sh
-stamp: 721741cecc89
+stamp: 54506b62ce17
 simple:
 GOLEM2.0 lives in rooms on the pendrive: a start room, two system rooms (A and B: one in use, one for the next version), GOLEMBOX (readable from Windows) and your data room (your files). Every room but GOLEMBOX is locked with your password.
 How to use: SPELL > Update (a version you bring in GOLEMBOX/update), SPELL > Saves, SPELL > Password. Terminal: doas update, doas save make NAME, doas golem-passwd, doas box open (GOLEMBOX as ~/GOLEMBOX), guide (every guide).
@@ -307,9 +311,10 @@ If you forget your password, nobody can open your rooms, you included. Keep your
 "not signed with your key": sign it (doas update asks) or make your key first. The start failed: the boot menu shows by itself next time; pick the other room. See the Rescue guide.
 # Code and tests
 recipe/tools/update, save, save-pendrive, golem-install, golem-passwd, golem-key, golem-roomheader, recipe/files/start, grub.cfg. Tests: tests/drive.py, part "rooms" (install, saves, password, signed update, the boot menu, safe mode).
+Since v1042: doas update online downloads only when asked, with the Lantern lit, after checking your update key. Install never offers GOLEM2.0's own locked rooms, and gives the PC's data room your password as a second key. The Start panel's MEMORIES tab shows your saves.
 === laptop
 files: recipe/panel/golem-input.c recipe/tools/wifi recipe/tools/laptop recipe/tools/golem-print
-stamp: 53d9f077dc9b
+stamp: 5a1d60888d35
 simple:
 The laptop's own things: Wi-Fi, sound, screen light, battery, keyboard and touchpad, printing, the clock, drivers and devices.
 How to use: the WEAVE tab's pages. Terminal: doas wifi "Name" (it asks the password), laptop check.
@@ -330,6 +335,7 @@ The Asus's HDMI port may not work: it is wired to the NVIDIA card, which has no 
 "No Wi-Fi card found": WEAVE > Drivers. "Airplane mode is on": press the airplane Fn key.
 # Code and tests
 recipe/panel/golem-input.c (Fn keys, the lock), recipe/tools/wifi, recipe/tools/laptop, recipe/tools/golem-print, recipe/panel/pages. Tests: tests/drive.py (Fn keys, Wi-Fi, the lock, sound, printing, devices).
+Since v1042: doas laptop find gets what's missing; the battery page says Worn out below battery_worn_percent; doas stick open and close for a USB stick you let in.
 === mods
 files: recipe/tools/golem-mod
 stamp: c6377ad72b5e
@@ -355,7 +361,7 @@ Locked, never moddable: the Lantern, the Mask (rooms, cages), encryption, the st
 recipe/tools/golem-mod. Tests: tests/drive.py "mods: load order, clashes, the guards locked, safe mode".
 === extensions
 files: recipe/tools/golem-ext recipe/tools/golem-ext-run
-stamp: cdaa7279a44d
+stamp: b925b664613f
 simple:
 One extension system for all of GOLEM2.0: a folder with a plain-words card and a working part, plugging into Echo, GADA, the terminal, FATE and the Start panel (and, only to read, the Lantern and the Mask).
 How to use: TRUE NAME > Extensions, or golem-ext (doas golem-ext on NAME switches one on); the guide: golem-ext guide.
@@ -376,9 +382,10 @@ An extension sees only what its card says it plugs into.
 An extension says nothing: its working part isn't on the map, or it runs in Private and needs a file outside its folder.
 # Code and tests
 recipe/tools/golem-ext, golem-ext-run, recipe/extensions/. Tests: tests/drive.py "extensions".
+Since v1042: an extension can't be put in the cage or block room (it runs inside GOLEM2.0's pages): golem-ext on says so. Make one in your home, then doas golem-ext add ~/FOLDER.
 === settings
 files: recipe/tools/golem-setting recipe/settings/settings.txt
-stamp: d4594e880b39
+stamp: ed66f89839cb
 simple:
 Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
 How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. Terminal: golem-setting.
@@ -399,6 +406,7 @@ A few settings take effect at the next start (said in their line).
 "must stay from A to B": the value is outside its safe range.
 # Code and tests
 recipe/settings/settings.txt, recipe/tools/golem-setting. Tests: tests/drive.py "settings: every number with its safe range".
+Since v1042: battery_worn_percent is new; idle_dim may be never; the never-hang settings and cloud_autostart are locked from mods.
 === look
 files: recipe/panel/panel.c recipe/tools/golem-look
 stamp: 684c3e84fd37

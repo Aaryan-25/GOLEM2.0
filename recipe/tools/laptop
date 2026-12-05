@@ -66,7 +66,7 @@ case "$1" in
         fws=$(echo "$out" | $bb grep '^fw|' | $bb cut -d'|' -f2,3)   # fixed: the file and its driver (fields 2 and 3 of the list)
         [ -n "$fws" ] || { [ -n "$(echo "$out" | $bb grep '^none|')" ] || echo "Nothing missing: every part has its driver and its firmware."; exit 0; }
         echo "Firmware these drivers asked for and didn't find:"; echo "$fws" | $bb sed 's/^\([^|]*\)|\(.*\)/  \1 (for \2)/'
-        [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "Light the Lantern (doas lantern lit, or Wi-Fi on) to download them, then run doas laptop find again."; exit 1; }
+        [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { echo "Light the Lantern first (WEAVE > Lantern, or doas lantern lit), then join Wi-Fi, then run doas laptop find again."; exit 1; }
         echo "They come from Linux's own firmware collection (${FWURL%%/plain*}), through the Lantern."
         if [ "$2" != yes ]; then printf "Download them? Type y and press Enter: "; read -r yes; [ "$yes" = y ] || { echo "Nothing downloaded."; exit 0; }; fi
         $bb mkdir -p "$FW"; $bb chmod 755 "$FW"; : >> "$FW/list.txt"

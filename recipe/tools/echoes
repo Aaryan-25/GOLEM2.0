@@ -293,7 +293,7 @@ carry) need_echo "$2"
              echo "$2 goes to the Asus with the next sync (folder Echos)." ;;
        box)  $bb mkdir -p /run/golem/echo-box; $bb mount /run/golem/rooms/box /run/golem/echo-box || exit 1
              $bb tar -cf "/run/golem/echo-box/$2.echo" -C "$E/echos" "$2"; $bb umount /run/golem/echo-box
-             echo "$2 is in the letterbox ($2.echo): the Golem Key app or another pendrive can take it in." ;;
+             echo "$2 is in GOLEMBOX ($2.echo): the Golem Key app or another pendrive can take it in." ;;
        *) echo "box or asus?"; exit 1 ;;
        esac; truth "$2 carried to $3" ;;
 stop)  : > /run/golem/echo-stop; $bb killall llama-completion whisper-cli 2>/dev/null; truth "STOP: every Echo stopped"

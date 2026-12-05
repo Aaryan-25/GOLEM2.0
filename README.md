@@ -36,7 +36,7 @@ Everything about using, rescuing and changing GOLEM2.0 is in **[recipe/docs/star
 | Type | Does |
 |---|---|
 | `doas panel` | the Control Panel (Q/E tabs, arrows, Enter, Esc, F to find anything) |
-| `doas wifi list` / `doas wifi "Name"` (it asks the password; WPA3 and WPA2) / `doas wifi off` | Wi-Fi (the Fn airplane key switches every radio off) |
+| `doas wifi list` / `doas wifi "Name"` (Name: the network's name; it asks the password; WPA3 and WPA2) / `doas wifi off` (the Lantern lit first) | Wi-Fi (the Fn airplane key switches every radio off) |
 | `doas phone` | online through the phone's USB cable (USB tethering) |
 | `doas update` | a new version I brought (in GOLEMBOX/update or on a USB stick), signed with my key; it goes into the other room |
 | `doas bt` / `doas bt on` / `doas bt pair ADDRESS` | Bluetooth: off at every start; pairing only after my typed yes |
@@ -52,7 +52,7 @@ Everything about using, rescuing and changing GOLEM2.0 is in **[recipe/docs/star
 
 To give GOLEM2.0 my GitHub token: save it as `github-token.txt` in the **GOLEMBOX** drive (from Windows). It's moved somewhere safe on the next start.
 
-**GOLEM2.0 inside Windows (the Golem Key app):** start GOLEM2.0 once from the boot menu first (it grows GOLEMBOX to 32 GB and prepares the app). Then, in Windows, double-click `GOLEM-KEY.cmd` in GOLEMBOX. It opens full screen; close it from inside (Power page, or `doas poweroff`). Internet is off at start: `doas wifi` turns it on through Windows' connection.
+**GOLEM2.0 inside Windows (the Golem Key app):** start GOLEM2.0 once from the boot menu first (it grows GOLEMBOX to 32 GB and prepares the app). Then, in Windows, double-click `GOLEM-KEY.cmd` in GOLEMBOX. It opens full screen; close it from inside (Power page, or `doas poweroff`). Internet is off at start: light the Lantern, then `doas wifi` turns it on through Windows' connection.
 
 ## Now
 See PLAN.md.

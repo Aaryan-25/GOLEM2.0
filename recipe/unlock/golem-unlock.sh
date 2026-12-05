@@ -15,14 +15,14 @@ modprobe -q dm_mod 2>/dev/null; modprobe -q dm_crypt 2>/dev/null     # (the lock
 say() { for c in /dev/console /dev/ttyS0; do [ -c $c ] && printf '%s' "$1" > $c 2>/dev/null; done; }
 if ! cryptsetup isLuks "$dev"; then
     say "
-GOLEM2.0: first start: locking your system room with your password (a minute or two)...
+GOLEM2.0: first start: locking your system room with the first password, arise (a minute or two). Nothing to type now; from the next start, type arise (until you change it)...
 "
     # fixed-numbers: the lock's strength: argon2id with 256 MB of memory
     printf 'arise' | cryptsetup reencrypt --encrypt --type luks2 --reduce-device-size 32M \
         --pbkdf argon2id --pbkdf-memory 262144 --disable-locks --key-file=- -q "$dev" \
-        || { say "GOLEM2.0: locking failed.
-    # end fixed-numbers
+        || { say "GOLEM2.0: locking failed: this start goes on unlocked. Restart to try again; if it keeps failing, see the Rescue guide.
 "; return 0 2>/dev/null; }
+    # end fixed-numbers
     printf 'arise' | cryptsetup open --key-file=- "$dev" golem-root && : > /tmp/golem-unlocked
     return 0 2>/dev/null
 fi

@@ -17,6 +17,8 @@ Every message GOLEM2.0 shows that asks something of you, what it means, and what
 | your password: | The rooms are locked; the start needs your password. | Type it. |
 | wrong password | Not your password. | Check Caps Lock; try again. Forgotten: the [Rescue guide](rescue.md). |
 | The last start didn't finish: pick a room (or wait). | The previous start stopped halfway. | Wait (same room) or pick the other room. |
+| GOLEM2.0: first start: locking your system room with the first password, arise | The very first start locks your system room. | Wait a minute or two; nothing to type. From the next start, type `arise` until you change it. |
+| GOLEM2.0: locking failed: this start goes on unlocked | The first start couldn't lock your system room (a damaged pendrive or a cut-off first start). | Restart: it tries again. If it keeps failing, flash the pendrive again ([Flashing guide](flashing.md)) or see the [Rescue guide](rescue.md). |
 | GOLEM2.0: getting your pendrive ready (first start only) | The very first start is setting up GOLEMBOX and your data room. | Wait a minute or two. |
 | GOLEM2.0: the last first start was cut off; going on from where it stopped. | The power went during the first start. | Nothing: it goes on. |
 | GOLEM2.0: the data room couldn't be opened; nothing you save now is kept | Your files' room didn't open; /home is in memory only. | The [Rescue guide](rescue.md), "The data room won't open". |
@@ -67,7 +69,7 @@ Press Space three times to dismiss one.
 | Message | What it means | What to do |
 |---|---|---|
 | update from takes a folder, not an address | An address was given to `update from`. | Put the files in GOLEMBOX/update (or a USB stick) and run `doas update`, or download the newest tested version with `doas update online`. |
-| Update stopped: the Lantern is dark | `doas update online` needs the internet. | Light the Lantern (`doas lantern lit`, or turn Wi-Fi on), then ask again. |
+| Update stopped: the Lantern is dark | `doas update online` needs the internet. | Light the Lantern first (WEAVE > Lantern, or `doas lantern lit`), then join Wi-Fi, then ask again. |
 | Update stopped: couldn't download | The internet or GitHub couldn't be reached. | Check Wi-Fi in `lantern live`, then try again; nothing was changed. |
 | no update files in FOLDER | Nothing to install there. | Put system.img.xz, system.img.sha256, its .sig, version.txt, changes.txt there. |
 | updates are accepted only if signed with your own key | You have no update key yet. | `doas golem-key new`. |

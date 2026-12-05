@@ -199,7 +199,9 @@ live() {
         parse "$line"; local_addr "$D" && continue
         w=$(/usr/local/bin/lantern-where "$D" 2>/dev/null); co=${w#*|}; cc=${co##*|}; co=${co%|*}
         app=$([ -n "$SP" ] && /usr/local/bin/lantern-where app "$P" "$SP" 2>/dev/null)
-        echo "$(site "$D")|$D:$DP $P|${co:-?}|${cc:-?}|${app:-?}|sent $(kb "$B1"), got $(kb "$B2")"; n=$((n+1))
+        [ -z "$app" ] || [ "$app" = "?" ] && app=$($bb cat "$R/apps/$P-$SP" 2>/dev/null)     # (a program that has ended: the name noted when it connected)
+        [ -z "$app" ] || [ "$app" = "?" ] && app="ended"
+        echo "$(site "$D")|$D:$DP $P|${co:-?}|${cc:-?}|${app}|sent $(kb "$B1"), got $(kb "$B2")"; n=$((n+1))
     done < "$R/live"
     [ $n = 0 ] && echo "(nothing)|||||"
 }

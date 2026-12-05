@@ -13,7 +13,7 @@ for n in /sys/class/net/*; do
     case "$drv" in rndis_host|cdc_ether|cdc_ncm) dev=${n##*/} ;; esac
 done
 if [ -z "$dev" ]; then
-    echo "Phone not found. Plug it in and turn on USB tethering."; exit 1
+    echo "Phone not found. Plug it in, turn on USB tethering, and let it in (WEAVE > Lantern, USB waiting)."; exit 1
 fi
 
 # Ask the phone for an address.

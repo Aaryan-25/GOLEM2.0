@@ -11,7 +11,9 @@ Where am I: GOLEM2.0's guides > FAQ. Back: [Start here](start.md). Words: [Gloss
 
 **Why can't I run `./myprogram`?** Your home can't run programs by itself (that closes several tricks). A script: `sh FILE`. A program: `try FILE`, or F5 in GADA.
 
-**My USB stick does nothing.** It waits for your yes: WEAVE > Lantern, the "USB waiting" row.
+**My USB stick does nothing.** It waits for your yes: WEAVE > Lantern, the "USB waiting" row. Then `doas stick open`: it appears as ~/STICK. `doas stick close` before you pull it out.
+
+**How do I send reports to Claude the first time?** GOLEM2.0 needs a **token** from GitHub (a password-like code) for your private repository golem-reports. On GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate. Choose only the repository golem-reports, and under Repository permissions set Contents to Read and write. Copy the token. Save it as `github-token.txt` in GOLEMBOX (from Windows), or type it with `doas report setup`. GOLEM2.0 moves it where only admin can read it. It can do nothing but write reports there and read Claude's task.
 
 **Where are my files?** In your home folder, /home/lilgolemwitch, inside the locked data room. GOLEMBOX is the part Windows can read.
 
@@ -39,7 +41,7 @@ Where am I: GOLEM2.0's guides > FAQ. Back: [Start here](start.md). Words: [Gloss
 **What leaves my laptop?** Only what you start: the [Privacy guide](privacy.md) lists every case.
 
 ## Updates and the future
-**Will GOLEM2.0 update itself?** Never. It doesn't fetch anything. A new version is only ever one you bring, signed with your own key.
+**Will GOLEM2.0 update itself?** Never by itself. You bring a new version (GOLEMBOX/update or a USB stick), or ask for the newest tested one with `doas update online` (the Lantern lit). Either way it installs only after your update key's password.
 
 **Will there be new versions?** This flash is meant to be the final system. Any change you make yourself goes through the [Developer guide](developer.md): cook, test, sign, bring it in.
 
