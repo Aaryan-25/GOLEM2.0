@@ -58,6 +58,7 @@ Every setting of GOLEM2.0: its starting value, its safe range, and what it does.
 |---|---|---|---|
 | lantern_blocklist | on | on,off | Trackers and ads from the blocklist answer nowhere. |
 | lantern_lookup_first | on | on,off | No lookup, no connection: only addresses the Lantern looked up (and your own network) can be reached, so no hidden lookup server can be used by its bare address. |
+| cloud_autostart | on | on,off | On the laptop you made the cloud: the cloud starts by itself each time the Lantern is lit (the Lantern still starts dark). |
 | lantern_lookup_hours | 24 | 1-168 | How long an address the Lantern looked up stays reachable (hours). |
 | asus_sync_minutes | 5 | 1-120 | How often the chosen folders sync with the Asus. |
 | parts_send | off | off,ask,auto | The laptop's part list: off (it goes only when you send it: doas report parts), ask on a new laptop, or sent by itself when GOLEM2.0 goes online. |

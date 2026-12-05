@@ -13,6 +13,8 @@
 # On the Asus itself:
 #   asus serve               be the Asus: run Headscale (downloaded once, fingerprint-checked) and the
 #                            sync helper (rsync), join the tunnel as "asus", and print a join key
+#                            Afterwards it starts by itself each time the Lantern is lit (setting cloud_autostart)
+#   asus unserve             stop being the cloud (it no longer starts by itself; its files stay)
 #   asus key                 a new join key for another laptop or the phone (valid 24 hours)
 # Files: /etc/golem/lantern/asus.conf (address), asus-folders.txt; /home/.lantern/asus/ (tunnel's
 # state, Headscale's files on the Asus, sync records in sync.txt).
@@ -172,11 +174,12 @@ EOF
     $bb pgrep '^rsync$' >/dev/null || /usr/bin/rsync --daemon --config="$A/rsyncd.conf"
     # The Lantern lets laptops reach the Asus's two doors (Headscale 8080, the tunnel 41641).
     printf 'tcp dport 8080 accept\nudp dport 41641 accept\niifname "golemasus" tcp dport 873 accept\niifname "lo" tcp dport 873 accept\n' > "$L/asus-doors.nft"
-    /usr/local/bin/lantern lit >/dev/null
+    GOLEM_CLOUD=1 /usr/local/bin/lantern lit >/dev/null
     k=$("$HS" -c "$A/hs/config.yaml" preauthkeys create --user 1 --reusable --expiration 24h 2>/dev/null | /usr/bin/tail -n 1)
     [ -n "$k" ] || { echo "Headscale didn't start:"; /usr/bin/tail -n 15 "$A/hs/log.txt"; exit 1; }  # fixed: shows the last 15 lines of its log when it fails
-    [ -s "$L/asus.conf" ] || { daemon; echo "server=http://127.0.0.1:8080" > "$L/asus.conf"
-        $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; }  # fixed: Headscale's own port on the Asus
+    if [ -s "$L/asus.conf" ]; then daemon; up || $TS up --login-server=http://127.0.0.1:8080 --accept-dns=false --timeout=60s >/dev/null  # fixed: Headscale's own port on the Asus
+    else daemon; echo "server=http://127.0.0.1:8080" > "$L/asus.conf"
+        $TS up --login-server=http://127.0.0.1:8080 --authkey="$k" --hostname=asus --accept-dns=false --timeout=60s >/dev/null; fi  # fixed: Headscale's own port on the Asus
 : > "$L/asus-is-me"
     # (the outside check: every 5 minutes the Asus tells the laptops its own start room's fingerprints)
     [ -s "$R/asus-outside.pid" ] && $bb kill -0 "$($bb cat "$R/asus-outside.pid")" 2>/dev/null || {
@@ -184,6 +187,9 @@ EOF
         echo $! > "$R/asus-outside.pid"; }
     echo "This laptop is the Asus now: Headscale at http://$addr:8080"
     echo "Join key (24 hours): $k" ;;
+unserve)   # stop being the cloud: everything stops, and it no longer starts by itself
+    "$0" off >/dev/null; $bb rm -f "$L/asus-is-me" "$L/asus-doors.nft" "$L/asus.conf"
+    echo "This laptop is no longer the cloud (its files stay in $A/files)." ;;
 key)
     "$HS" -c "$A/hs/config.yaml" preauthkeys create --user 1 --reusable --expiration 24h 2>/dev/null | /usr/bin/tail -n 1 ;;
 ""|status)
@@ -192,5 +198,5 @@ key)
     echo "Folders that sync: $($bb tr '\n' ' ' < "$L/asus-folders.txt" 2>/dev/null)"
     echo "Last sync: $($bb tail -n 1 "$A/sync.txt" 2>/dev/null || echo never)"
     up && { r=$($TS status 2>/dev/null | $bb grep -ci relay); echo "Through relays now: ${r:-0} (asus relays on|off)"; } ;;
-*) /usr/bin/sed -n '2,18p' "$0"; exit 1 ;;
+*) /usr/bin/sed -n '2,20p' "$0"; exit 1 ;;
 esac

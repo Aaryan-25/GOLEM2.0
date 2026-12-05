@@ -360,7 +360,8 @@ cloud.show)   # (the Asus as my cloud: any laptop can be it; recipe/tools/asus d
     A=/usr/local/bin/asus; L=/etc/golem/lantern
     if [ -e "$L/asus-is-me" ]; then
         txt "This laptop is the cloud" "" "The others join it with its address and a join key."
-        row "Start being the cloud" "" serve "After each start (the Lantern lit): Headscale and the sync helper start; it shows its address and a join key."
+        row "Start being the cloud" "" serve "Starts it now and shows its address and a join key. It also starts by itself each time the Lantern is lit (setting cloud_autostart)."
+        sure "Stop being the cloud" "" unserve "Enter twice: the cloud stops here and no longer starts by itself. Its files stay."
         row "New join key" "" key "For another laptop or the phone (valid 24 hours)."
     else
         txt "Which laptop is the cloud?" "" "The one where you choose 'Make this laptop the cloud'. Usually the Asus (more memory, the bigger disk)."
@@ -379,6 +380,7 @@ cloud.do)
     A=/usr/local/bin/asus
     case $act in
         serve) $A serve 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
+        unserve) $A unserve 2>&1 | $bb tail -n 1 ;;
         key)   echo "Join key (24 hours): $($A key 2>&1)" ;;
         join)  set -- $in; $A join "$1" "$2" 2>&1 | $bb tail -n 2 ;;
         tunnel) if $A status 2>/dev/null | $bb grep -q "Tunnel: on"; then $A off 2>&1 | $bb tail -n 1; else $A on 2>&1 | $bb tail -n 2; fi ;;

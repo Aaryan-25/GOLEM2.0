@@ -71,11 +71,11 @@ Everything below is also on **WEAVE > Cloud** (buttons instead of commands).
 3. Choose what syncs, on each laptop: `doas asus folder add docs` (any folder inside your home). `asus` shows the folders and the last sync.
 
 **Every day.**
-- On the cloud laptop, after each start: `doas asus serve` (the Lantern lit). It isn't started by itself.
+- On the cloud laptop, the cloud starts by itself each time you light the Lantern (Wi-Fi on). The Lantern still starts dark, so nothing connects until you light it. To stop that: setting `cloud_autostart` off; to stop being the cloud for good: WEAVE > Cloud > Stop being the cloud (or `doas asus unserve`; its files stay).
 - On the other laptops: `doas asus on`. The chosen folders sync every asus_sync_minutes (5 at first) while the Lantern is lit; `doas asus sync` syncs now. Both ways, the newer file wins, nothing is deleted.
 - `doas asus off` stops the tunnel and all its helpers.
 
-**Changing who is the cloud.** Run `doas asus serve` on the new cloud laptop, then `doas asus join NEW-ADDRESS KEY` on the others. The files already synced stay on each laptop.
+**Changing who is the cloud.** Run `doas asus unserve` on the old one and `doas asus serve` on the new cloud laptop, then `doas asus join NEW-ADDRESS KEY` on the others. The files already synced stay on each laptop.
 
 **Limits.** Relays are off for good, so laptops reach the cloud directly: at home on the same Wi-Fi this always works; away from home (mobile data, another network) the direct way may not get through. The cloud laptop must be on and running GOLEM2.0.
 

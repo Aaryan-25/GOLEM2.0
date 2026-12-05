@@ -223,6 +223,12 @@ lit() {
         "$0" watch </dev/null >/dev/null 2>&1 & echo $! > "$R/watch.pid"; }
     [ -s "$L/sites-online.txt" ] && "$0" rooms >/dev/null 2>&1
     truth "lit"; echo "The Lantern is lit: you can go online (Wi-Fi, the phone, or a cable)."
+    # The cloud starts by itself (Aaryan, 5 Dec 18:16): on the laptop chosen as the cloud, each time the Lantern is
+    # lit (it still starts dark at every start). (GOLEM_CLOUD: the cloud lighting the Lantern itself doesn't start it twice.)
+    if [ -e "$L/asus-is-me" ] && [ -z "$GOLEM_CLOUD" ] && [ "$(get cloud_autostart on)" = on ]; then
+        GOLEM_CLOUD=1 /usr/local/bin/asus serve </dev/null >/dev/null 2>&1 &
+        truth "the cloud starts by itself (this laptop is the cloud)"; echo "This laptop is the cloud: it's starting."
+    fi
 }
 
 bootdisk_usb() {   # the USB device the pendrive GOLEM2.0 runs from hangs off (and its hubs)

@@ -6,7 +6,7 @@
 # sh tests/info-check.sh --restamp).
 === lantern
 files: recipe/tools/lantern recipe/lantern/where.c recipe/files/lantern-dnsmasq.conf recipe/files/lantern-usb.rules recipe/tools/asus
-stamp: 845b471a3141
+stamp: 8039e2eaa3ab
 simple:
 The Lantern is GOLEM2.0's only door to the outside: the internet and the USB ports. It is dark at every start (nothing in, nothing out) until you light it.
 How to use: WEAVE > Lantern: Enter on "The Lantern" lights it or makes it dark; the blocklist, sites you block, your VPN, USB devices waiting for your yes. Terminal: doas lantern lit, doas lantern dark, doas lantern usb.
@@ -378,7 +378,7 @@ An extension says nothing: its working part isn't on the map, or it runs in Priv
 recipe/tools/golem-ext, golem-ext-run, recipe/extensions/. Tests: tests/drive.py "extensions".
 === settings
 files: recipe/tools/golem-setting recipe/settings/settings.txt
-stamp: a6df56f35eae
+stamp: d4594e880b39
 simple:
 Every number and choice in GOLEM2.0, in one list, each with its starting value, safe range and what it does.
 How to use: TRUE NAME > Settings: AREA; type a new value; R brings back the starting value. Terminal: golem-setting.
