@@ -146,9 +146,12 @@ done
 # ...and every one of them must really LOAD: each driver and everything it needs is here, with every
 # symbol it uses (i915 once needed CEC from a removed folder: no screen on the real Dell, 5 Dec).
 for kv in "$ROOT"/usr/lib/modules/*; do
-    kv=${kv##*/}; sm=$(ls "$ROOT"/boot/System.map-"$kv" 2>/dev/null | head -n 1)
-    [ -n "$sm" ] || { echo "The kernel's symbol list (System.map) is missing: can't check that the drivers load"; exit 1; }
-    depmod -b "$ROOT" -e -F "$sm" "$kv" 2> /tmp/depmod-e.txt
+    kv=${kv##*/}
+    # The kernel's own symbol list comes with its headers (Module.symvers), installed in the kitchen only.
+    kmaj=$(echo "$kv" | cut -d. -f1-2); xbps-install -y "linux$kmaj-headers" >/dev/null 2>&1
+    sv=$(ls /usr/src/kernel-headers-"$kv"/Module.symvers 2>/dev/null | head -n 1)
+    [ -n "$sv" ] || { echo "The kernel's symbol list (Module.symvers for $kv) is missing: can't check that the drivers load"; ls /usr/src; exit 1; }
+    depmod -b "$ROOT" -e -E "$sv" "$kv" 2> /tmp/depmod-e.txt
     echo "Drivers checked against the kernel's symbols: $(grep -c 'needs unknown symbol' /tmp/depmod-e.txt) unknown symbol(s) in all drivers" | tee -a "$OUT/parts-received.txt"
     for card in laptops/*.txt; do
         for m in $(sed -n 's/#.*//; s/^driver://p' "$card"); do

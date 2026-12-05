@@ -14,7 +14,7 @@ Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on 
 - **Install onto any PC** is switched on (Aaryan, 5 Dec 18:03): FATE > SPELL > Install onto this PC and
   `doas golem-install`, every PC, after ERASE. Graphics/Wi-Fi drivers and firmware for most PCs added
   (AMD, nouveau only when nothing else has the screen, xe, Broadcom, Marvell, Ralink, MediaTek, Qualcomm).
-- **Check run 47520543461** (finisher, all parts) was running at handover. If it passed: merge finisher into
+- **The cook for this fix needed the kernel's symbol list:** Void's kernel has no System.map, so the check uses Module.symvers from linux6.18-headers (installed in the kitchen only). Start a new Check on `finisher` with parts=all. If it passed: merge finisher into
   main, then Check on main with publish=yes **only after Aaryan's yes**. If a part failed: read its job log
   with `gh api repos/Aaryan-25/GOLEM2.0/actions/jobs/ID/logs` (artifact downloads are blocked).
 - Aaryan installs the update with: `doas golem-key new` + `doas golem-key backup` (once), the four update
