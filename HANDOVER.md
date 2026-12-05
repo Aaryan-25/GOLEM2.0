@@ -77,6 +77,8 @@ NVIDIA, the cloud, the Golem Key app, mods, extensions and Install are frozen (h
 `wishes` branch is on hold (its last Check failed only because ftp.gnu.org didn't answer).
 Plans written as Claude Docs (read them before building):
 - The Start menu = the old Golem's realm (DECISIONS.md, 5-6 Dec night).
+- The Needle: decided 6 Dec 01:56 (DECISIONS.md): changes everything, guards too, with the password from the real
+  keyboard only; builds its own versions; others' mods caged first.
 - MEMORIES (the Lantern, the Mask, the Needle): https://claude.ai/artifact/UBjBKr4Y7hcNmqbSufZupa — every word and
   item goes in, none of the 20 bolder ideas; both guards built together.
 - FATE audit (with Windows XP and the old Golem): https://claude.ai/artifact/DR3yS6PPeMorkThPS8h9kP — an

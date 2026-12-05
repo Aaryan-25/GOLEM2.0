@@ -235,4 +235,4 @@ Nothing asks the password just to look (6 Dec, 00:43): only  | later
 The Start menu is the old Golem's realm (6 Dec, 00:12 and 01 | later
 MEMORIES (6 Dec, 01:05–01:21): looks exactly like the Start | later
 The Lantern's and the Mask's menus: every word and every it | later
-The Needle (later): everything becomes a config file; moddi | later
+The Needle (6 Dec, 01:27–01:56): it doesn't guard, it chang | later
