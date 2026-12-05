@@ -215,9 +215,9 @@ send("doas lantern block example.org; curl -s -m 5 -o /dev/null http://example.o
 wait("MINE-42", timeout=40, password="arise"); wait("unblocked", password="arise"); wait("$ ")
 ok("a site I block myself can't be reached (and unblocking works)")
 
-send("curl -s -m 3 http://1.2.3.4:53/; curl -s -m 3 https://8.8.8.8/; curl -s -m 3 http://1.2.3.4:853/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep -c 'packets [1-9].*drop comment'")
-r = wait("\n3", "\n2", "\n1", "\n0", timeout=40, password="arise"); wait("$ ")
-if r != "\n3": fail("not every way around the Lantern's lookups was blocked (" + r.strip() + " of 3)")
+send("curl -s -m 3 http://1.2.3.4:53/; curl -s -m 3 https://8.8.8.8/; curl -s -m 3 http://1.2.3.4:853/; doas sh -c '/usr/sbin/nft list chain inet lantern output' | grep -c 'packets [1-9].*drop comment' | sed s/^/BLOCKED$((40+2))=/")
+wait("BLOCKED42=", timeout=40, password="arise"); n = int((seen.strip().split() or ["0"])[0] or 0); wait("$ ")
+if n < 3: fail(f"not every way around the Lantern's lookups was blocked ({n} of 3)")   # (4 with "no lookup, no connection" catching one first)
 ok("lookups around the Lantern, secret lookups (DNS over HTTPS and TLS) are all stopped")
 # No lookup, no connection (the Auditor's later item: secret-lookup servers nobody listed): an address nobody looked
 # up through the Lantern can't be reached; the same site by its name can.
@@ -473,8 +473,8 @@ wait("$ ")
 send("/lib64/ld-linux-x86-64.so.2 /usr/bin/true && echo LOADER-RAN-$((40+2)); echo G3-$((40+2))")
 if wait("LOADER-RAN-42", "G3-42", timeout=30) != "G3-42": fail("the loader started by itself ran a program")
 wait("$ ")
-send("unshare -Urm sh -c 'mount -t tmpfs none /mnt && echo OWN-DRIVE'; echo G4-$((40+2))")
-if wait("OWN-DRIVE", "G4-42", timeout=30) != "G4-42": fail("a program made its own unguarded drive (unshare)")
+send("unshare -Urm sh -c 'mount -t tmpfs none /mnt && echo OWN-DRIVE-$((40+2))'; echo G4-$((40+2))")
+if wait("OWN-DRIVE-42", "G4-42", timeout=30) != "G4-42": fail("a program made its own unguarded drive (unshare)")
 wait("$ ")
 send("doas sh -c 'mkdir -p /home/.rooms/fake && cp /home/lilgolemwitch/prog /home/.rooms/fake/true && chmod 755 /home/.rooms/fake/true; unshare -m sh -c \"mount --bind /home/.rooms/fake/true /usr/bin/true && /usr/bin/true\"; rm -rf /home/.rooms/fake; echo G5-$((40+2))'")
 if wait("PROG-RAN", "G5-42", timeout=30, password="arise") != "G5-42": fail("a program at a look-alike system path ran")
