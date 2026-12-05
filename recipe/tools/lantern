@@ -115,7 +115,11 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
     echo "  }"
     echo "}"
     } > "$R/rules.nft"
-    /usr/sbin/nft -f "$R/rules.nft"
+    /usr/sbin/nft -f "$R/rules.nft"; rc=$?
+    # A new table starts with empty looked-up lists, and the lookup helper fills them only when it asks
+    # out (not from what it remembers): it forgets what it remembers, so the next lookup fills them again.
+    [ -e "$R/nftset-ok" ] && $bb killall -HUP dnsmasq 2>/dev/null
+    return $rc
 }
 
 lookups() {   # the lookup helper's settings, then (re)start it
