@@ -333,6 +333,9 @@ ok("the outside check: the Asus remembers this pendrive's boot files; a change i
 send("doas asus off; /usr/local/bin/busybox pgrep '^(tailscaled|headscale)$' || echo TUNNEL-GONE-$((40+2))"); wait("is off", password="arise")
 if wait("TUNNEL-GONE-42", timeout=20, quiet=True) is None: fail("asus off left the tunnel's helpers running")
 wait("$ ")
+send("doas /usr/local/lib/golem/pages cloud show | cut -d'|' -f2 | tr '\\n' ';'; echo; echo CLOUDPAGE-$((40+2))")
+wait("This laptop is the cloud", timeout=30, password="arise"); wait("Stop syncing docs", timeout=10); wait("CLOUDPAGE-42", timeout=10); wait("$ ")
+ok("WEAVE > Cloud: the cloud on a page (which laptop is the cloud, join, the tunnel, sync now, the folders)")
 
 #@ part mask needs online
 # The Mask (item 4): the start check passed, the truth log is chained, system files locked, kernel hardened,

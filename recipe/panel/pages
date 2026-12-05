@@ -48,6 +48,7 @@ WEAVE|Lantern|lantern|internet firewall dark lit panic usb blocklist trackers ad
 WEAVE|Live connections|live|lantern connections sites companies countries programs records
 WEAVE|Wi-Fi|wifi|internet network online
 WEAVE|Phone key|phone|tethering usb internet
+WEAVE|Cloud|cloud|asus cloud sync tunnel headscale folders join serve
 WEAVE|Bluetooth|bluetooth|keyboard mouse headphones earphones pair wireless radio
 WEAVE|Sound|sound|volume speakers headphones mute mic microphone
 WEAVE|Keys|keys|shortcuts
@@ -351,6 +352,37 @@ phone.show)
     txt "Phone key" "" "Plug in your phone, turn on USB tethering, then Connect."
     row "Connect through the phone" "" go "Gets online through your phone's internet." ;;
 phone.do) /usr/local/bin/phone ;;
+
+cloud.show)   # (the Asus as my cloud: any laptop can be it; recipe/tools/asus does the work)
+    A=/usr/local/bin/asus; L=/etc/golem/lantern
+    if [ -e "$L/asus-is-me" ]; then
+        txt "This laptop is the cloud" "" "The others join it with its address and a join key."
+        row "Start being the cloud" "" serve "After each start (the Lantern lit): Headscale and the sync helper start; it shows its address and a join key."
+        row "New join key" "" key "For another laptop or the phone (valid 24 hours)."
+    else
+        txt "Which laptop is the cloud?" "" "The one where you choose 'Make this laptop the cloud'. Usually the Asus (more memory, the bigger disk)."
+        sure "Make this laptop the cloud" "" serve "Enter twice (the Lantern lit): Headscale is downloaded once (fingerprint-checked) and runs here, never on a company's server."
+        ask "Join a cloud" "" join "Type the cloud's address and its join key, like: http://192.168.1.20:8080 KEY"
+    fi
+    st=$($A status 2>/dev/null)
+    case "$st" in *"Tunnel: on"*) t=on ;; *) t=off ;; esac
+    row "The tunnel" "$t" tunnel "Enter: on or off (on needs the Lantern lit). While on, your folders sync every $(get asus_sync_minutes 5) minutes."
+    row "Sync now" "" sync "Each chosen folder both ways: the newer file wins, nothing is deleted."
+    txt "Last sync" "$(echo "$st" | $bb sed -n 's/^Last sync: //p')" ""
+    ask "Add a folder" "" fadd "Type a folder inside your home, like: docs"
+    $bb cat "$L/asus-folders.txt" 2>/dev/null | while read -r f; do [ -n "$f" ] && sure "Stop syncing $f" "syncs" "frem $f" "Enter twice: it stays on both laptops, it just stops syncing."; done
+    txt "Relays" "off for good" "Laptops reach the cloud directly: always at home on the same Wi-Fi; away from home it may not get through." ;;
+cloud.do)
+    A=/usr/local/bin/asus
+    case $act in
+        serve) $A serve 2>&1 | $bb tail -n 3 ;;  # fixed: the page shows the last few lines of what the tool said
+        key)   echo "Join key (24 hours): $($A key 2>&1)" ;;
+        join)  set -- $in; $A join "$1" "$2" 2>&1 | $bb tail -n 2 ;;
+        tunnel) if $A status 2>/dev/null | $bb grep -q "Tunnel: on"; then $A off 2>&1 | $bb tail -n 1; else $A on 2>&1 | $bb tail -n 2; fi ;;
+        sync)  $A sync 2>&1 | $bb tail -n 2 ;;
+        fadd)  $A folder add "$in" 2>&1 ;;
+        frem\ *) $A folder remove "${act#frem }" 2>&1 ;;
+    esac ;;
 
 sound.show)
     /usr/bin/amixer -q get Master >/dev/null 2>&1 || { txt "Sound" "" "No sound card found (or its driver is missing: Drivers page)."; exit 0; }

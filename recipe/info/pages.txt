@@ -71,6 +71,11 @@ simple: Go online through your phone's internet (USB tethering).
 common: Plug in the phone, turn on USB tethering, Connect.
 note: The phone is a USB device: the Lantern asks your yes for it the first time.
 stamp: 8d221ded470d
+=== cloud
+simple: Your own cloud: one of your laptops (usually the Asus) keeps your synced folders, and the others reach it through a private tunnel.
+common: On the Asus: Make this laptop the cloud. On the Dell: Join a cloud with the address and key it showed, then add a folder and switch the tunnel on.
+note: Any laptop can be the cloud: the one where you choose it. Its tunnel's address book (Headscale) runs on it, never on a company's server, and relays are off for good, so away from home the direct way may not get through. After each start, choose "Start being the cloud" again on the cloud laptop.
+stamp: ed8dc4fbc8c8
 === bluetooth
 simple: Keyboards, mice and headphones without a cable; off at every start, nothing pairs without your typed yes.
 common: Switch it on, Scan, Pair (type yes); send sound to headphones.

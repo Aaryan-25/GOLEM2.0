@@ -61,7 +61,9 @@ Your own AIs, offline. See the [Echo and Lab guide](echo-and-lab.md).
 ## The Asus as your own cloud
 One of your laptops keeps the big things (Echo's brains, the Lab, your synced folders) and the others reach it through a private tunnel. It's your own: the tunnel's "phone book" (Headscale) runs on your cloud laptop, never on a company's server.
 
-**Choosing who is the cloud.** Any laptop running GOLEM2.0 can be it: the one where you type `doas asus serve`. Usually the Asus (more memory, the bigger disk), but it's your choice. Only one laptop is the cloud at a time.
+Everything below is also on **WEAVE > Cloud** (buttons instead of commands).
+
+**Choosing who is the cloud.** Any laptop running GOLEM2.0 can be it: the one where you choose WEAVE > Cloud > Make this laptop the cloud (or type `doas asus serve`). Usually the Asus (more memory, the bigger disk), but it's your choice. Only one laptop is the cloud at a time.
 
 **Setting it up once.**
 1. On the cloud laptop: WEAVE > Lantern (lit), then `doas asus serve`. The first time it downloads Headscale (fingerprint-checked). It prints its address (like `http://192.168.1.20:8080`) and a **join key** (valid 24 hours; `doas asus key` makes a new one).
