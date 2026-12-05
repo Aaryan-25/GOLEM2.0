@@ -335,9 +335,8 @@ if wait("TUNNEL-GONE-42", timeout=20, quiet=True) is None: fail("asus off left t
 wait("$ ")
 # The cloud starts by itself (Aaryan, 5 Dec 18:16): on the laptop that is the cloud, lighting the Lantern starts it
 # again (as after a restart: Headscale, the sync helper and its own tunnel), with no command.
-send("doas sh -c '/usr/local/bin/lantern lit; i=0; while [ $i -lt 90 ]; do /usr/local/bin/busybox pgrep ^headscale$ >/dev/null && /usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock ip -4 2>/dev/null | grep -q ^100[.] && break; sleep 1; i=$((i+1)); done; [ $i -lt 90 ] && echo CLOUD-AUTO-$((40+2))'")
-wait("it's starting", timeout=30, password="arise"); wait("CLOUD-AUTO-42", timeout=150, password="arise"); wait("$ ")
-send("doas sh -c '/usr/local/bin/asus off >/dev/null; /usr/local/bin/golem-setting set cloud_autostart off >/dev/null; echo OFF-AGAIN-$((40+2))'")   # (off for the rest: the quiet stretch below); wait("OFF-AGAIN-42", timeout=60, password="arise"); wait("$ ")
+send("doas sh -c '/usr/local/bin/lantern lit; i=0; while [ $i -lt 90 ]; do /usr/local/bin/busybox pgrep ^headscale$ >/dev/null && /usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock ip -4 2>/dev/null | grep -q ^100[.] && break; sleep 1; i=$((i+1)); done; [ $i -lt 90 ] && echo CLOUD-AUTO-$((40+2)); j=0; while /usr/local/bin/busybox pgrep -f \"[/]usr/local/bin/asus serve\" >/dev/null && [ $j -lt 60 ]; do sleep 1; j=$((j+1)); done; /usr/local/bin/asus off >/dev/null; /usr/local/bin/golem-setting set cloud_autostart off >/dev/null; echo OFF-AGAIN-$((40+2))'")   # (one password: the cloud starting in the background never races the prompt; off for the rest: the quiet stretch below)
+wait("it's starting", timeout=30, password="arise"); wait("CLOUD-AUTO-42", timeout=150); wait("OFF-AGAIN-42", timeout=120); wait("$ ")
 ok("the cloud starts by itself: on the cloud laptop, lighting the Lantern started Headscale and its tunnel again, with no command")
 send("doas /usr/local/lib/golem/pages cloud show | cut -d'|' -f2 | tr '\\n' ';'; echo; echo CLOUDPAGE-$((40+2))")
 wait("This laptop is the cloud", timeout=30, password="arise"); wait("Stop syncing docs", timeout=10); wait("CLOUDPAGE-42", timeout=10); wait("$ ")
