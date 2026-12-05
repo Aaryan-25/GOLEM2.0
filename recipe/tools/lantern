@@ -91,10 +91,12 @@ rules() {   # the firewall, dark or lit (one table, replaced whole each time)
         if [ -e "$R/nftset-ok" ]; then
             echo "    oifname \"golemasus\" accept comment \"the tunnel to the Asus\""
             echo "    udp sport 41641 accept comment \"the tunnel to the Asus, direct\""   # fixed: Tailscale's own port (tools/asus)
-            echo "    ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } accept comment \"my own network (printers, the Asus at home)\""   # fixed: the private address ranges (the internet's own rule)
-            echo "    ip6 daddr { fe80::/10, fc00::/7 } accept comment \"my own network\""   # fixed: the private address ranges (the internet's own rule)
+            if [ ! -s "$R/vpn" ]; then   # (with a VPN on, nothing goes around it: not even my own network)
+                echo "    ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } accept comment \"my own network (printers, the Asus at home)\""   # fixed: the private address ranges (the internet's own rule)
+                echo "    ip6 daddr { fe80::/10, fc00::/7 } accept comment \"my own network\""   # fixed: the private address ranges (the internet's own rule)
+            fi
             [ -s "$R/vpn" ] && for e in $(echo "$veps" | $bb tr ',' ' '); do
-                case "$e" in *:*) echo "    ip6 daddr $e accept comment \"the VPN's server\"" ;; *) echo "    ip daddr $e accept comment \"the VPN's server\"" ;; esac; done
+                case "$e" in *:*) echo "    ip6 daddr $e $vproto dport $vport accept comment \"the VPN's server\"" ;; *) echo "    ip daddr $e $vproto dport $vport accept comment \"the VPN's server\"" ;; esac; done
             echo "    oifname != \"golemvpn\" ip daddr != @looked4 counter drop comment \"no lookup, no connection\""
             echo "    oifname != \"golemvpn\" ip6 daddr != @looked6 counter drop comment \"no lookup, no connection\""
         fi
