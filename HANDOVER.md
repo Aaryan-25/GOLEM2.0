@@ -1,7 +1,7 @@
 # Handover (5 Dec 2026, evening): where the Finisher stopped
 
 Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on the `finisher` branch;
-`main` has v1036 (published 5 Dec, tested).
+`main` has v1041 (published 5 Dec 20:13, tested: v1036 + the Dell screen fix + the Cloud page).
 
 ## State
 - **v1036 is flashed on Aaryan's Dell.** First start worked: rooms made and locked, data room in use, Wi-Fi
@@ -58,6 +58,10 @@ choice and still open: ask him, don't decide.
 11. **Viewers**: `see FILE` (pictures, PDF with MuPDF, text and Markdown); video and music (mpv) a separate pack.
 12. **GADA panels**: minimise (keeps running in its room) and size, each an extension.
 All bare-bone (nothing new in the base), on the map, with Info and guides, guards untouched.
+13. **My chosen Echos everywhere** (19:37): Echos marked "carry" go with him to every PC and the cloud (not training).
+14. **Echo extensions for beginners**: Beginner training, Safe training ("don't burn my chips": heat and power
+    watch, pause when hot, no training on battery unless asked, time limits), Try a brain first (in a cage),
+    Echo checkup (too big for this laptop?), Undo training. Claude's picks: he can change them.
 
 ## How to work with Aaryan (5 Dec 19:23, his words: "Don't dismiss me")
 When he asks a question, answer it and wait for his choice. Don't decide for him and carry on.

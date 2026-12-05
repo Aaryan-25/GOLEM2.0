@@ -29,9 +29,8 @@ if [ "$1" = online ]; then      # download the newest tested release, through th
     [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || stop "the Lantern is dark. Light it first (doas lantern lit, or Wi-Fi on), then ask again."
     DL=$WORK/download; $bb rm -rf "$DL"; $bb mkdir -p "$DL" || stop "no space to download."
     echo "Downloading through the Lantern from ${URL%%/releases*} (you'll see it in: lantern records)"
-    for f in version.txt changes.txt; do
-        /usr/bin/curl -sSfL -m 60 -o "$DL/$f" "$URL/$f" || stop "couldn't download $f (is the internet reachable?). Nothing was changed."   # fixed: a minute for a small file
-    done
+    /usr/bin/curl -sSfL -m 60 -o "$DL/version.txt" "$URL/version.txt" || stop "couldn't download version.txt (is the internet reachable?). Nothing was changed."   # fixed: a minute for a small file
+    /usr/bin/curl -sSfL -m 60 -o "$DL/changes.txt" "$URL/changes.txt" 2>/dev/null || echo "(no notes)" > "$DL/changes.txt"   # fixed: a minute for a small file
     /usr/local/bin/mask log update "asked: downloaded the newest version's notes ($($bb cat "$DL/version.txt"))" >/dev/null 2>&1
     newer=; [ "$($bb cat "$DL/version.txt")" != "$($bb cat /etc/golem/version)" ] && newer=1
     if [ "$1" != check ] && { [ -n "$newer" ] || [ "$1" = again ]; }; then

@@ -224,3 +224,5 @@ A browser in a GADA panel: NetSurf (small, free and open, GPL | later
 Viewers, one command: see FILE: pictures (PNG, JPG, GIF), PDF | later
 GADA's panels: minimise and size, each an extension: a key mi | later
 Every new piece stays bare-bone and guarded: nothing new in t | rule
+My chosen Echos go with me everywhere (not the Lab, not train | later
+Echo extensions for beginners, each an extension (in its own | later

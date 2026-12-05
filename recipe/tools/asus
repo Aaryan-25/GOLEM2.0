@@ -80,6 +80,7 @@ on)
         echo $! > "$R/asus-sync.pid"; }
     echo "The tunnel to the Asus is on (syncs by itself every 5 minutes while the Lantern is lit)." ;;
 off)
+    for p in $($bb pgrep -f '/usr/local/bin/asus serve'); do $bb kill "$p" 2>/dev/null; done    # (a cloud still starting by itself stops too)
     [ -s "$R/asus-sync.pid" ] && $bb kill "$($bb cat "$R/asus-sync.pid")" 2>/dev/null; $bb rm -f "$R/asus-sync.pid"
     up && $TS down
     # Everything of the tunnel stops (and the Asus's own helpers, if this laptop is the Asus): quiet until "asus on".
