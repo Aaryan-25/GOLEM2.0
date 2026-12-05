@@ -581,11 +581,12 @@ ok("extensions: one system, switched on with my yes; an Echo uses Calculator and
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 
 #@ part lantern
-# ---- Part list sent at start (PLAN 1.1): going online made the part list by itself ----
+# ---- The part list: off by itself (parts_send off, no online backer); sent only when I send it ----
 # The test token is fake, so GitHub refuses it ("NOT sent: GitHub said 401"); that's expected here.
-send("i=0; while [ $i -lt 30 ] && [ ! -s /run/parts-result ]; do sleep 1; i=$((i+1)); done; cat /run/parts-result")
-if wait("part list", timeout=60) != "part list":
-    fail("going online didn't try to send the part list")
+send("ls /run/parts-result 2>/dev/null || echo NOTSENT-$((40+2))"); wait("NOTSENT-42", timeout=30); wait("$ ")
+send("doas report parts >/dev/null 2>&1; cat /run/parts-result")
+if wait("part list", timeout=120, password="arise") != "part list":
+    fail("doas report parts didn't try to send the part list")
 wait("$ ")
 send("doas sh -c \"grep -q '== Laptop:' /tmp/parts.txt && grep -q '== Inside parts (PCI)' /tmp/parts.txt && grep -q ' 0x1af4:' /tmp/parts.txt && echo PARTS-\\$((40+2))\"")
 wait("PARTS-42", timeout=30, password="arise"); wait("$ ")

@@ -4,8 +4,8 @@
 # Use:  doas report setup     type your GitHub token once (stored so only admin can read it)
 #       doas report           send a report
 #       doas report FILE      send a report with FILE added at the end (used by "task")
-#       report parts          send this laptop's part list, serials and MACs included (done by itself the first time
-#                             GOLEM2.0 goes online after a start; see udhcpc.script)
+#       report parts          send this laptop's part list, serials and MACs included (by itself only if the parts_send
+#                             setting says ask or auto, when GOLEM2.0 goes online; it starts off)
 bb=/usr/local/bin/busybox
 . /etc/golem/github.conf
 TOKEN_FILE=/etc/golem/github-token
