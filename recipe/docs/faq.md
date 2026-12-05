@@ -23,6 +23,10 @@ Where am I: GOLEM2.0's guides > FAQ. Back: [Start here](start.md). Words: [Gloss
 
 **The screen is too small / text too small.** MIMIC > Text size.
 
+**Can I put GOLEM2.0 on my laptop itself?** Yes: FATE > SPELL > Install onto this PC. It erases that whole disk, Windows too. See the [Handbook](handbook.md), "Installing onto a PC".
+
+**Will it work on another PC?** Usually: the pendrive carries graphics and Wi-Fi drivers for most PCs (Intel, AMD, NVIDIA's open driver, Realtek, MediaTek, Qualcomm, Broadcom). Newer NVIDIA cards may not show the panels (their firmware is too big to carry). Check WEAVE > Drivers.
+
 **Can I use a mouse?** GOLEM2.0 is made for the keyboard: FATE, the Start panel and GADA use keys only. A mouse or touchpad still works for programs that use one.
 
 ## Safety

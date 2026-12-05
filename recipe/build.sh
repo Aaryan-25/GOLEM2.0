@@ -257,6 +257,7 @@ tar -xzf /tmp/$DM_V.tar.gz -C /tmp
     || { tail -n 30 /tmp/dnsmasq-build.log; echo "dnsmasq with nftset didn't build"; exit 1; }
 "$ROOT/usr/sbin/dnsmasq" --version | grep -q ' nftset' || { echo "dnsmasq was built without nftset"; exit 1; }
 echo "dnsmasq: built with nftset ($("$ROOT/usr/sbin/dnsmasq" --version | head -n 1))"
+mkdir -p "$ROOT/etc/modprobe.d"; echo "blacklist nouveau   # (GOLEM2.0's start loads it only when no other driver has the screen)" > "$ROOT/etc/modprobe.d/golem-nouveau.conf"
 cp files/inittab "$ROOT/etc/inittab"
 cp files/issue   "$ROOT/etc/issue"           # the words above the login screen
 cp files/start   "$ROOT/etc/golem/start"; chmod +x "$ROOT/etc/golem/start"

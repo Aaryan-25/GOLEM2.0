@@ -1,17 +1,10 @@
 # Kernel driver folders to REMOVE. Paths are inside the kernel's driver folder.
 # "keep:" after a folder removes everything in it EXCEPT the sub-folders named.
 # Every driver a laptop card (laptops/*.txt) names is checked after this; the cook stops if one is gone.
-# Other PCs can download theirs later (Drivers page). If something stops working, delete its line here.
+# Every graphics and Wi-Fi driver is kept (5 Dec: GOLEM2.0 installs onto any PC). If something stops working, delete its line here.
 
-drivers/gpu/drm/amd          # AMD graphics
-drivers/gpu/drm/radeon       # old AMD graphics
-drivers/gpu/drm/nouveau      # NVIDIA graphics (open driver)
-drivers/gpu/drm/xe           # newest Intel graphics (the Dell uses the older i915)
 drivers/infiniband           # data-centre networking
 drivers/net/ethernet  keep: realtek intel   # wired internet: only Realtek (the Dell and Asus) and Intel (common)
-drivers/net/wireless/broadcom
-drivers/net/wireless/marvell
-drivers/net/wireless/ralink
 drivers/media  keep: cec rc mc v4l2-core common usb   # TV tuners and the like; keeps CEC and remote-control (Intel graphics need them: without them i915 can't load, no screen) and the webcam's parts (usb, v4l2-core, mc, common)
 drivers/staging              # unfinished drivers
 drivers/isdn                 # old phone-line internet

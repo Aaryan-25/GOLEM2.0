@@ -8,7 +8,7 @@ Where am I: GOLEM2.0's guides > Porting guide. Back: [Start here](start.md). Wor
 - [What can't move](#what-cant-move)
 
 ## Will it start on another laptop?
-Usually: any x86-64 laptop with UEFI, Secure Boot off and a USB port. GOLEM2.0 carries drivers for the Dell, the Asus and common parts (Intel and Realtek networking, Intel graphics, USB keyboards, mice and storage). It won't start on Apple-chip Macs. The Golem Key app is the other way: GOLEM2.0 inside that laptop's Windows, no restart ([Golem Key guide](golem-key.md)).
+Usually: any x86-64 laptop with UEFI, Secure Boot off and a USB port. GOLEM2.0 carries the drivers for most PCs: graphics (Intel, AMD, NVIDIA's open driver), Wi-Fi (Intel, Realtek, MediaTek, Qualcomm, Broadcom, Marvell), wired internet, Bluetooth, sound, USB keyboards, mice and storage. Once it starts well, you can install it onto that PC (SPELL > Install onto this PC). It won't start on Apple-chip Macs. The Golem Key app is the other way: GOLEM2.0 inside that laptop's Windows, no restart ([Golem Key guide](golem-key.md)).
 
 ## Checking a new laptop
 1. Start from the pendrive (its boot menu key: often F12, F11, F8 or Esc).
@@ -24,4 +24,5 @@ A laptop card (recipe/laptops/NAME.txt) says what a laptop needs: how to recogni
 
 ## What can't move
 - A missing driver can't be fetched: this version never downloads drivers.
-- NVIDIA graphics has no driver in this version.
+- NVIDIA graphics: the open driver is carried, but not NVIDIA's own firmware (too big), so newer NVIDIA cards may not show the panels. A laptop with Intel graphics beside the NVIDIA card (like the Asus) uses the Intel graphics.
+- AMD and NVIDIA graphics are drawn by the processor (no 3D acceleration in this version): fine for the panels and GADA.

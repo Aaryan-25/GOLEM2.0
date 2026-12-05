@@ -1,8 +1,22 @@
 # Firmware to KEEP. Every other firmware file is removed from the pendrive.
-# (Other PCs download theirs when needed, or use the phone key.)
+# (5 Dec: GOLEM2.0 installs onto any PC, so graphics, Wi-Fi and Bluetooth firmware for most PCs is kept.)
 # One pattern per line; * means "anything".
 
-i915/bxt_*        # the Dell's graphics (Intel HD 500, "Apollo Lake")
+i915/*            # Intel graphics, every generation (the Dell's HD 500, the Asus's UHD 630, and other PCs)
+xe/*              # the newest Intel graphics (other PCs)
+amdgpu/*          # AMD graphics (other PCs)
+radeon/*          # older AMD graphics (other PCs)
+brcm/*            # Broadcom Wi-Fi (other PCs, older Macs)
+mrvl/*            # Marvell Wi-Fi (other PCs)
+mediatek/*        # MediaTek Wi-Fi and Bluetooth (the Asus's option and other PCs)
+ath9k_htc/*       # Qualcomm Atheros USB Wi-Fi sticks
+ath10k/*          # Qualcomm Atheros Wi-Fi (the Dell's option and other PCs)
+ath11k/*          # newer Qualcomm Wi-Fi (other PCs)
+rt2*.bin          # Ralink / MediaTek USB Wi-Fi sticks
+rt3*.bin
+rtl_nic/*         # Realtek wired internet, every card
+rtl_bt/*          # Realtek Bluetooth, every card
+intel/ibt-*       # Intel Bluetooth, every card
 iwlwifi-*         # Intel Wi-Fi, all cards (the Dell's AC-7265 too). Only the newest version of each is kept.
 intel/iwlwifi/*   # (newer firmware packages keep the Intel Wi-Fi files here; the names above are shortcuts to them)
 rtw88/*           # Realtek Wi-Fi (common in budget laptops)

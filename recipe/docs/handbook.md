@@ -11,6 +11,7 @@ Where am I: GOLEM2.0's guides > Handbook. Back: [Start here](start.md). Words: [
 - [Mods and extensions](#mods-and-extensions)
 - [Echo and the Lab](#echo-and-the-lab)
 - [The Asus as your own cloud](#the-asus-as-your-own-cloud)
+- [Installing onto a PC](#installing-onto-a-pc)
 
 ## The screens
 - **The Start panel** opens after login: CONTINUE (back to where you were), GADA (editor and terminal), ECHO (your AIs), FATE (the Control Panel), MEMORIES, SLUMBER (sleep, restart, switch off). No password needed.
@@ -59,3 +60,12 @@ Your own AIs, offline. See the [Echo and Lab guide](echo-and-lab.md).
 
 ## The Asus as your own cloud
 The Asus keeps the big things. `asus join ADDRESS KEY` once (your own Headscale), then `asus on`: folders you chose sync every asus_sync_minutes, directly (relays are off for good). `asus off` stops the tunnel and all its helpers until the next `asus on`. Tailscale's own servers are never reached, and it never asks your home router to open ports.
+
+## Installing onto a PC
+GOLEM2.0 can live on a PC's own disk instead of the pendrive: faster, and no pendrive needed to start.
+1. Make a save first, and copy anything you need off that PC: **the whole disk is erased, Windows too.**
+2. Start GOLEM2.0 from the pendrive on that PC. Check WEAVE > Drivers: its parts should have drivers.
+3. FATE (your password) > SPELL > **Install onto this PC**, or `doas golem-install disks` then `doas golem-install to /dev/DISK ERASE`.
+4. Choose the PC's disk and type **ERASE** in capitals. Wait until it says it's done (several minutes).
+5. Switch off, unplug the pendrive, switch on. If the PC says there's no system, open its boot menu (F12 on the Dell, Esc on the Asus) and choose its own disk.
+Your password, settings and files come along. Updates work the same way. Keep the pendrive: it's your rescue, it installs onto other PCs, and it carries GOLEMBOX (the Golem Key app and the packs).

@@ -86,7 +86,7 @@ TRUE NAME|All keys|allkeys|keyboard shortcuts help
 TRUE NAME|Golem's principles|principles|rules
 EOF
 /usr/local/bin/golem-mod pages; /usr/local/bin/golem-ext list fate | while read -r x; do echo "TRUE NAME|Extension: $x|x+$x|extension $x"; done
-} | /usr/local/bin/golem-mod hide-filter | { /usr/local/bin/golem-install allowed >/dev/null && $bb cat || $bb grep -v '|install|'; }; exit 0; fi   # (Install: only on the virtual laptop, the Auditor 4 Dec)
+} | /usr/local/bin/golem-mod hide-filter; exit 0; fi
 
 if [ "$page" = check ]; then      # every page shows clean rows? (the tests use this)
     bad=0
@@ -131,7 +131,7 @@ power.do)
     esac; $bb killall -HUP golem-input 2>/dev/null ;;
 
 install.show)
-    txt "Install onto this PC" "" "Erases the chosen disk and puts GOLEM2.0 there (your password, settings and files come along). Only on the virtual laptop: on the Dell and the Asus, GOLEM2.0 lives on the pendrive (decided 24 Nov), so this page is hidden there."
+    txt "Install onto this PC" "" "Erases the chosen disk (Windows or anything else on it is gone for good) and puts GOLEM2.0 there: your password, settings and files come along. Then start without the pendrive. Keep the pendrive: it's your rescue and your Golem Key."
     n=0; /usr/local/bin/golem-install disks | while IFS='|' read -r dev size model; do
         echo "ask|$dev  $model|$size|to $dev|Type ERASE (in capitals) to erase this whole disk and install. Anything on it is lost."
     done

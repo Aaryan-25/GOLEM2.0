@@ -821,9 +821,9 @@ send("doas /usr/local/lib/golem/pages drivers show | grep -c '✓' | sed s/^/DRI
 r = wait("DRIVERS42=0", "DRIVERS42=", timeout=30, password="arise"); wait("$ ")
 if r == "DRIVERS42=0": fail("the Drivers page didn't list the parts and their drivers")
 ok("the Drivers page lists every part and its driver (a missing one marked)")
-send("doas sh -c '/usr/local/lib/golem/pages index | grep -c \"|install|\" | sed s/^/INSTALLROW$((40+2))=/; /usr/local/bin/golem-install allowed; grep -q \"allowed || { say\" /usr/local/bin/golem-install && echo REFUSES-$((40+2))'")
-wait("INSTALLROW42=1", timeout=30, password="arise"); wait("Install is allowed here (the virtual laptop)", timeout=10); wait("REFUSES-42", timeout=10); wait("$ ")
-ok("Install: shown only on the virtual laptop (QEMU); on the real laptops the page is hidden and the tool refuses")
+send("doas sh -c '/usr/local/lib/golem/pages index | grep -c \"|install|\" | sed s/^/INSTALLROW$((40+2))=/; /usr/local/bin/golem-install allowed; grep -qi qemu /usr/local/bin/golem-install || echo EVERYPC-$((40+2))'")
+wait("INSTALLROW42=1", timeout=30, password="arise"); wait("Install is offered on this PC", timeout=10); wait("EVERYPC-42", timeout=10); wait("$ ")
+ok("Install onto this PC: offered on every PC (SPELL > Install onto this PC, doas golem-install), not only on the virtual laptop")
 # The lock (the Auditor's item 2): no key for idle_lock minutes -> the lock screen (text screen 12, no switching
 # away); it only hides the screen: a job running on the first screen (like an update) keeps going across the lock.
 send("doas sh -c '/usr/local/bin/golem-setting set idle_lock 1 >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")

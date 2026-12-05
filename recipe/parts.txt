@@ -7,6 +7,8 @@ base-files            # the basic folders and files every Linux system needs
 linux                 # the kernel: the core that talks to the hardware
 linux-firmware-intel  # firmware for Intel graphics (trimmed: see firmware-keep.txt)
 linux-firmware-network # firmware for Wi-Fi cards (trimmed: see firmware-keep.txt)
+linux-firmware-amd    # firmware for AMD graphics (other PCs: GOLEM2.0 installs onto any PC)
+linux-firmware-broadcom # firmware for Broadcom Wi-Fi (other PCs)
 dracut                # makes the "starter pack" that helps the kernel find the pendrive
 eudev                 # helps the starter pack recognise disks and USB drives
 wpa_supplicant        # joins Wi-Fi networks (handles the password part)

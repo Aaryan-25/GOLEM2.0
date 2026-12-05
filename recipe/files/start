@@ -26,6 +26,13 @@ $bb hostname golem
 /usr/bin/udevd --daemon
 /usr/bin/udevadm trigger --action=add
 /usr/bin/udevadm settle
+# NVIDIA's open driver (nouveau) waits: on a laptop with Intel or AMD graphics too (like the Asus), the
+# screen is theirs and the NVIDIA card sleeps. Only a PC whose screen has no other driver gets it.
+if ! ls /dev/dri/card* >/dev/null 2>&1; then
+    for d in /sys/bus/pci/devices/*; do
+        [ "$($bb cat "$d/vendor" 2>/dev/null)" = 0x10de ] && [ "$($bb cut -c1-4 "$d/class" 2>/dev/null)" = 0x03 ] && { /usr/bin/modprobe nouveau 2>/dev/null; /usr/bin/udevadm settle; break; }
+    done
+fi
 stamp hardware-awake
 
 # The rooms of THIS disk (the one GOLEM2.0 started from), as /run/golem/rooms/start, a, b, box, data.

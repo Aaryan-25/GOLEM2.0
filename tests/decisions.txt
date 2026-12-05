@@ -30,7 +30,7 @@ Keeper saves tokens: one job per session, then it reports an | rule
 Golem Key goes first in the three versions. Order: part list | rule
 Hardware reporter (a Windows helper), replaced the same even | test: the part list was made
 For now it sends by itself. Later the Mask gets a switch so | test: the part list sends by itself, and a switch makes it ask first
-Installing onto a PC is tried only on the virtual laptop for | test: installed onto the PC's own disk (only after the word ERASE)
+Installing onto a PC is tried only on the virtual laptop for | replaced: Install onto any PC, any time (5 Dec), tested as: installed onto the PC's own disk (only after the word ERASE)
 Testing on my laptops can be done both ways: starting from t | rule
 Drivers page in the Control Panel (PLAN item 2): shows which | test: the Drivers page lists every part and its driver
 The Council writes its own pages straight into main (PLAN.md | rule
@@ -209,3 +209,4 @@ More documentation: before the first flash, an Error book, a | test: every guide
 21 guides in recipe/docs (Start here, Flashing, Rescue, First | test: every guide is there and works; the guides: on the system; 'this confused me'; the practice room
 doas report and doas task (5 Dec, 00:18): left to the Finis | rule
 the guards can't be switched off on SPELL > Startup (mask-la | test: the Startup page can't switch the guards off; slow ransomware: a program scrambling my files; Alt+F2 ... Alt+F6: a login on each text screen
+Install onto any PC, any time (Aaryan, 5 Dec 18:03; replace | test: Install onto this PC: offered on every PC; installed onto the PC's own disk (only after the word ERASE)

@@ -21,13 +21,13 @@ disks() {
         echo "/dev/$n|$gb GB|$($bb cat "$b/device/model" 2>/dev/null | $bb tr -s ' ')"
     done
 }
-# Only on the virtual laptop (the Auditor, 4 Dec): on the Dell and the Asus GOLEM2.0 lives on the pendrive, so
-# Install is hidden there and refuses to run (a laptop whose maker says QEMU is GitHub's virtual laptop).
-allowed() { $bb grep -qi qemu /sys/class/dmi/id/sys_vendor 2>/dev/null; }
+# On every PC (Aaryan, 5 Dec: "install golem anytime I feel like it, on any PC"; replaces the 24 Nov
+# pendrive-only decision). The safety is the disk list (never the one GOLEM2.0 runs from, never a USB
+# drive) and the word ERASE.
 case "$1" in
-    allowed) allowed && echo "Install is allowed here (the virtual laptop)." || { echo "Install isn't offered on this laptop: GOLEM2.0 lives on the pendrive."; exit 1; }; exit 0 ;;
+    allowed) echo "Install is offered on this PC."; exit 0 ;;
     disks) disks; exit 0 ;;
-    to) allowed || { say "Nothing done: Install is only for the virtual laptop. On this laptop GOLEM2.0 lives on the pendrive."; exit 1; } ;;
+    to) ;;
     *) say "Use: golem-install disks | golem-install to /dev/X ERASE"; exit 1 ;;
 esac
 dev=$2

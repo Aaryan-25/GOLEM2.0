@@ -12,10 +12,10 @@ common: Lock after 5, 10, 15 or 30 minutes, or never; switch off.
 note: The lock only hides the screen behind its own lock screen: everything you left running keeps running (an update, a download, Echo). Your start password opens it.
 stamp: 73f772f0077b
 === install
-simple: Puts GOLEM2.0 onto a PC's own disk, erasing that disk. Shown only on the virtual test laptop: on your Dell and Asus GOLEM2.0 lives on the pendrive.
-common: Nothing, on your own laptops.
-note: It asks for the word ERASE before touching a disk, and never offers the pendrive or USB drives.
-stamp: 23735f5235e4
+simple: Puts GOLEM2.0 onto this PC's own disk, erasing that whole disk (Windows too). Your password, settings and files come along.
+common: Choose the PC's disk, type ERASE, wait, then start without the pendrive.
+note: It never offers the pendrive or USB drives, and does nothing without the word ERASE in capitals. GOLEMBOX (the Golem Key app, the packs) stays on the pendrive: keep it as your rescue. Updates work the same on the PC.
+stamp: 06c4e432ffb7
 === password
 simple: Your one password: it opens your locked rooms at every start, your login, admin (doas) and the lock screen.
 common: Change it (type the old one, then the new one twice).
