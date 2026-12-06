@@ -298,11 +298,14 @@ lantern.show)
     txt "Records" "/home/.lantern" "Plain readable files: every lookup, USB devices and panics (admin only)." ;;
 lantern.do)
     case $act in
-        toggle) if [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ]; then /usr/local/bin/lantern dark; else /usr/local/bin/lantern lit; fi ;;
+        toggle) w=lit; [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] && w=dark
+                # (lighting starts helpers that live on, like dnsmasq: they mustn't hold the menu's pipe open, or the
+                # menu waits for ever and the row seems dead. Their words go to a file; the last line comes back.)
+                /usr/local/bin/lantern $w </dev/null >/run/golem/lantern/said.txt 2>&1; $bb tail -n 1 /run/golem/lantern/said.txt ;;
         allow\ *|always\ *|no\ *) /usr/local/bin/lantern usb $act ;;
         blocklist) /usr/local/bin/lantern blocklist "$(cycle lantern_blocklist "on off")" ;;
         vpn\ *) if [ "$($bb cut -d' ' -f1 /run/golem/lantern/vpn 2>/dev/null)" = "${act#vpn }" ]; then /usr/local/bin/lantern vpn off
-                else /usr/local/bin/lantern vpn on "${act#vpn }"; fi ;;
+                else /usr/local/bin/lantern vpn on "${act#vpn }" </dev/null >/run/golem/lantern/said.txt 2>&1; $bb tail -n 1 /run/golem/lantern/said.txt; fi ;;
         vpnadd) /usr/local/bin/lantern vpn add "$in" ;;
         block|unblock) /usr/local/bin/lantern $act "$in" ;;
     esac ;;

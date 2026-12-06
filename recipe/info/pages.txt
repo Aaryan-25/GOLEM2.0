@@ -55,7 +55,7 @@ stamp: 44e8f28a56cb
 simple: The door to the internet and the USB ports: dark at every start, lit when you choose.
 common: Light it; go dark; allow a waiting USB device; switch your VPN on.
 note: See the Lantern's own Info (the part) for everything it stops: lookups around it, hidden lookup servers, addresses nobody looked up.
-stamp: f9bb5eabd043
+stamp: a58a1e303fbe
 === live
 simple: Every connection open right now: which site, which company and country, which program, how much.
 common: Look again; read the records of past connections.

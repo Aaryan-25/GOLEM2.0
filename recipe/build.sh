@@ -363,6 +363,9 @@ echo "== Step 5: add you"
 HASH=$(openssl passwd -6 arise)
 echo "lilgolemwitch:x:1000:1000:Lil Golem:/home/lilgolemwitch:/usr/local/bin/sh" >> "$ROOT/etc/passwd"
 echo "lilgolemwitch:x:1000:" >> "$ROOT/etc/group"
+# Her groups: sound (audio), the graphics chip's drawing node (video, render: or Mesa falls back to the processor).
+for g in audio video render; do grep -q "^$g:" "$ROOT/etc/group" || continue
+    sed -i "/^$g:/{s/:\$/:lilgolemwitch/;t;/lilgolemwitch/!s/\$/,lilgolemwitch/}" "$ROOT/etc/group"; done
 touch "$ROOT/etc/shadow"
 sed -i '/^root:/d' "$ROOT/etc/shadow"; echo "root:!:20000:0:99999:7:::" >> "$ROOT/etc/shadow"
 echo "lilgolemwitch:$HASH:20000:0:99999:7:::" >> "$ROOT/etc/shadow"
