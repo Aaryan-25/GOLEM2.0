@@ -1,3 +1,41 @@
+# Handover (6 Dec 2026, 13:10): v1044, Shadow Lantern with Lantern as its desktop (branch `v1044`)
+
+## Where things stand
+- **v1050 (the quick update) was NOT published.** Its cook passed, and the lantern, mask, lab and speed parts passed. It failed on:
+  (1) the start, fate and gada parts: they still expect Echo in the Start panel (I took ECHO out of start-pages);
+  (2) the rooms part: **a changed system file in room B isn't caught at the start**. That's v1042's background
+  start check (batch 4), never tested before because v1042's checks stopped at ftp.gnu.org. Fix it in v1044.
+  Aaryan's Dell stays on v1041.
+- **Lantern in C works** (Aaryan-25/lantern, private): `lantern` (a wlroots 0.19 compositor: one program full screen at a
+  time, keys from lantern.conf, the Windows-key tap, lantern.sock: list/focus/close/show/hide/raise/exec/reload) and
+  `lantern-menu` (the old Golem's sand menu + FATE, from lantern.conf; live pages: `rows CMD` + `do CMD {action}`).
+  Its check runs both in Void on a virtual screen (tests/run.sh) and passes: menu, FATE, MIMIC, a program full screen,
+  the menu over it with CONTINUE, back, close. Pictures on its `screens` branch.
+- **The Needle** (Aaryan-25/needle, private): Lite XL 2.1.8 + needle/core (the CRT screen in its core) + mods; builds on Arch and Fedora.
+
+## v1044: what Aaryan asked for (all of it, nothing short)
+- Lantern replaces the Start panel and the old FATE. Menu (from lantern.conf): CONTINUE (only while a program is open)
+  · LANTERN (the FATE panel) · NEEDLE · INFO · SLUMBER. Esc = back to the program (key set in FATE); close key set in FATE.
+- **No Echo, no GADA** (and the Lab and the cloud stay out). The Needle replaces GADA's terminal and editor.
+- **WAR tab**: the old Lantern and Mask pages, plus **diagnostics with every test possible** (hardware, disks SMART, memory,
+  battery, temperatures, network, drivers, the guards themselves, start, logs).
+- **Every setting** that can exist (Aaryan: "be not short on anything"): the old 56 pages (as live pages calling
+  /usr/local/lib/golem/pages ID show / do), the XP list (112), advanced ones, **Graphics in WEAVE** (which card, driver:
+  Intel / AMD / NVIDIA open / NVIDIA's own downloaded through the Lantern, power), printing (CUPS), etc.
+- **INFO**: a reader in Lantern's look, LEARN (beginner) and BUILD (developer) shelves, F finds, I on a page = its Info.
+- **No password asked** anywhere (doas nopass for the panel's commands). The pendrive's box stays **GOLEMBOX**.
+- Name: **Shadow Lantern** everywhere the user sees. Start: the laptop's logo, then Lantern fades in.
+
+## How (decided)
+- Graphics from Void's packages instead of the trimmed Mesa/SDL build: mesa-dri (every driver), libglvnd, SDL3 (Wayland),
+  wlroots0.19, seatd, libinput, libxkbcommon, xkeyboard-config, dejavu-fonts-ttf, grim, wl-clipboard + diagnostics tools
+  (smartmontools lm_sensors pciutils usbutils dmidecode iw ethtool memtester hdparm nvme-cli acpi) + cups + linux-firmware-nvidia.
+- Lantern and the Needle are vendored into recipe/desktop and recipe/needle (the repos are private; the cook can't clone them).
+- Session: tty1 autologin → `start` → `exec lantern` as lilgolemwitch, seatd from inittab (-g lilgolemwitch),
+  /run/user/1000 made by golem-autologin. golem-input stays (idle/lock/panic/rescue; it reads keys without grabbing).
+  Lantern no longer uses Ctrl+Alt+Backspace (that's GOLEM's rescue key).
+- tests/drive.py's start/fate/gada parts get rewritten for Lantern (lantern.sock + lantern-menu --send + screenshots).
+
 # Handover (6 Dec 2026, 11:45): GOLEM2.0 is now Shadow Lantern
 Branch `v1043` (from `wishes`): v1042 + ftp.gnu.org → mirrors.kernel.org (the cook kept failing on it) + Echo off the
 Start panel + "Shadow Lantern" on the window and the lock screen. Published from main only if every part passes
