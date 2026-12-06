@@ -51,6 +51,11 @@ def fail(why):
     print(seen[-1500:])
     sys.exit(1)
 
+def start_checked():
+    """The Mask's start check runs in the background (since v1042): wait until it's done."""
+    send("i=0; while [ $i -lt 240 ] && ! grep -q mask-checked /run/golem/start-times; do sleep 1; i=$((i+1)); done; echo CHECKDONE-$((40+2))")
+    wait("CHECKDONE-42", timeout=260); wait("$ ")
+
 def ok(what):
     print("OK:", what)
 
@@ -361,6 +366,7 @@ ok("WEAVE > Cloud: the cloud on a page (which laptop is the cloud, join, the tun
 #@ part mask needs online
 # The Mask (item 4): the start check passed, the truth log is chained, system files locked, kernel hardened,
 # the security chip (TPM) recorded the start.
+start_checked()
 send("doas sh -c '/usr/local/bin/mask truth 200 | grep -q \"start check: Every system file is exactly as cooked\" && echo CHECKED-$((40+2))'")
 wait("CHECKED-42", timeout=30, password="arise"); wait("$ ")
 send("doas mask verify"); wait("The truth log is whole", timeout=60, password="arise"); wait("$ ")
@@ -688,6 +694,7 @@ ok("no password is asked for admin commands (Aaryan, 6 Dec); the update key keep
 
 # The boot menu is hidden: a start that finished leaves "trying=0"; after a start that didn't finish, the menu
 # shows by itself (here: the note is set to "trying=1" by hand, then the laptop restarts).
+start_checked()
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo GOOD-$((40+2)); sh /etc/golem/grubenv.sh 1 > /mnt/golem/grubenv; umount /mnt; sync'")
 wait("GOOD-42", timeout=30, password="arise"); wait("$ ")
 send("doas reboot")
