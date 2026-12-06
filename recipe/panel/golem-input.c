@@ -152,7 +152,7 @@ static void lock_screen(void) {
     int f = open("/run/golem/locked", O_WRONLY | O_CREAT | O_TRUNC, 0644); if (f >= 0) close(f);
     struct termios o, n; tcgetattr(t, &o); n = o; n.c_lflag &= ~(ECHO); n.c_lflag |= ICANON;
     for (;;) {
-        dprintf(t, "\033[2J\033[H\n   GOLEM2.0 is locked. Everything you left running keeps running.\n\n   Password: ");
+        dprintf(t, "\033[2J\033[H\n   Shadow Lantern is locked. Everything you left running keeps running.\n\n   Password: ");
         tcflush(t, TCIFLUSH); tcsetattr(t, TCSANOW, &n);
         char pw[256] = {0}; ssize_t r = read(t, pw, sizeof pw - 1);
         tcsetattr(t, TCSANOW, &o);

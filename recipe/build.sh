@@ -238,7 +238,7 @@ for name in awk free uptime; do [ -e "$ROOT/usr/bin/$name" ] || ln -sf busybox "
 # bash (GADA's terminal shell) built from GNU's source, the same version as Void's (5.3), only so it asks the
 # Mask before running a script file it's given ("bash file"), like the toolbox's sh (the Council, 4 Dec).
 BASH_V=bash-5.3; BASH_SUM=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba
-curl -sSfL --retry 3 -o /tmp/$BASH_V.tar.gz https://ftp.gnu.org/gnu/bash/$BASH_V.tar.gz
+curl -sSfL --retry 3 -o /tmp/$BASH_V.tar.gz https://mirrors.kernel.org/gnu/bash/$BASH_V.tar.gz
 got=$(sha256sum /tmp/$BASH_V.tar.gz | cut -d' ' -f1)
 if [ "$BASH_SUM" = PIN_ME ]; then echo "NOT PINNED YET: $BASH_V.tar.gz has fingerprint $got (put it in build.sh)"
 else echo "$BASH_SUM  /tmp/$BASH_V.tar.gz" | sha256sum -c - || exit 1; fi

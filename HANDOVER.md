@@ -1,3 +1,10 @@
+# Handover (6 Dec 2026, 11:45): GOLEM2.0 is now Shadow Lantern
+Branch `v1043` (from `wishes`): v1042 + ftp.gnu.org → mirrors.kernel.org (the cook kept failing on it) + Echo off the
+Start panel + "Shadow Lantern" on the window and the lock screen. Published from main only if every part passes
+(Aaryan asked for something usable at once, 11:40). Next, v1044: the new Lantern (Aaryan-25/lantern) as a Wayland
+compositor in C replacing the Start panel and FATE's drawing, FATE's pages into lantern.conf, the WAR tab (Lantern +
+Mask), the Needle (Aaryan-25/needle) replacing GADA, Echo and GADA removed, the full rename. See DECISIONS.md, 6 Dec late morning.
+
 # Handover (5 Dec 2026, evening): where the Finisher stopped
 
 Read this first, then PLAN.md ("Where I am") and DECISIONS.md. Everything is on the `finisher` branch;

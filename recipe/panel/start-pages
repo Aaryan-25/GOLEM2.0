@@ -8,18 +8,6 @@ page=$1; verb=$2; act=$3
 if [ "$page" = index ]; then cat <<'X'
 CONTINUE|Continue|continue|back text screen shell
 GADA|GADA|gada|editor terminal code
-ECHO|Chat|echochat|ai talk ask echo
-ECHO|Echos|echos|cards persons who
-ECHO|Brains|brains|models shelf download gguf
-ECHO|Permissions|echoperm|allow folders internet commands
-ECHO|Rules|echorules|always rules language
-ECHO|Diaries|diaries|memory wipe
-ECHO|Compare|compare|side by side
-ECHO|Extensions|echoext|skills add-ons
-ECHO|Activity|echoact|truth log
-ECHO|Usage|echousage|memory processor
-ECHO|Saves and carry|echosaves|snapshot carry asus letterbox
-ECHO|The Lab|lab|training learning experiments
 FATE|FATE|fate|control panel settings
 LANTERN|The Lantern|lantern|internet firewall dark lit panic usb blocklist trackers memories
 LANTERN|Who's connected|live|connections sites companies countries programs

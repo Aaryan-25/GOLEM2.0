@@ -20,7 +20,7 @@ if [ ! -s "$KEEP" ]; then
     mkdir -p "$P/libexec/git-core"; for h in git-remote-http git-remote-https; do cp "$R/usr/libexec/git-core/$h" "$P/libexec/git-core/"; done
     mkdir -p "$P/lib/clang"; cp -a "$R/usr/lib/clang/"* "$P/lib/clang/" 2>/dev/null || true    # clangd's own headers
     # gdb from GNU's release (fingerprint-checked), no Python
-    curl -sSfL --retry 3 -o /tmp/gdb.tar.xz "https://ftp.gnu.org/gnu/gdb/gdb-$GV.tar.xz"
+    curl -sSfL --retry 3 -o /tmp/gdb.tar.xz "https://mirrors.kernel.org/gnu/gdb/gdb-$GV.tar.xz"
     echo "$GSUM  /tmp/gdb.tar.xz" | sha256sum -c - >/dev/null || { echo "gdb's source isn't the pinned one"; exit 1; }
     rm -rf /tmp/gdb-$GV; tar -C /tmp -xJf /tmp/gdb.tar.xz
     (cd /tmp/gdb-$GV && mkdir -p b && cd b && ../configure --prefix=/usr --without-python --without-guile --disable-werror \

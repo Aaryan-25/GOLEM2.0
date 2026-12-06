@@ -547,7 +547,7 @@ static void check_alert(void) {
 int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "start")) { PAGES_SH = "/usr/local/lib/golem/start-pages"; start_mode = 1; }
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "panel: can't open the screen: %s\n", SDL_GetError()); return 1; }
-    win = SDL_CreateWindow("GOLEM2.0", 0, 0, SDL_WINDOW_FULLSCREEN);
+    win = SDL_CreateWindow("Shadow Lantern", 0, 0, SDL_WINDOW_FULLSCREEN);
     ren = win ? SDL_CreateRenderer(win, NULL) : NULL;
     if (!ren) { fprintf(stderr, "panel: can't draw: %s\n", SDL_GetError()); return 1; }
     SDL_SetRenderVSync(ren, 1);
