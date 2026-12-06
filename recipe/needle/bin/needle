@@ -10,9 +10,15 @@ for m in "$def"/mods/*; do            # mods added by a system update appear, ne
   n=$(basename "$m"); [ -e "$d/mods/$n" ] || { cp -rL "$m" "$d/mods/$n" && chmod -R u+w "$d/mods/$n"; }
 done
 [ -e "$d/plugins" ] || ln -s mods "$d/plugins"
+# Programs (.so) of the system's mods stay the system's: linked, never copied (a guard like Shadow Lantern's Mask
+# runs only files it knows; a copy in your home would be a stranger). Your own mods' programs are yours.
+for so in "$def"/mods/*/*.so; do
+  [ -e "$so" ] || continue; t="$d/mods/$(basename "$(dirname "$so")")/$(basename "$so")"
+  [ -L "$t" ] || { rm -f "$t"; ln -s "$so" "$t"; }
+done
 if [ "${1:-}" = --safe ]; then shift; LITE_USERDIR=$(mktemp -d); else LITE_USERDIR="$d"; fi
 export LITE_USERDIR
-if [ $# -eq 0 ] && pgrep -x lite-xl >/dev/null; then
+if [ $# -eq 0 ] && command -v pgrep >/dev/null && pgrep -x lite-xl >/dev/null; then
   i3-msg -q '[class="(?i)lite-xl"] focus' 2>/dev/null && exit 0
 fi
 exec lite-xl "$@"

@@ -47,6 +47,8 @@ def fail(why):
     print("FAIL:", why)
     print("---- the last thing on the text port ----")
     print(open("tests-typed.txt").read()[-2500:])
+    print("---- read but not matched yet ----")
+    print(seen[-1500:])
     sys.exit(1)
 
 def ok(what):
@@ -340,7 +342,7 @@ wait("$ ")
 send("doas sh -c 'cat /home/.lantern/asus/files/golem/docs/a.txt; /usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock ip -4'")
 wait("from-golem", timeout=30, password="arise"); wait("100.64.", timeout=30); wait("$ ")
 ok("the Asus cloud: my own Headscale, the private tunnel (100.64.x address), and a chosen folder synced over it")
-send("doas mask outside"); wait("exactly as the Asus remembers it", timeout=60, password="arise"); wait("$ ")
+send("doas mask outside"); wait("exactly as the Asus remembers it", "The Asus learned this laptop's start room", timeout=60, password="arise"); wait("$ ")
 send("doas sh -c 'mount /run/golem/rooms/start /mnt && cp /mnt/golem/a.sum /tmp/a.sum && echo x >> /mnt/golem/a.sum && umount /mnt; /usr/local/bin/mask outside; mount /run/golem/rooms/start /mnt && cp /tmp/a.sum /mnt/golem/a.sum && umount /mnt; rm -f /run/golem/alert'")
 wait("start room CHANGED", timeout=60, password="arise"); wait("$ ")
 ok("the outside check: the Asus remembers this pendrive's boot files; a change is caught (and the other way round)")
@@ -657,7 +659,7 @@ ok("a red alert covers the screen and Space x3 dismisses it")
 #@ part start
 # Lantern (v1044): the desktop. It starts by itself after the login on the first screen, as you (not admin);
 # its menu: LANTERN, NEEDLE, INFO, SLUMBER (CONTINUE only while a program is open); everything from lantern.conf.
-send("export XDG_RUNTIME_DIR=/run/user/1000; for i in $(seq 1 40); do pgrep -x lantern-menu >/dev/null && break; sleep 1; done; for p in $(pgrep -x lantern-desktop) $(pgrep -x lantern-menu); do stat -c %U /proc/$p; done | sort -u | sed 's/^/OWNER-42=/'")
+send("export XDG_RUNTIME_DIR=/run/user/1000; for i in $(seq 1 40); do /usr/local/bin/busybox pgrep -x lantern-menu >/dev/null && break; sleep 1; done; for p in $(/usr/local/bin/busybox pgrep -x lantern-desktop) $(/usr/local/bin/busybox pgrep -x lantern-menu); do stat -c %U /proc/$p; done | sort -u | sed 's/^/OWNER-42=/'")
 if wait("OWNER-42=lilgolemwitch", "OWNER-42=root", timeout=90) != "OWNER-42=lilgolemwitch":
     send("cat /run/user/1000/lantern.log | tail -n 20"); wait("$ "); fail("Lantern didn't start by itself as you after the login")
 wait("$ ")
@@ -686,7 +688,7 @@ ok("no password is asked for admin commands (Aaryan, 6 Dec); the update key keep
 # shows by itself (here: the note is set to "trying=1" by hand, then the laptop restarts).
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo GOOD-$((40+2)); sh /etc/golem/grubenv.sh 1 > /mnt/golem/grubenv; umount /mnt; sync'")
 wait("GOOD-42", timeout=30, password="arise"); wait("$ ")
-send("doas reboot"); wait("ssword:", timeout=30); send("arise")
+send("doas reboot")
 # (the menu shows on the screen and on the text port; the text port is read: the screen's small letters fool the reader)
 r = wait("pick a room", timeout=90, quiet=True)
 menu = "pick a room" if r else screen_text("boot-menu")
@@ -701,13 +703,13 @@ wait("HIDDEN-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot menu is hidden; it showed by itself after a start that didn't finish, and is hidden again after a good start")
 send("grep -o golem.safe=1 /proc/cmdline; ls /run/golem/safe-mode && echo SAFE-$((40+2)); doas /usr/local/lib/golem/pages mods show | grep -c 'SAFE MODE' | sed s/^/SAFEPAGE$((40+2))=/")
 wait("SAFE-42", timeout=30); wait("SAFEPAGE42=1", timeout=30, password="arise"); wait("$ ")
-send("doas reboot"); wait("ssword:", timeout=30); send("arise"); time.sleep(5)
+send("doas reboot"); time.sleep(5)
 login("arise")
 send("ls /run/golem/safe-mode 2>/dev/null || echo NORMAL-$((40+2))"); wait("NORMAL-42", timeout=30); wait("$ ")
 ok("safe mode: picked from the boot menu it starts with every mod off (and says so); the next start is normal again")
 # A missing golem/a.sum (the start room's fingerprint of room A's file list) is a Red alert, never a silent skip.
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && mv /mnt/golem/a.sum /mnt/golem/a.sum.away; umount /mnt; sync'"); wait("$ ", password="arise")
-send("doas reboot"); wait("ssword:", timeout=30); send("arise"); login("arise")
+send("doas reboot"); login("arise")
 send("sleep 35; cat /run/golem/check-failed /run/golem/alerts.log 2>/dev/null; doas sh -c '/usr/local/bin/mask truth 60 | grep \"loader started by itself\" | sed \"s/^/A LOADER STOP: /\"; /usr/local/bin/mask truth 40 | grep -c \"START CHECK COULDN.T RUN\" | sed s/^/NOSUM$((40+2))=/'")
 wait("golem/a.sum) is missing", timeout=90)
 if wait("A LOADER STOP: ", "NOSUM42=", timeout=60, password="arise") == "A LOADER STOP: ": wait("$ "); fail("the start had the program loader stopped (a false alarm): see the line above")
@@ -913,7 +915,7 @@ if r != "Done.":
     fail("update stopped (see tests-typed.txt)")
 wait("$ "); ok("update wrote this version into room B, locked with the same password")
 
-send("doas reboot"); wait("ssword:", timeout=30); send("golemtest")
+send("doas reboot")
 # A wrong password at the start opens nothing and just asks again (the first flash's safety check: never locked out).
 wait("your password:", timeout=400); send("not-my-password")
 if wait("wrong password", "login:", timeout=240) != "wrong password": fail("a wrong password opened the rooms (or wasn't refused)")
@@ -936,7 +938,6 @@ ok("loading a save never rolls the truth log back: what happened after the save 
 
 # The Mask's start check: a system file changed without an update -> it goes back to the other room.
 send("doas sh -c '/usr/local/bin/mask unlock >/dev/null; echo x >> /usr/local/bin/laptop; /usr/local/bin/busybox reboot'")
-wait("ssword:", timeout=30); send("golemtest")
 wait("your password:", timeout=400); send("golemtest")
 # (the check runs in the background since v1042: the login may show first; the restart comes once it's done)
 r = wait("Going back to room a", "your password:", timeout=400, quiet=True)
