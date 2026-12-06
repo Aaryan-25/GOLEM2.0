@@ -245,3 +245,4 @@ Two Lanterns, one name each: in Shadow Lantern the desktop's | rule
 Nothing short in the panel (6 Dec, v1044): SPELL > Advanced  | test: SPELL > Advanced
 Mesa without LLVM again (6 Dec, v1044): Void's Mesa needs LL | rule
 Lantern on a laptop without a graphics driver (6 Dec, v1044) | rule
+The boot note waits for the start check (6 Dec, v1044): the  | test: the boot menu is hidden

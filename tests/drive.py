@@ -53,7 +53,7 @@ def fail(why):
 
 def start_checked():
     """The Mask's start check runs in the background (since v1042): wait until it's done."""
-    send("i=0; while [ $i -lt 240 ] && ! grep -q mask-checked /run/golem/start-times; do sleep 1; i=$((i+1)); done; echo CHECKDONE-$((40+2))")
+    send("i=0; while [ $i -lt 240 ] && ! grep -q start-marked /run/golem/start-times; do sleep 1; i=$((i+1)); done; echo CHECKDONE-$((40+2))")
     wait("CHECKDONE-42", timeout=260); wait("$ ")
 
 def ok(what):
@@ -487,7 +487,6 @@ type_keys("printf 'GAPVAR=term42' > ~/termmade.sh\n"); time.sleep(6)
 term_shown = screen_text("needle-terminal")
 send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh")
 if wait("the Mask stopped", "No such file", "can't open", timeout=30) != "the Mask stopped":
-    global seen
     wait("$ "); seen = ""; send("tail -n 25 /run/user/1000/lantern.log; lantern-menu --ctl list; ls -la ~/.config/shadow/needle/mods/terminal/")
     wait("NOTHING-MATCHES-THIS", timeout=10, quiet=True); print("---- Lantern's log ----"); print(seen)
     print("---- the Needle's screen (read from the picture) ----"); print(term_shown)
