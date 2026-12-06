@@ -487,7 +487,9 @@ type_keys("printf 'GAPVAR=term42' > ~/termmade.sh\n"); time.sleep(6)
 term_shown = screen_text("needle-terminal")
 send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh")
 if wait("the Mask stopped", "No such file", "can't open", timeout=30) != "the Mask stopped":
-    wait("$ "); send("tail -n 15 /run/user/1000/lantern.log; lantern-menu --ctl list; echo LOG-$((40+2))"); wait("LOG-42", timeout=20)
+    global seen
+    wait("$ "); seen = ""; send("tail -n 25 /run/user/1000/lantern.log; lantern-menu --ctl list; ls -la ~/.config/shadow/needle/mods/terminal/")
+    wait("NOTHING-MATCHES-THIS", timeout=10, quiet=True); print("---- Lantern's log ----"); print(seen)
     print("---- the Needle's screen (read from the picture) ----"); print(term_shown)
     fail("the Needle's terminal didn't write the file (see Lantern's log and the Needle's screen above)")
 wait("$ ")
@@ -696,7 +698,11 @@ ok("no password is asked for admin commands (Aaryan, 6 Dec); the update key keep
 # shows by itself (here: the note is set to "trying=1" by hand, then the laptop restarts).
 start_checked()
 send("doas sh -c 'mount -t vfat /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo GOOD-$((40+2)); sh /etc/golem/grubenv.sh 1 > /mnt/golem/grubenv; umount /mnt; sync'")
-wait("GOOD-42", timeout=30, password="arise"); wait("$ ")
+if wait("GOOD-42", timeout=30, quiet=True) != "GOOD-42":
+    seen = ""; send("doas sh -c 'cat /run/golem/start-times; mount -t vfat -o ro /run/golem/rooms/start /mnt; cat /mnt/golem/grubenv | tr -d \"#\" | head -c 300; umount /mnt; grep -i grub /run/golem/*.log 2>/dev/null | tail -n 5'")
+    wait("NOTHING-MATCHES-THIS", timeout=10, quiet=True); print(seen)
+    fail("the start didn't mark itself finished (trying=0) in the boot menu's note")
+wait("$ ")
 send("doas reboot")
 # (the menu shows on the screen and on the text port; the text port is read: the screen's small letters fool the reader)
 r = wait("pick a room", timeout=90, quiet=True)
