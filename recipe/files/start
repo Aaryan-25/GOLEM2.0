@@ -338,11 +338,12 @@ vol=$($bb grep '^volume=' /etc/golem/settings.conf 2>/dev/null | $bb cut -d= -f2
 /usr/local/bin/mask harden >/dev/null 2>&1
 # The boot menu's note: this start finished, so the menu stays hidden next time (the Council, 4 Dec).
 # (In the background: the Mask's start check may still hold the start room; written as soon as it lets go.)
-(i=0; $bb mkdir -p /run/golem/start-room
+(i=0; $bb mkdir -p /run/golem/start-note
 while [ $i -lt 300 ] && ! $bb grep -q mask-checked /run/golem/start-times; do $bb sleep 1; i=$((i + 1)); done   # fixed: the start check takes a minute on a slow pendrive; 5 to spare
-$bb mount -t vfat /run/golem/rooms/start /run/golem/start-room 2>/dev/null && {
-    [ -f /run/golem/start-room/golem/grubenv ] || [ -d /run/golem/start-room/golem ] && $bb sh /etc/golem/grubenv.sh 0 "$(/usr/local/bin/golem-setting mods_safe_key)" > /run/golem/start-room/golem/grubenv
-    $bb umount /run/golem/start-room; stamp start-marked; }) </dev/null &
+n=0; until $bb mount -t vfat /run/golem/rooms/start /run/golem/start-note 2>/dev/null || [ $n -ge 30 ]; do $bb sleep 1; n=$((n + 1)); done   # fixed: half a minute if another reader has it
+$bb mountpoint -q /run/golem/start-note && {   # (its own place: never another's half-listed mount)
+    [ -f /run/golem/start-note/golem/grubenv ] || [ -d /run/golem/start-note/golem ] && $bb sh /etc/golem/grubenv.sh 0 "$(/usr/local/bin/golem-setting mods_safe_key)" > /run/golem/start-note/golem/grubenv
+    $bb umount /run/golem/start-note; stamp start-marked; }) </dev/null &
 # The data room's lock header, copied outside the system rooms (the start room and GOLEMBOX; only when it changed).
 /usr/local/bin/golem-roomheader >/dev/null 2>&1 &     # (in the background: it may test a strong lock, a second)
 stamp end

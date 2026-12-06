@@ -195,11 +195,12 @@ outside)
     TS="/usr/bin/tailscale --socket=/run/golem/lantern/tailscaled.sock"; L=/etc/golem/lantern
     if [ -e "$L/asus-is-me" ]; then ip=$($TS ip -4 2>/dev/null | /usr/bin/head -n 1); else ip=$($TS ip -4 asus 2>/dev/null | /usr/bin/head -n 1); fi
     [ -n "$ip" ] || { echo "The Asus isn't reachable: no outside check now."; exit 2; }
-    host=$($bb hostname); W=/run/golem/outside; $bb mkdir -p "$W" /run/golem/start-room
-    # This laptop's start room, as it is now (what lives outside the lock).
-    $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
-    (cd /run/golem/start-room && /usr/bin/find . -type f ! -name room.cfg ! -name fallback ! -name grubenv | $bb sort | while read -r f; do $bb sha256sum "$f"; done) > "$W/now.txt"
-    $bb umount /run/golem/start-room 2>/dev/null
+    host=$($bb hostname); W=/run/golem/outside; SR=/run/golem/outside-room; $bb mkdir -p "$W" "$SR"
+    # This laptop's start room, as it is now (what lives outside the lock), in its own place; never a half list.
+    i=0; until $bb mount -t vfat -o ro /run/golem/rooms/start "$SR" 2>/dev/null; do
+        i=$((i + 1)); [ $i -ge 30 ] && { echo "The start room is busy: no outside check now."; exit 2; }; $bb sleep 1; done   # fixed: half a minute for the start's own writers to finish
+    (cd "$SR" && /usr/bin/find . -type f ! -name room.cfg ! -name fallback ! -name grubenv | $bb sort | while read -r f; do $bb sha256sum "$f"; done) > "$W/now.txt"
+    $bb umount "$SR" 2>/dev/null
     [ -e "$M/learn" ] || [ -e "$M/learn-outside" ] && echo learn >> "$W/now.txt"
     R="rsync://$ip/golem"
     # 1. The Asus keeps this laptop's good fingerprints: compare with them (the first time, and after an

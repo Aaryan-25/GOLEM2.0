@@ -247,3 +247,4 @@ Mesa without LLVM again (6 Dec, v1044): Void's Mesa needs LL | rule
 Lantern on a laptop without a graphics driver (6 Dec, v1044) | rule
 The boot note waits for the start check (6 Dec, v1044): the  | test: the boot menu is hidden
 The boot note isn't part of the outside check (6 Dec, v1044) | rule
+Each reader of the start room has its own mount point (6 Dec | test: the Asus cloud
