@@ -243,3 +243,4 @@ v1043: something usable at once (v1042 + the GNU mirror fix  | rule
 Others' code and our other projects: vendor/ folders (stb, l | rule
 Two Lanterns, one name each: in Shadow Lantern the desktop's | rule
 Nothing short in the panel (6 Dec, v1044): SPELL > Advanced  | test: SPELL > Advanced
+Mesa without LLVM again (6 Dec, v1044): Void's Mesa needs LL | rule

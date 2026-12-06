@@ -4,6 +4,8 @@
 # Everything it shows comes from ~/.config/shadow/lantern.conf (made from the starter the first time).
 XDG_RUNTIME_DIR=/run/user/$(id -u); export XDG_RUNTIME_DIR
 [ -d "$XDG_RUNTIME_DIR" ] || { echo "No $XDG_RUNTIME_DIR: log out and in again"; exit 1; }
+# Our own Mesa (graphics.sh) lives in /usr/local: its GBM first, its EGL for glvnd.
+export LD_LIBRARY_PATH=/usr/local/lib __EGL_VENDOR_LIBRARY_DIRS=/usr/local/share/glvnd/egl_vendor.d
 export LIBSEAT_BACKEND=seatd LANTERN_INFO=/usr/local/share/lantern/info LANTERN_ALERT_FILE=/run/golem/alert LANTERN_SPEED_LOG=/run/golem/speed.log
 export LANTERN_ALERT_CLEAR="doas -n /usr/local/bin/busybox rm -f /run/golem/alert"
 l=$(/usr/local/bin/busybox grep '^kbd_layout=' /etc/golem/settings.conf 2>/dev/null | /usr/local/bin/busybox cut -d= -f2)

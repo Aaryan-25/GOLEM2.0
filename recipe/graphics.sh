@@ -1,14 +1,36 @@
 #!/bin/sh
 # Builds GOLEM2.0's graphics from source code, with only what's on our lists:
-#   (v1044) Void's own Mesa with every driver, SDL3 with Wayland and wlroots come from parts.txt; here:
+#   Mesa  (talks to the graphics chip): the drivers in graphics-drivers.txt, without the big LLVM helper
+#         (Void's own Mesa needs LLVM: 200 MB more than the 1 GB system room holds), for Wayland and glvnd
+#   (v1044) SDL3 with Wayland and wlroots come from parts.txt; here also:
 #   Lantern (desktop/: the compositor and its menu), the Needle (Lite XL + needle/), golem-input, the letters
 # Everything goes into /usr/local, so it's clearly ours and separate from Void's parts.
 set -e
 ROOT=$1; HERE=$(pwd); J=$(nproc)
 
-echo "-- graphics: Void's own Mesa (every driver), SDL3 (Wayland) and wlroots are in parts.txt; their headers here (kitchen only)"
+echo "-- graphics cooking tools and headers (kitchen only)"
 xbps-install -y meson ninja pkg-config git python3 wlroots0.19-devel wayland-devel wayland-protocols libxkbcommon-devel \
-    SDL3-devel MesaLib-devel libglvnd-devel freetype-devel pcre2-devel lua54-devel >/dev/null
+    SDL3-devel MesaLib-devel libglvnd-devel freetype-devel pcre2-devel lua54-devel \
+    python3-Mako python3-yaml python3-packaging bison flex libdrm-devel expat-devel zlib-devel libzstd-devel eudev-libudev-devel >/dev/null
+
+echo "-- Mesa: only the drivers in graphics-drivers.txt, no LLVM"
+MESA=mesa-23.3.6   # the last version whose Intel driver builds without the big LLVM helper
+curl -sSfL --retry 3 -o /tmp/$MESA.tar.xz https://archive.mesa3d.org/$MESA.tar.xz
+echo "cd3d6c60121dea73abbae99d399dc2facaecde1a8c6bd647e6d85410ff4b577b  /tmp/$MESA.tar.xz" | sha256sum -c -   # stop if the source was changed
+tar -xJf /tmp/$MESA.tar.xz -C /tmp
+DRIVERS=$(sed 's/#.*//' graphics-drivers.txt | tr -s ' \n' ',' | sed 's/^,//; s/,$//')
+echo "Mesa drivers: $DRIVERS"
+(cd /tmp/$MESA && meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
+    -Dplatforms=wayland -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dglvnd=true -Dopengl=true -Dgles1=disabled -Dgles2=enabled \
+    -Dgallium-drivers="$DRIVERS" -Dvulkan-drivers= -Dllvm=disabled -Dshared-llvm=disabled \
+    -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled \
+    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=disabled -Dmicrosoft-clc=disabled \
+    -Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
+    -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=disabled >/tmp/mesa-setup.log 2>&1) \
+    || { tail -n 40 /tmp/mesa-setup.log; exit 1; }
+ninja -C /tmp/$MESA/build -j"$J" >/tmp/mesa-build.log 2>&1 || { tail -n 60 /tmp/mesa-build.log; exit 1; }
+DESTDIR="$ROOT" ninja -C /tmp/$MESA/build install >/dev/null
+echo "Mesa added: $(du -sh "$ROOT/usr/local/lib/dri" | cut -f1) of drivers; $(ls "$ROOT/usr/local/share/glvnd/egl_vendor.d")"
 
 echo "-- GOLEM's letters (the Council, 3 Dec), each pinned and fingerprint-checked; their licences go with them"
 #   Grenze Gotisch Black (Omnibus-Type, OFL): everywhere.  Cutive Mono (OFL): GADA's code.

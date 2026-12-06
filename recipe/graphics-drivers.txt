@@ -1,6 +1,7 @@
 # Graphics drivers built into GOLEM2.0 (Mesa). One per line.
-# Other brands (AMD, NVIDIA) are downloaded when a PC needs them (later).
+# AMD's drivers need LLVM (too big for the system room): AMD draws with the processor for now.
 
 iris       # Intel graphics, 2015 and newer (the Dell's HD 500, the Asus's UHD 630)
 crocus     # older Intel graphics (2008-2014)
+nouveau    # NVIDIA's open driver (when nouveau is switched on, WEAVE > Graphics)
 swrast     # the fallback: the processor draws when there's no driver (slower; the panel picks lighter animations)

@@ -44,8 +44,8 @@ hunspell-en_US         # its English dictionary
 harfbuzz               # joins Hindi/Sanskrit letters for the panel and GADA; 📝 taken from HarfBuzz
 bash                   # GADA's terminal shell (the Council: bash by default; the toolbox's sh stays for scripts)
 openssl                # signing updates with my own key (golem-key)
-# v1044: Lantern, the desktop (a Wayland compositor), and the Needle: Void's graphics with every driver
-mesa mesa-dri libglvnd SDL3 wlroots0.19 seatd libinput libxkbcommon xkeyboard-config wayland grim wl-clipboard
+# v1044: Lantern, the desktop (a Wayland compositor), and the Needle: Void's wlroots, SDL3 and glvnd (Mesa is built in graphics.sh)
+libglvnd SDL3 wlroots0.19 seatd libinput libxkbcommon xkeyboard-config wayland grim wl-clipboard
 freetype pcre2 lua54    # (NVIDIA's firmware: doas laptop find downloads it when nouveau is switched on)
 # WAR > Diagnostics: every test
 smartmontools lm_sensors pciutils usbutils dmidecode iw ethtool memtester hdparm nvme-cli acpi
