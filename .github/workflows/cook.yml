@@ -69,9 +69,5 @@ jobs:
             out/engine-received.txt
             out/parts-received.txt
             out/engine-received.txt
-            out/echo-pack.tar.xz
-            out/echo-pack.sha256
-            out/gada-pack.tar.xz
-            out/gada-pack.sha256
             out/map-cooked.txt
           compression-level: 0
