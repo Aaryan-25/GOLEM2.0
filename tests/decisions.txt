@@ -236,3 +236,7 @@ The Start menu is the old Golem's realm (6 Dec, 00:12 and 01 | later
 MEMORIES (6 Dec, 01:05–01:21): looks exactly like the Start | later
 The Lantern's and the Mask's menus: every word and every it | later
 The Needle (6 Dec, 01:27–01:56): it doesn't guard, it chang | later
+GOLEM2.0 is now called Shadow Lantern. The NixOS try-out (Aa | later
+No Echo and no GADA this time. The new Lantern (Aaryan-25/la | later
+The old Lantern and Mask become one tab, WAR, in the new Lan | later
+v1043: something usable at once (v1042 + the GNU mirror fix  | rule
