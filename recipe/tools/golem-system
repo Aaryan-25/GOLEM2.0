@@ -1,0 +1,84 @@
+#!/bin/sh
+# golem-system: SPELL > Advanced. The deeper settings, as Lantern live pages (like Windows' System
+# Properties and its advanced tabs). Every change is kept in /etc/golem and comes back at each start.
+#   golem-system PAGE show         the page's rows (KIND|label|value|action|help)
+#   golem-system PAGE do ACTION    one change; typed text arrives as $PANEL_INPUT
+#   golem-system boot              at the start: apply the kept name, kernel options and blocked drivers
+# PAGE: name kernel drivers hosts environment rooms
+# Runs as admin (Lantern asks doas, no password).
+page=$1; verb=$2; act=$3; in=$PANEL_INPUT
+bb=/usr/local/bin/busybox; G=/etc/golem; ENV=/home/lilgolemwitch/.config/shadow/environment
+row() { echo "row|$1|$2|$3|$4"; }
+ask() { echo "ask|$1|$2|$3|$4"; }
+txt() { echo "text|$1|$2||$3"; }
+# The kernel options offered, each: NAME|/proc/sys path|what it does
+KNOBS="Swappiness|vm/swappiness|How eagerly memory moves to swap. Lower keeps programs in memory.
+Dirty memory (%)|vm/dirty_ratio|How much unsaved data may wait before it is written to disk.
+Magic SysRq|kernel/sysrq|The kernel's rescue keys (Alt+SysRq+...). 0 off, 1 all.
+Kernel log for admin only|kernel/dmesg_restrict|1: only admin reads the kernel's messages.
+Watchdog|kernel/nmi_watchdog|Restarts a frozen laptop. 0 saves a little battery.
+Files open at once|fs/file-max|The most files all programs may have open together.
+Inotify watches|fs/inotify/max_user_watches|How many files programs may watch for changes (editors, builds)."
+
+case "$page.$verb" in
+boot.)
+    [ -s $G/hostname ] && $bb hostname "$(cat $G/hostname)"
+    [ -r $G/kernel.conf ] && while IFS='=' read -r k v; do [ -n "$k" ] && echo "$v" > "/proc/sys/$k" 2>/dev/null; done < $G/kernel.conf
+    true ;;
+name.show)
+    txt "Name now" "$($bb hostname)" "What this laptop calls itself on a network."
+    ask "Change the name" "" rename "Type a new name (letters, digits and -), Enter keeps it." ;;
+name.do)
+    [ "$act" = rename ] && { n=$(echo "$in" | tr -cd 'A-Za-z0-9-'); [ -n "$n" ] || { echo "A name needs letters or digits."; exit 0; }
+        echo "$n" > $G/hostname; $bb hostname "$n"; echo "Now called $n."; } ;;
+kernel.show)
+    echo "$KNOBS" | while IFS='|' read -r n p h; do ask "$n" "$(cat "/proc/sys/$p" 2>/dev/null)" "$p" "$h Type a number, Enter keeps it."; done
+    row "Back to the kernel's own values" "" reset "Forgets the changes here (at the next start)." ;;
+kernel.do)
+    [ "$act" = reset ] && { rm -f $G/kernel.conf; echo "Forgotten. The kernel's own values come back at the next start."; exit 0; }
+    echo "$KNOBS" | cut -d'|' -f2 | grep -qx "$act" || exit 0
+    v=$(echo "$in" | tr -cd '0-9'); [ -n "$v" ] || { echo "Numbers only."; exit 0; }
+    echo "$v" > "/proc/sys/$act" 2>/dev/null || { echo "The kernel didn't take $v."; exit 0; }
+    touch $G/kernel.conf; sed -i "\|^$act=|d" $G/kernel.conf; echo "$act=$v" >> $G/kernel.conf; echo "Set to $v, kept for every start." ;;
+drivers.show)
+    txt "Drivers loaded" "$(wc -l < /proc/modules)" "Parts of the kernel loaded for this laptop's hardware."
+    for m in $(cut -d' ' -f1 /proc/modules | sort | head -n 40); do txt "$m" "" ""; done   # fixed: as many as fit the page
+    for m in $(grep -ho '^blacklist [^ ]*' /etc/modprobe.d/golem-blocked.conf 2>/dev/null | cut -d' ' -f2); do row "Blocked: $m" "unblock" "unblock:$m" "Enter lets it load again (at the next start)."; done
+    ask "Block a driver" "" block "Type a driver's name: it won't load from the next start. For a part that misbehaves." ;;
+drivers.do)
+    case $act in
+    block) m=$(echo "$in" | tr -cd 'A-Za-z0-9_-'); [ -n "$m" ] || exit 0
+        echo "blacklist $m" >> /etc/modprobe.d/golem-blocked.conf; echo "$m won't load from the next start." ;;
+    unblock:*) m=${act#unblock:}; sed -i "/^blacklist $m\$/d" /etc/modprobe.d/golem-blocked.conf; echo "$m may load again." ;;
+    esac ;;
+hosts.show)
+    txt "Names this laptop knows by heart" "" "The hosts file: a name here goes to its address without asking the internet."
+    grep -v '^#' /etc/hosts | grep . | while read -r ip n _; do row "$n" "$ip" "del:$n" "Enter removes it."; done
+    ask "Add a name" "" add "Type: ADDRESS NAME (for example 192.168.1.20 printer)." ;;
+hosts.do)
+    case $act in
+    add) set -- $in; [ -n "$2" ] || { echo "Type an address, a space, then the name."; exit 0; }
+        echo "$1 $2" >> /etc/hosts; echo "Added $2." ;;
+    del:*) n=${act#del:}; sed -i "/[[:space:]]$n\$/d" /etc/hosts; echo "Removed $n." ;;
+    esac ;;
+environment.show)
+    txt "Settings every program reads" "" "Environment variables, set for you when Lantern starts."
+    [ -r $ENV ] && grep '=' $ENV | while IFS= read -r l; do row "${l%%=*}" "${l#*=}" "del:${l%%=*}" "Enter removes it."; done
+    ask "Add one" "" add "Type: NAME=VALUE (for example EDITOR=needle). Applies at the next start of Lantern." ;;
+environment.do)
+    mkdir -p "${ENV%/*}"; touch $ENV; chown 1000:1000 "${ENV%/*}" $ENV   # fixed: uid 1000 is lilgolemwitch
+    case $act in
+    add) n=${in%%=*}; echo "$n" | grep -qE '^[A-Za-z_][A-Za-z0-9_]*$' && [ "$n" != "$in" ] || { echo "Type NAME=VALUE."; exit 0; }
+        sed -i "/^$n=/d" $ENV; echo "$in" >> $ENV; echo "Kept. Programs started from now on see it after Lantern restarts." ;;
+    del:*) sed -i "/^${act#del:}=/d" $ENV; echo "Removed." ;;
+    esac ;;
+rooms.show)
+    here=$(sed -n 's/.*golem\.room=\([ab]\).*/\1/p' /proc/cmdline); here=${here:-a}
+    txt "Running from" "room $here" "Shadow Lantern keeps two system rooms: an update goes into the other one, and a bad start goes back."
+    txt "This version" "$(cat /etc/golem/version 2>/dev/null)" ""
+    txt "Last start check" "$(/usr/local/bin/mask truth 200 2>/dev/null | grep -i 'start check' | tail -n 1 | cut -c1-80)" "Every system file compared with how it was cooked."
+    row "Update from the pendrive or the internet" "" update "Runs update (SPELL > Update has the details)." ;;
+rooms.do)
+    [ "$act" = update ] && { /usr/local/bin/update 2>&1 | tail -n 1; } ;;
+*)  echo "golem-system PAGE show|do ACTION, or golem-system boot. Pages: name kernel drivers hosts environment rooms"; exit 1 ;;
+esac

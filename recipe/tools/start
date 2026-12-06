@@ -10,4 +10,6 @@ l=$(/usr/local/bin/busybox grep '^kbd_layout=' /etc/golem/settings.conf 2>/dev/n
 export XKB_DEFAULT_LAYOUT=${l:-us}
 c=$HOME/.config/shadow; /usr/local/bin/busybox mkdir -p "$c"
 [ -e "$c/lantern.conf" ] || /usr/local/bin/busybox cp /usr/local/share/lantern/lantern.conf "$c/lantern.conf"
+# Settings every program reads (SPELL > Advanced > Environment).
+[ -r "$c/environment" ] && { set -a; . "$c/environment"; set +a; }
 exec /usr/local/bin/lantern-desktop 2>>"$XDG_RUNTIME_DIR/lantern.log"

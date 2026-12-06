@@ -18,8 +18,9 @@ stamp begin
 # Allow saving files on the pendrive.
 $bb mount -o remount,rw /
 
-# Give the computer its name.
+# Give the computer its name (SPELL > Advanced > Name changes it), and the kept kernel options.
 $bb hostname golem
+/usr/local/bin/golem-system boot
 
 # Wake up the hardware: find every device and load its driver
 # (graphics, Wi-Fi, USB, the phone key...).

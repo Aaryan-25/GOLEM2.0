@@ -33,6 +33,7 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | needle/ | **The Needle (v1044)**, from Aaryan-25/needle: `core/` (renwindow.c/.h: the CRT screen in Lite XL's core; patch.py), `default/` (init.lua, crt.conf, the mods: shadow, crt, fate, mods, terminal), `vendor/terminal` (adamharrison/lite-xl-terminal, MIT), `bin/` (needle, needle-crt), `docs/` |
 | tools/golem-diagnose | WAR > Diagnostics: every test as Lantern live pages (overview, hardware, disks, memory, power, heat, network, drivers, guards, start, logs) |
 | tools/golem-graphics | WEAVE > Graphics: the cards, their drivers, NVIDIA's open driver on/off, NVIDIA's own (downloaded on request), offload, power |
+| tools/golem-system | SPELL > Advanced: the laptop's name, kernel settings, drivers loaded and blocked, hosts, environment, rooms and recovery (live pages); `boot` applies the kept ones at each start |
 | tools/golem-set | One setting into /etc/golem/settings.conf (Lantern's rows) |
 | panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, the text screens' look (filter, night light), and the Lantern's panic key (Ctrl+Alt+Esc) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
@@ -362,6 +363,7 @@ repo:recipe/tools/golem-print	-	kitchen	ours
 repo:recipe/tools/golem-roomheader	-	kitchen	ours
 repo:recipe/tools/golem-set	-	kitchen	ours
 repo:recipe/tools/golem-setting	-	kitchen	ours
+repo:recipe/tools/golem-system	-	kitchen	ours
 repo:recipe/tools/guide	-	kitchen	ours
 repo:recipe/tools/lab	-	kitchen	ours
 repo:recipe/tools/lantern	-	kitchen	ours

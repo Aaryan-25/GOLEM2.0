@@ -64,7 +64,7 @@ Only keyboards, mice and headphones are meant for it. Headphones' microphones (c
 recipe/tools/bt, recipe/files/bt-dbus.conf, recipe/panel/pages (bluetooth). Tests: tests/drive.py "Bluetooth: off at every start".
 === mask
 files: recipe/tools/mask recipe/mask/law.c recipe/mask/watch.c recipe/mask/ask-mask.h recipe/files/start
-stamp: 622a72b7f073
+stamp: a878bb86f8ce
 simple:
 The Mask is GOLEM2.0's eyes inside: nothing runs or changes without it seeing. The map is the law: nothing runs that isn't on the map.
 How to use: MIMIC > The map answers its questions (a new program: Trusted, Online, Private, Cage or Block; Enter takes the suggested one). SPELL > Truth log shows everything it saw. SPELL > Running lists paused programs.

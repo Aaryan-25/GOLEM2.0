@@ -304,3 +304,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 
 - **Others' code and our other projects:** `vendor/` folders (stb, lite-xl-terminal) are kept as they came and skip GOLEM's layout and number checks; `desktop/` and `needle/` come from Aaryan-25/lantern and Aaryan-25/needle, whose numbers live in lantern.conf and crt.conf, so the numbers check skips them too.
 - **Two Lanterns, one name each:** in Shadow Lantern the desktop's program is `lantern-desktop` (and its menu `lantern-menu`); the WAR guard keeps the command `lantern` (its udev rule, the network helper and the pages call it).
+- **Nothing short in the panel (6 Dec, v1044):** SPELL > Advanced (name, kernel settings, drivers loaded and blocked, hosts, environment, rooms and recovery) and MIMIC > Accessibility (text size, animations, waking, transitions, idle, night light, sounds) join WAR's Diagnostics and WEAVE's Graphics.

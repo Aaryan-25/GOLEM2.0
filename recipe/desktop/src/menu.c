@@ -1597,9 +1597,19 @@ int main(int argc, char **argv) {
                ok = run_cmd(cmd, r->admin, 60, argc > 3 ? argv[3] : "", &out); free(cmd); }
         printf("%s\n", out ? out : ""); return ok ? 0 : 1;
     }
+    if (argc > 2 && !strcmp(argv[1], "--look")) {            /* one look setting: print it, or change it and tell the menu */
+        Conf *c = conf_load(conf_path());
+        if (look_index(argv[2]) < 0) { fprintf(stderr, "no look setting called %s\n", argv[2]); return 1; }
+        if (argc < 4) { const char *v = conf_look(c, argv[2]); printf("%s\n", v ? v : ""); return 0; }
+        char why[256] = "";
+        if (conf_check_look(argv[2], argv[3], why, sizeof why) != 0) { fprintf(stderr, "%s\n", why); return 1; }
+        if (conf_write_look(conf_path(), argv[2], argv[3]) != 0) { fprintf(stderr, "couldn't write %s\n", conf_path()); return 1; }
+        char *rv[] = { argv[0], "--send", "reload", NULL }; send_to_menu(3, rv);
+        printf("%s = %s\n", argv[2], argv[3]); return 0;
+    }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
         puts("lantern-menu: Lantern's sand menu and the FATE panel (started by lantern).\n"
-             "  --send show|slumber|fate [TAB [/ PAGE]]|alert TEXT|reload\n  --check\n  --get ROW\n  --set ROW VALUE");
+             "  --send show|slumber|fate [TAB [/ PAGE]]|alert TEXT|reload\n  --check\n  --get ROW\n  --set ROW VALUE\n  --look KEY [VALUE]");
         return 0;
     }
     srand((unsigned) time(NULL));
