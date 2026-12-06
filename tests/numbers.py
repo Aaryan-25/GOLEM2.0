@@ -13,8 +13,11 @@
 # Use: python3 tests/numbers.py [--list]      (--list: every unmarked number, file:line, to work through)
 import re, sys, subprocess
 
+# theirs: vendor/ folders hold others' code as it came; desktop/ and needle/ are our own other
+# projects (Aaryan-25/lantern, Aaryan-25/needle), whose numbers live in lantern.conf and crt.conf
+THEIRS = ("recipe/desktop/", "recipe/needle/")
 files = [f for f in subprocess.run(["git", "ls-files", "recipe"], capture_output=True, text=True).stdout.split()
-         if re.search(r"\.(c|h)$", f) or f.startswith("recipe/tools/") or f in (
+         if not f.startswith(THEIRS) and re.search(r"\.(c|h)$", f) or f.startswith("recipe/tools/") or f in (
              "recipe/panel/pages", "recipe/panel/start-pages", "recipe/files/start", "recipe/files/udhcpc.script",
              "recipe/files/gada-shellrc", "recipe/panel/golem-watch", "recipe/cage/cage-init", "recipe/unlock/golem-unlock.sh")]
 settings = {}

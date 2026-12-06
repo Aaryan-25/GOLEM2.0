@@ -29,6 +29,11 @@ Written for whoever reads it next: me, a chat, or my own future AI.
 | panel/start-pages | The Start panel's pages (same template): CONTINUE, GADA, ECHO, FATE, MEMORIES, SLUMBER |
 | tools/start, files/profile-start.sh | The Start panel after login on the first text screen (`start` reopens it); FATE opens the Control Panel (password) |
 | panel/pages | The panel's pages (one shell file): `pages index`, `pages ID show`, `pages ID do ACTION`, `pages check` (tests) |
+| desktop/ | **Lantern, the desktop (v1044)**, from Aaryan-25/lantern: `src/lantern.c` (a Wayland compositor on wlroots 0.19: one program full screen at a time, keys from lantern.conf, the Windows-key tap, lantern.sock), `src/menu.c` + `src/conf.c` (lantern-menu: the old Golem's sand menu, FATE, INFO; live pages), `lantern.conf` (Shadow Lantern's: every page), `docs/` (INFO's Lantern guides), `meson.build`; stb_truetype/stb_image come from the pinned stb |
+| needle/ | **The Needle (v1044)**, from Aaryan-25/needle: `core/` (renwindow.c/.h: the CRT screen in Lite XL's core; patch.py), `default/` (init.lua, crt.conf, the mods: shadow, crt, fate, mods, terminal), `vendor/terminal` (adamharrison/lite-xl-terminal, MIT), `bin/` (needle, needle-crt), `docs/` |
+| tools/golem-diagnose | WAR > Diagnostics: every test as Lantern live pages (overview, hardware, disks, memory, power, heat, network, drivers, guards, start, logs) |
+| tools/golem-graphics | WEAVE > Graphics: the cards, their drivers, NVIDIA's open driver on/off, NVIDIA's own (downloaded on request), offload, power |
+| tools/golem-set | One setting into /etc/golem/settings.conf (Lantern's rows) |
 | panel/golem-input.c | Idle (dim after 2 min, lock after 5), key repeat, the text screens' look (filter, night light), and the Lantern's panic key (Ctrl+Alt+Esc) |
 | panel/golem-watch | The red alert: battery low, pendrive almost full, new USB device; `golem-watch alert MSG` |
 | unlock/module-setup.sh, golem-unlock.sh | The starter pack's unlock step: asks your password at every start (screen or text port) and opens the locked system room; on the very first start it locks the room with "arise" first |
@@ -198,6 +203,16 @@ repo:recipe/build.sh	-	kitchen	ours
 repo:recipe/cage/build-cage.sh	-	kitchen	ours
 repo:recipe/cage/build-qemu.sh	-	kitchen	ours
 repo:recipe/cage/cage-init	-	kitchen	ours
+repo:recipe/desktop/docs/BUILD/lantern-conf.md	-	kitchen	ours
+repo:recipe/desktop/docs/LEARN/lantern.md	-	kitchen	ours
+repo:recipe/desktop/lantern.conf	-	kitchen	ours
+repo:recipe/desktop/meson.build	-	kitchen	ours
+repo:recipe/desktop/src/conf.c	-	kitchen	ours
+repo:recipe/desktop/src/conf.h	-	kitchen	ours
+repo:recipe/desktop/src/lantern.c	-	kitchen	ours
+repo:recipe/desktop/src/menu.c	-	kitchen	ours
+repo:recipe/desktop/vendor/stb_image.h	-	kitchen	ours
+repo:recipe/desktop/vendor/stb_truetype.h	-	kitchen	ours
 repo:recipe/docs/backup.md	-	kitchen	ours
 repo:recipe/docs/developer.md	-	kitchen	ours
 repo:recipe/docs/echo-and-lab.md	-	kitchen	ours
@@ -284,6 +299,33 @@ repo:recipe/mask/ask-mask.h	-	kitchen	ours
 repo:recipe/mask/law.c	-	kitchen	ours
 repo:recipe/mask/patch-runner.sh	-	kitchen	ours
 repo:recipe/mask/watch.c	-	kitchen	ours
+repo:recipe/needle/bin/needle	-	kitchen	ours
+repo:recipe/needle/bin/needle-crt	-	kitchen	ours
+repo:recipe/needle/core/patch.py	-	kitchen	ours
+repo:recipe/needle/core/renwindow.c	-	kitchen	ours
+repo:recipe/needle/core/renwindow.h	-	kitchen	ours
+repo:recipe/needle/default/crt.conf	-	kitchen	ours
+repo:recipe/needle/default/init.lua	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/init.lua	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/amber.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/clean.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/dos.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/futuristic.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/green.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/mainframe.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/shadow.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/crt/presets/vintage.conf	-	kitchen	ours
+repo:recipe/needle/default/mods/fate/init.lua	-	kitchen	ours
+repo:recipe/needle/default/mods/mods/init.lua	-	kitchen	ours
+repo:recipe/needle/default/mods/shadow/init.lua	-	kitchen	ours
+repo:recipe/needle/default/mods/terminal/init.lua	-	kitchen	ours
+repo:recipe/needle/docs/lua.md	-	kitchen	ours
+repo:recipe/needle/docs/modding.md	-	kitchen	ours
+repo:recipe/needle/docs/needle.md	-	kitchen	ours
+repo:recipe/needle/vendor/terminal/LICENSE	-	kitchen	ours
+repo:recipe/needle/vendor/terminal/init.lua	-	kitchen	ours
+repo:recipe/needle/vendor/terminal/src/libterminal.c	-	kitchen	ours
+repo:recipe/needle/vendor/terminal/src/lite_xl_plugin_api.h	-	kitchen	ours
 repo:recipe/panel/golem-input.c	-	kitchen	ours
 repo:recipe/panel/golem-watch	-	kitchen	ours
 repo:recipe/panel/letters.h	-	kitchen	ours
@@ -306,8 +348,10 @@ repo:recipe/tools/echoes	-	kitchen	ours
 repo:recipe/tools/friend	-	kitchen	ours
 repo:recipe/tools/gada-get	-	kitchen	ours
 repo:recipe/tools/golem-autologin	-	kitchen	ours
+repo:recipe/tools/golem-diagnose	-	kitchen	ours
 repo:recipe/tools/golem-ext	-	kitchen	ours
 repo:recipe/tools/golem-ext-run	-	kitchen	ours
+repo:recipe/tools/golem-graphics	-	kitchen	ours
 repo:recipe/tools/golem-install	-	kitchen	ours
 repo:recipe/tools/golem-key	-	kitchen	ours
 repo:recipe/tools/golem-look	-	kitchen	ours
@@ -316,6 +360,7 @@ repo:recipe/tools/golem-pack	-	kitchen	ours
 repo:recipe/tools/golem-passwd	-	kitchen	ours
 repo:recipe/tools/golem-print	-	kitchen	ours
 repo:recipe/tools/golem-roomheader	-	kitchen	ours
+repo:recipe/tools/golem-set	-	kitchen	ours
 repo:recipe/tools/golem-setting	-	kitchen	ours
 repo:recipe/tools/guide	-	kitchen	ours
 repo:recipe/tools/lab	-	kitchen	ours

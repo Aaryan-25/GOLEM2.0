@@ -302,3 +302,4 @@ Everything I decided, with the date. Chats never re-argue these; if one seems wr
 - **The old Lantern and Mask become one tab, WAR,** in the new Lantern's FATE. **The Needle** (Aaryan-25/needle: Lite XL with the CRT screen) is the terminal and notepad. **No password is asked** (the Shadow Lantern way).
 - **v1043: something usable at once** (v1042 + the GNU mirror fix + Echo off the Start panel + the name on the window and the lock screen; GADA stays as the terminal until the Needle comes). **v1044: the rest.**
 
+- **Others' code and our other projects:** `vendor/` folders (stb, lite-xl-terminal) are kept as they came and skip GOLEM's layout and number checks; `desktop/` and `needle/` come from Aaryan-25/lantern and Aaryan-25/needle, whose numbers live in lantern.conf and crt.conf, so the numbers check skips them too.

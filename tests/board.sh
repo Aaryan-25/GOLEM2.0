@@ -26,7 +26,7 @@ done
 
 echo "== Code checkers"
 SH=$(git ls-files recipe tests | while read -r f; do head -c 64 "$f" 2>/dev/null | grep -q '^#!.*sh' && echo "$f"; done)
-C=$(git ls-files 'recipe/*.c' 'recipe/*.h')
+C=$(git ls-files 'recipe/*.c' 'recipe/*.h' | grep -v '/vendor/')   # vendor/: others' code, kept as it came
 PY=$(git ls-files '*.py')
 have shellcheck || gate "shellcheck is missing here, so the shell scripts weren't checked (GitHub's check has it). fix: install shellcheck, or run the board on GitHub"
 for t in shfmt clang-format cppcheck pyflakes npx; do have $t || warn "checker missing here, not checked: $t"; done

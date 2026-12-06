@@ -4,7 +4,7 @@
 # logged out) the login asks your password again. Rooms not opened by a password: it always asks.
 bb=/usr/local/bin/busybox
 # Lantern (the desktop) needs your own folder in /run (Wayland's place for its sockets): made here, as admin.
-$bb mkdir -p /run/user/1000 && $bb chown 1000:1000 /run/user/1000 && $bb chmod 700 /run/user/1000
+$bb mkdir -p /run/user/1000 && $bb chown 1000:1000 /run/user/1000 && $bb chmod 700 /run/user/1000   # fixed: uid 1000 is lilgolemwitch; 700 lets only her in
 # Only the first screen (tty1, number 1025 in /proc) logs in by itself; Alt+F2 ... Alt+F6 always ask.
 read -r _ _ _ _ _ _ nr _ < /proc/$$/stat
 if [ "$nr" = 1025 ] && [ -e /dev/mapper/golem-root ] && [ ! -e /run/golem/logged-in-once ]; then   # fixed: 1025 is how Linux numbers the first text screen (tty1), not a choice

@@ -14,17 +14,17 @@ cat1() { cat "$1" 2>/dev/null | head -n1; }
 bat()  { for b in /sys/class/power_supply/BAT*; do [ -d "$b" ] && { echo "$b"; return; }; done; }
 temp_max() {
     m=0; for z in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp*_input; do
-        v=$(cat1 "$z"); [ -n "$v" ] && [ "$v" -gt "$m" ] 2>/dev/null && m=$v; done; echo $((m / 1000))
+        v=$(cat1 "$z"); [ -n "$v" ] && [ "$v" -gt "$m" ] 2>/dev/null && m=$v; done; echo $((m / 1000))   # fixed: the kernel counts millidegrees
 }
 disks() { for d in /sys/block/*; do n=${d##*/}; case $n in loop*|ram*|zram*|dm-*|sr*) continue ;; esac; echo "/dev/$n"; done; }
 problems() {          # every problem found, one line each (the overview shows these first)
     b=$(bat); if [ -n "$b" ]; then
         full=$(cat1 "$b/charge_full" || cat1 "$b/energy_full"); design=$(cat1 "$b/charge_full_design" || cat1 "$b/energy_full_design")
-        [ -n "$full" ] && [ -n "$design" ] && [ "$design" -gt 0 ] && [ $((full * 100 / design)) -lt 60 ] && echo "The battery holds only $((full * 100 / design))% of what it did new"
-        [ "$(cat1 "$b/capacity")" -lt 10 ] 2>/dev/null && [ "$(cat1 "$b/status")" = Discharging ] && echo "The battery is almost empty"
+        [ -n "$full" ] && [ -n "$design" ] && [ "$design" -gt 0 ] && [ $((full * 100 / design)) -lt 60 ] && echo "The battery holds only $((full * 100 / design))% of what it did new"   # fixed: percent; under 60% of its first size a battery is worn
+        [ "$(cat1 "$b/capacity")" -lt 10 ] 2>/dev/null && [ "$(cat1 "$b/status")" = Discharging ] && echo "The battery is almost empty"   # fixed: percent; under 10 the laptop is about to stop
     fi
-    t=$(temp_max); [ "$t" -ge 90 ] && echo "Running hot: ${t}°C"
-    use=$(df -P / | awk 'NR==2 {print $5}' | tr -d %); [ "${use:-0}" -ge 90 ] && echo "The system disk is ${use}% full"
+    t=$(temp_max); [ "$t" -ge 90 ] && echo "Running hot: ${t}°C"   # fixed: degrees C; past 90 a laptop throttles
+    use=$(df -P / | awk 'NR==2 {print $5}' | tr -d %); [ "${use:-0}" -ge 90 ] && echo "The system disk is ${use}% full"   # fixed: percent; past 90 updates and saves start failing
     have smartctl && for d in $(disks); do smartctl -H "$d" 2>/dev/null | grep -qi "FAILED" && echo "$d says it is failing (SMART)"; done
     have golem-install && golem-install check 2>/dev/null | grep -i "missing" | head -n3
     pgrep -x mask-law >/dev/null || echo "The Mask's map law isn't running"
@@ -44,7 +44,7 @@ overview.show)
     txt "Up for" "$(uptime | sed 's/.*up *//; s/, *[0-9]* user.*//')" ""
     row "Run every test" "" all "Every test on every page (a few minutes). The report is saved in your home folder." ;;
 overview.do)
-    [ "$act" = all ] && { f=/home/lilgolemwitch/diagnosis-$(date +%Y-%m-%d-%H%M).txt; "$0" all > "$f" 2>&1; chown 1000:1000 "$f"; echo "Done: $(grep -c '^⚠' "$f") problem(s). Report: ${f##*/}"; } ;;
+    [ "$act" = all ] && { f=/home/lilgolemwitch/diagnosis-$(date +%Y-%m-%d-%H%M).txt; "$0" all > "$f" 2>&1; chown 1000:1000 "$f"; echo "Done: $(grep -c '^⚠' "$f") problem(s). Report: ${f##*/}"; } ;;   # fixed: uid 1000 is lilgolemwitch
 hardware.show)
     txt "Laptop" "$(cat1 /sys/class/dmi/id/sys_vendor) $(cat1 /sys/class/dmi/id/product_name)" ""
     txt "BIOS" "$(cat1 /sys/class/dmi/id/bios_version) ($(cat1 /sys/class/dmi/id/bios_date))" "Its firmware. Updates come from the maker."
@@ -54,10 +54,10 @@ hardware.show)
     have lspci && txt "Parts inside (PCI)" "$(lspci | wc -l)" "Enter on the row below lists them."
     have lsusb && txt "USB devices" "$(lsusb | wc -l)" ""
     row "List every part" "" parts "Every PCI and USB part, with its driver." ;;
-hardware.do) [ "$act" = parts ] && { have lspci && lspci -k | grep -E "^[0-9a-f]|Kernel driver" | paste - - | sed 's/\t\s*Kernel driver in use:/ →/' | tail -n 40; have lsusb && lsusb; } ;;
+hardware.do) [ "$act" = parts ] && { have lspci && lspci -k | grep -E "^[0-9a-f]|Kernel driver" | paste - - | sed 's/\t\s*Kernel driver in use:/ →/' | tail -n 40; have lsusb && lsusb; } ;;   # fixed: lines that fit one page
 disks.show)
     for d in $(disks); do
-        m=$(cat1 /sys/block/${d#/dev/}/device/model); s=$(($(cat1 /sys/block/${d#/dev/}/size) / 2097152))
+        m=$(cat1 /sys/block/${d#/dev/}/device/model); s=$(($(cat1 /sys/block/${d#/dev/}/size) / 2097152))   # fixed: 512-byte sectors in a GiB
         h="?"; have smartctl && h=$(smartctl -H "$d" 2>/dev/null | grep -iE "result|status" | head -n1 | sed 's/.*: *//')
         txt "$d ${m:-disk}" "${s} GB · health: ${h:-unknown}" "SMART: the disk's own report on itself."
         have smartctl && row "  Self-test $d (short, 2 min)" "" "short $d" "The disk checks itself without changing anything."
@@ -66,12 +66,12 @@ disks.show)
     txt "Space" "$(df -h / | awk 'NR==2 {print $5 " used"}')" "" ;;
 disks.do)
     set -- $act
-    case $1 in short) smartctl -t short "$2" | tail -n 3 ;; speed) hdparm -t "$2" 2>&1 | tail -n1 ;; esac ;;
+    case $1 in short) smartctl -t short "$2" | tail -n 3 ;; speed) hdparm -t "$2" 2>&1 | tail -n1 ;; esac ;;   # fixed: the result lines
 memory.show)
     txt "Memory" "$(free -m | awk '/Mem/ {printf "%d MB, %d MB free", $2, $7}')" ""
     txt "Compressed memory (zram)" "$(cat /sys/block/zram0/disksize 2>/dev/null | awk '{printf "%d MB", $1/1048576}')" ""
     have memtester && row "Test 256 MB of memory" "" test "Writes and checks patterns (a few minutes). Errors mean faulty memory." ;;
-memory.do) [ "$act" = test ] && { memtester 256M 1 2>&1 | grep -iE "fail|ok|done" | tail -n 3; echo "memory test finished"; } ;;
+memory.do) [ "$act" = test ] && { memtester 256M 1 2>&1 | grep -iE "fail|ok|done" | tail -n 3; echo "memory test finished"; } ;;   # fixed: the result lines
 power.show)
     b=$(bat)
     if [ -z "$b" ]; then txt "No battery" "" "This PC runs from the wall."
@@ -86,7 +86,7 @@ power.show)
     have acpi && txt "Adapter" "$(acpi -a 2>/dev/null | cut -d: -f2-)" "" ;;
 heat.show)
     for z in /sys/class/thermal/thermal_zone*; do [ -r "$z/temp" ] && txt "$(cat1 "$z/type")" "$(($(cat1 "$z/temp") / 1000))°C" ""; done
-    have sensors && sensors 2>/dev/null | grep -E "°C|RPM" | head -n 12 | while IFS= read -r l; do txt "${l%%:*}" "$(echo "${l#*:}" | awk '{print $1}')" ""; done ;;
+    have sensors && sensors 2>/dev/null | grep -E "°C|RPM" | head -n 12 | while IFS= read -r l; do txt "${l%%:*}" "$(echo "${l#*:}" | awk '{print $1}')" ""; done ;;   # fixed: lines that fit one page
 network.show)
     for n in /sys/class/net/*; do i=${n##*/}; [ "$i" = lo ] && continue
         txt "$i" "$(cat1 "$n/operstate") · $(cat1 "$n/address")" "$( [ -d "$n/wireless" ] && echo Wi-Fi || echo cable/other)"; done
@@ -94,9 +94,9 @@ network.show)
         txt "Wi-Fi signal ($w)" "$(iw dev "$w" link 2>/dev/null | awk '/signal/ {print $2 " dBm"} /SSID/ {print $2}' | paste -sd ' ')" "Closer to 0 is stronger: -50 is great, -80 is weak."; done
     txt "The Lantern" "$(lantern 2>/dev/null | head -n1)" "Lit: the internet is open. Dark: nothing gets out."
     row "Test the connection" "" net "Reaches the router, then a lookup, then the internet (only while the Lantern is lit)." ;;
-network.do) [ "$act" = net ] && { gw=$(ip route | awk '/default/ {print $3; exit}'); [ -n "$gw" ] && ping -c2 -W2 "$gw" >/dev/null 2>&1 && echo "router ✓" || echo "router ✗ (not connected?)"; nslookup github.com 127.0.0.1 >/dev/null 2>&1 && echo "lookup ✓" || echo "lookup ✗"; curl -sS -m 8 -o /dev/null -w "internet ✓ (%{http_code})" https://github.com 2>/dev/null || echo "internet ✗ (Lantern dark?)"; } ;;
+network.do) [ "$act" = net ] && { gw=$(ip route | awk '/default/ {print $3; exit}'); [ -n "$gw" ] && ping -c2 -W2 "$gw" >/dev/null 2>&1 && echo "router ✓" || echo "router ✗ (not connected?)"; nslookup github.com 127.0.0.1 >/dev/null 2>&1 && echo "lookup ✓" || echo "lookup ✗"; curl -sS -m 8 -o /dev/null -w "internet ✓ (%{http_code})" https://github.com 2>/dev/null || echo "internet ✗ (Lantern dark?)"; } ;;   # fixed: seconds to wait for a reply
 drivers.show)
-    if have golem-install; then golem-install check 2>/dev/null | head -n 30 | while IFS= read -r l; do txt "$l" "" ""; done; fi
+    if have golem-install; then golem-install check 2>/dev/null | head -n 30 | while IFS= read -r l; do txt "$l" "" ""; done; fi   # fixed: lines that fit one page
     txt "Firmware" "$(ls /lib/firmware 2>/dev/null | wc -l) families" ""
     txt "Kernel" "$(uname -r)" "" ;;
 guards.show)
@@ -104,18 +104,18 @@ guards.show)
     for p in mask-law mask-watch golem-input golem-guard dnsmasq; do pgrep -x $p >/dev/null && v="running ✓" || v="NOT running ⚠"; txt "$p" "$v" ""; done
     txt "Firewall rules" "$(nft list ruleset 2>/dev/null | grep -c 'drop\|accept') rules" ""
     row "Check every system file" "" files "The Mask's start check, now: every system file against its fingerprint." ;;
-guards.do) [ "$act" = files ] && { mask check 2>&1 | tail -n 3; } ;;
+guards.do) [ "$act" = files ] && { mask check 2>&1 | tail -n 3; } ;;   # fixed: the result lines
 start.show)
     txt "Started" "$(uptime -s 2>/dev/null || cat /proc/uptime | awk '{print int($1/60) " min ago"}')" ""
-    [ -r /run/golem/speed.log ] && tail -n 8 /run/golem/speed.log | while IFS= read -r l; do txt "$l" "" ""; done
+    [ -r /run/golem/speed.log ] && tail -n 8 /run/golem/speed.log | while IFS= read -r l; do txt "$l" "" ""; done   # fixed: lines that fit one page
     txt "Start check" "$(cat /run/golem/start-check 2>/dev/null || echo 'no report')" "" ;;
 logs.show)
-    dmesg -l err,crit,alert,emerg 2>/dev/null | tail -n 12 | while IFS= read -r l; do txt "${l#*] }" "" "From the kernel."; done
-    [ -r /var/log/messages ] && grep -iE "error|fail" /var/log/messages | tail -n 6 | while IFS= read -r l; do txt "$l" "" ""; done
+    dmesg -l err,crit,alert,emerg 2>/dev/null | tail -n 12 | while IFS= read -r l; do txt "${l#*] }" "" "From the kernel."; done   # fixed: as many as fit on the page
+    [ -r /var/log/messages ] && grep -iE "error|fail" /var/log/messages | tail -n 6 | while IFS= read -r l; do txt "$l" "" ""; done   # fixed: as many as fit under the kernel's
     txt "(the newest last)" "" "" ;;
-all.*|all.)
+all.*)
     for p in overview hardware disks memory power heat network drivers guards start logs; do
-        echo "== $p"; "$0" "$p" show | cut -d'|' -f2,3 | tr '|' ':' | sed 's/^/  /'
+        echo "== $p"; "$0" "$p" show | cut -d'|' -f2,3 | tr '|' ':' | sed 's/^/  /'   # fixed: fields 2 and 3 are the label and the value
     done
     "$0" network do net; "$0" disks show >/dev/null ;;
 *) echo "text|Unknown page $page||" ;;

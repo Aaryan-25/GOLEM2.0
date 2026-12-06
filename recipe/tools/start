@@ -2,7 +2,7 @@
 # start: Lantern, Shadow Lantern's desktop (v1044: it replaces the Start panel and the old Control Panel).
 # It starts by itself after you log in on the first text screen; type "start" to start it again.
 # Everything it shows comes from ~/.config/shadow/lantern.conf (made from the starter the first time).
-export XDG_RUNTIME_DIR=/run/user/$(id -u)
+XDG_RUNTIME_DIR=/run/user/$(id -u); export XDG_RUNTIME_DIR
 [ -d "$XDG_RUNTIME_DIR" ] || { echo "No $XDG_RUNTIME_DIR: log out and in again"; exit 1; }
 export LIBSEAT_BACKEND=seatd LANTERN_INFO=/usr/local/share/lantern/info LANTERN_ALERT_FILE=/run/golem/alert
 export LANTERN_ALERT_CLEAR="doas -n /usr/local/bin/busybox rm -f /run/golem/alert"
