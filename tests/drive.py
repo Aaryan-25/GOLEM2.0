@@ -499,7 +499,7 @@ send("printf '' > ~/mine.sh; lantern-menu --ctl exec needle /home/lilgolemwitch/
 type_keys("\n"); time.sleep(2); type_keys("GAPVAR=mine-42"); mon("sendkey ctrl-s"); time.sleep(3)
 send("lantern-menu --ctl close-current; sleep 2; cat ~/mine.sh; echo; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh && echo RAN-MINE-$((40+2))")
 wait("V=mine-42", timeout=30); wait("RAN-MINE-42", timeout=30); wait("$ ")
-send("doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF (you made it): /home/lilgolemwitch/mine.sh -> Trusted\" && grep -q \"^trusted .* /home/lilgolemwitch/mine.sh\" /home/.mask/map.txt && ! grep -q termmade /home/.mask/map.txt && echo AUTOMAP-$((40+2))'")
+send("doas sh -c 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do /usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF (you made it): /home/lilgolemwitch/mine.sh -> Trusted\" && grep -q \"^trusted .* /home/lilgolemwitch/mine.sh\" /home/.mask/map.txt && ! grep -q termmade /home/.mask/map.txt && { echo AUTOMAP-$((40+2)); break; }; sleep 1; done'")   # (the Mask maps it a moment after the save)
 if wait("AUTOMAP-42", timeout=30, quiet=True) != "AUTOMAP-42":
     seen = ""; send("doas sh -c '/usr/local/bin/mask truth 30 | grep -e mine.sh -e termmade; grep -e mine.sh -e termmade /home/.mask/map.txt /home/.mask/origin.txt'")
     wait("NOTHING-MATCHES-THIS", timeout=10, quiet=True); print(seen)
