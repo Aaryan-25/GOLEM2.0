@@ -250,3 +250,4 @@ The boot note isn't part of the outside check (6 Dec, v1044) | rule
 Each reader of the start room has its own mount point (6 Dec | test: the Asus cloud
 Touchpad and the Needle's page keys (6 Dec night, v1074 on t | rule
 The Lantern row lights from the menu; sound and the graphics | rule
+What you type in a Lantern page reaches its admin helper (6  | test: what you type reaches the admin helper
