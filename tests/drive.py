@@ -402,8 +402,10 @@ ok("ransomware stop: a program changing many of my files fast is paused at once 
 send("mkdir -p ~/slow; sh -c 'i=0; while [ $i -lt 40 ]; do head -c 4096 /dev/urandom > ~/slow/$i.txt; sleep 0.4; i=$((i+1)); done' & sleep 25; doas sh -c '/usr/local/bin/mask paused | grep -c \"scram[b]led\" | sed s/^/SCR$((40+2))=/'")
 if wait("SCR42=0", "SCR42=", timeout=60, password="arise") == "SCR42=0": fail("slow ransomware (scrambling a file every 0.4 s) wasn't paused")
 wait("$ ")
-send("doas /usr/local/lib/golem/pages running show | grep -c 'Paused:' | sed s/^/PAUSEDROWS$((40+2))=/")
-if wait("PAUSEDROWS42=0", "PAUSEDROWS42=", timeout=30) == "PAUSEDROWS42=0": fail("SPELL > Running doesn't show the paused program (to let it go on or end it)")
+send("for i in 1 2 3 4 5 6 7 8 9 10; do n=$(doas /usr/local/lib/golem/pages running show | grep -c 'Paused:'); [ $n -gt 0 ] && break; sleep 1; done; echo PAUSEDROWS$((40+2))=$n")
+if wait("PAUSEDROWS42=0", "PAUSEDROWS42=", timeout=40) == "PAUSEDROWS42=0":
+    seen = ""; send("doas /usr/local/bin/mask paused; doas /usr/local/lib/golem/pages running show | head -n 12"); wait("NOTHING-MATCHES-THIS", timeout=8, quiet=True); print(seen)
+    fail("SPELL > Running doesn't show the paused program (to let it go on or end it)")
 wait("$ ")
 send("doas sh -c 'for p in $(/usr/local/bin/mask truth 20 | grep -o \"PAUSED [a-z]* (pid [0-9]*\" | grep -o \"[0-9]*$\"); do /usr/local/bin/mask end $p; done; rm -f /run/golem/alert'; ls ~/slow | wc -l | sed s/^/SLOWFILES$((40+2))=/; rm -rf ~/slow")
 r = wait("SLOWFILES42=", timeout=30, password="arise"); wait("$ ")
