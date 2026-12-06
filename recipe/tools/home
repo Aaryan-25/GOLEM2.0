@@ -1,0 +1,103 @@
+#!/usr/local/bin/sh
+# home: the Needle's front door. A short list in plain words; type a number. Shown each time the Needle's
+# terminal opens (touch ~/.config/shadow/no-home to stop that); type "home" to see it again.
+#   home          the list         home N    straight to choice N
+bb=/usr/local/bin/busybox
+say()  { printf '%s\n' "$*"; }
+ask()  { printf '%s' "$1"; read -r REPLY; }
+line() { say "  ----------------------------------------------------------------"; }
+
+do_online() {
+    say; say "Getting online."
+    doas lantern lit || return
+    doas golem-clock >/dev/null 2>&1 &
+    say; say "Wi-Fi networks around you:"
+    doas wifi list 2>/dev/null | $bb sed 1d > /tmp/home-wifi.$$
+    n=0; while IFS= read -r w; do n=$((n + 1)); say "   $n  $w"; done < /tmp/home-wifi.$$
+    [ $n -gt 0 ] || { say "No Wi-Fi found. A cable or the phone (USB) works too: just plug it in."; return; }
+    ask "Type the network's number (or Enter to skip): "
+    case $REPLY in ''|*[!0-9]*) return ;; esac
+    w=$($bb sed -n "${REPLY}p" /tmp/home-wifi.$$); $bb rm -f /tmp/home-wifi.$$
+    [ -n "$w" ] && doas wifi "$w" && doas golem-clock
+}
+do_update() {
+    say; say "Updating Shadow Lantern. (It downloads the newest tested version, shows what changed and asks you.)"
+    [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || { say "First you need to be online."; do_online; }
+    doas golem-clock >/dev/null 2>&1
+    [ -f /etc/golem/update-key.pub ] || { say; say "Updates need your own update key (made once; it asks a password for it):"; doas golem-key new || return; }
+    doas update online || return
+    ask "Restart now to start the new version? Type y and Enter: "; [ "$REPLY" = y ] && doas reboot
+}
+do_install() {
+    say; say "Install Shadow Lantern onto this PC's own disk."
+    say "Everything on that disk is ERASED (Windows too). Your password, settings and files come along."
+    doas golem-install disks > /tmp/home-disks.$$
+    n=0; while IFS='|' read -r dev size model; do n=$((n + 1)); say "   $n  $dev   $size   $model"; done < /tmp/home-disks.$$
+    [ $n -gt 0 ] || { say "No disk of this PC can be used (at least 8 GB; never the pendrive or a USB drive)."; return; }
+    ask "Type the disk's number (or Enter to stop): "
+    case $REPLY in ''|*[!0-9]*) say "Stopped. Nothing was changed."; return ;; esac
+    dev=$($bb sed -n "${REPLY}p" /tmp/home-disks.$$ | $bb cut -d'|' -f1); $bb rm -f /tmp/home-disks.$$
+    [ -n "$dev" ] || { say "No disk number $REPLY."; return; }
+    say; say "Last chance: $dev will be erased completely."
+    ask "Type ERASE (in capitals) to install, anything else stops: "
+    [ "$REPLY" = ERASE ] || { say "Stopped. Nothing was changed."; return; }
+    doas golem-install to "$dev" ERASE && {
+        say; say "Done. Switch off, take the pendrive out, and start the PC (pick its disk in the boot menu, F12 or Esc)."
+        say "Keep the pendrive: it's your rescue and your Golem Key."; }
+}
+do_page() {
+    $bb mkdir -p ~/pages
+    ask "A name for the new page (Enter: today's date): "; n=${REPLY:-$($bb date +%Y-%m-%d)}
+    case $n in */*) ;; *.*) n=~/pages/$n ;; *) n=~/pages/$n.md ;; esac
+    [ -e "$n" ] || : > "$n"
+    say "Opening $n. Ctrl+S saves; Alt+T comes back to the terminal."
+    needle "$n" >/dev/null 2>&1 &
+}
+do_open_page() {
+    $bb mkdir -p ~/pages; ls ~/pages > /tmp/home-pages.$$ 2>/dev/null
+    n=0; while IFS= read -r p; do n=$((n + 1)); say "   $n  $p"; done < /tmp/home-pages.$$
+    [ $n -gt 0 ] || { say "No pages yet (choice 4 makes one)."; return; }
+    ask "Type the page's number: "; case $REPLY in ''|*[!0-9]*) return ;; esac
+    p=$($bb sed -n "${REPLY}p" /tmp/home-pages.$$); $bb rm -f /tmp/home-pages.$$
+    [ -n "$p" ] && { needle ~/pages/"$p" >/dev/null 2>&1 & }
+}
+help_words() {
+    say; say "The commands, in plain words (type them, then Enter):"
+    say "   home                  this list again"
+    say "   ls                    what's in this folder       cd NAME   go into a folder   cd   go home"
+    say "   cat FILE              show a file                 needle FILE   open it as a page"
+    say "   rm FILE               delete (it goes to the graveyard first: graveyard shows it, graveyard back FILE)"
+    say "   doas lantern lit      go online                   doas lantern dark   go offline"
+    say "   doas wifi list        Wi-Fi around you            doas wifi \"NAME\"    join it"
+    say "   doas update online    update Shadow Lantern       doas reboot / doas poweroff"
+    say "   doas golem-diagnose all   check this laptop       doas golem-clock   fix the clock"
+    say "   COMMAND | tee FILE    run something and keep what it says in FILE"
+    say "Keys: Ctrl+C stops what's running. Up arrow: the last command. Tab: finishes a name."
+    say "      Ctrl+Shift+C / Ctrl+Shift+V copy and paste. Ctrl+Shift+E: this terminal's text onto a page."
+}
+show() {
+    say; line
+    say "   SHADOW LANTERN   $($bb cat /etc/golem/version 2>/dev/null)     $($bb date '+%a %d %b, %H:%M')     Lantern: $($bb cat /run/golem/lantern/state 2>/dev/null || echo dark)"
+    line
+    say "   1  Get online (light the Lantern, pick Wi-Fi)"
+    say "   2  Update Shadow Lantern"
+    say "   3  Install onto this PC"
+    say "   4  A new page (notepad)"
+    say "   5  Open one of my pages"
+    say "   6  Check this laptop (every test)"
+    say "   7  Help: the commands in plain words"
+    say "   0  Just the terminal"
+    line
+}
+run() {
+    case $1 in
+        1) do_online ;; 2) do_update ;; 3) do_install ;; 4) do_page ;; 5) do_open_page ;;   # fixed: the numbers of the list above
+        6) doas golem-diagnose all 2>&1 | $bb tail -n 60 ;;   # fixed: the list's number; the last 60 lines fit a screen
+        7) help_words ;;   # fixed: the list's number
+        *) return 1 ;;
+    esac
+}
+if [ -n "$1" ]; then run "$1"; exit; fi
+show
+ask "Type a number and press Enter: "
+run "$REPLY" || say "(The terminal is yours. Type home to see this list again.)"

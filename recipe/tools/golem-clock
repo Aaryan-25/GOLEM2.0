@@ -1,0 +1,18 @@
+#!/usr/local/bin/sh
+# golem-clock: sets the clock from the internet when it's wrong (a wrong clock makes every secure site fail:
+# "certificate is not yet valid"). It reads only the time a big site states in its answer (the Date line),
+# from GitHub; the reading itself can't be checked by certificate while the clock is wrong, so it changes
+# the clock only by a big jump (more than 5 minutes off) and says so in the truth log.
+# Use: doas golem-clock        (the Lantern runs it by itself each time it's lit)
+bb=/usr/local/bin/busybox
+d=$(/usr/bin/curl -skI -m 15 https://github.com 2>/dev/null | $bb tr -d '\r' | $bb sed -n 's/^[Dd]ate: //p' | /usr/bin/head -n 1)   # fixed: 15 s is plenty for one answer
+[ -n "$d" ] || { echo "Couldn't read the time from the internet (online?)."; exit 1; }
+net=$($bb date -u -D '%a, %d %b %Y %H:%M:%S GMT' -d "$d" +%s 2>/dev/null) || { echo "Couldn't understand the time: $d"; exit 1; }
+here=$($bb date -u +%s); diff=$((net - here)); [ $diff -lt 0 ] && diff=$((-diff))
+if [ $diff -gt 300 ]; then   # fixed: 5 minutes; smaller drifts don't break certificates
+    $bb date -u -s "@$net" >/dev/null && { /usr/bin/hwclock -w -u 2>/dev/null; true; }
+    /usr/local/bin/mask log clock "the clock was $diff s off: set from the internet ($d)" >/dev/null 2>&1
+    echo "The clock was wrong by $((diff / 60)) minutes: set to $($bb date)."
+else
+    echo "The clock is right ($($bb date))."
+fi

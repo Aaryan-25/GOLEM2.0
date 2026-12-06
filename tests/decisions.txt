@@ -251,3 +251,4 @@ Each reader of the start room has its own mount point (6 Dec | test: the Asus cl
 Touchpad and the Needle's page keys (6 Dec night, v1074 on t | rule
 The Lantern row lights from the menu; sound and the graphics | rule
 What you type in a Lantern page reaches its admin helper (6  | test: what you type reaches the admin helper
+A front door for beginners, and a clock that sets itself (6  | test: the Needle's front door

@@ -230,6 +230,7 @@ lit() {
     [ -s "$R/watch.pid" ] && $bb kill -0 "$($bb cat "$R/watch.pid")" 2>/dev/null || {
         "$0" watch </dev/null >/dev/null 2>&1 & echo $! > "$R/watch.pid"; }
     [ -s "$L/sites-online.txt" ] && "$0" rooms >/dev/null 2>&1
+    /usr/local/bin/golem-clock </dev/null >/dev/null 2>&1 &   # (once online: a wrong clock breaks every secure site)
     truth "lit"; echo "The Lantern is lit: you can go online (Wi-Fi, the phone, or a cable)."
     # The cloud starts by itself (Aaryan, 5 Dec 18:16): on the laptop chosen as the cloud, each time the Lantern is
     # lit (it still starts dark at every start). (GOLEM_CLOUD: the cloud lighting the Lantern itself doesn't start it twice.)

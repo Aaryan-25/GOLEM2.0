@@ -28,6 +28,7 @@ if [ "$1" = online ]; then      # download the newest tested release, through th
     [ -f /etc/golem/update-key.pub ] || stop "updates are accepted only if signed with your own key. Make it first: doas golem-key new (nothing was downloaded)."
     URL=${GOLEM_UPDATE_URL:-https://github.com/Aaryan-25/GOLEM2.0/releases/latest/download}   # (the tests point it at the test computer)
     [ "$($bb cat /run/golem/lantern/state 2>/dev/null)" = lit ] || stop "the Lantern is dark. Light the Lantern first (WEAVE > Lantern, or doas lantern lit), then join Wi-Fi, then ask again."
+    /usr/local/bin/golem-clock >/dev/null 2>&1   # (a wrong clock makes GitHub's certificate "not yet valid")
     DL=$WORK/download; $bb rm -rf "$DL"; $bb mkdir -p "$DL" || stop "no space to download."
     echo "Downloading through the Lantern from ${URL%%/releases*} (you'll see it in: lantern records)"
     /usr/bin/curl -sSfL -m 60 -o "$DL/version.txt" "$URL/version.txt" || stop "couldn't download version.txt (is the internet reachable?). Nothing was changed."   # fixed: a minute for a small file

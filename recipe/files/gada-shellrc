@@ -57,3 +57,5 @@ grave() {
 }
 # Jump to a folder by part of its name (the folders you use most come first).
 j() { local d=$(grep -i -- "$1" ~/.local/share/gada/dirs 2>/dev/null | sort | uniq -c | sort -rn | head -n 1 | sed 's/^ *[0-9]* //'); [ -n "$d" ] && cd "$d" || echo "No folder like $1 yet."; }
+# The front door (home): a short numbered list each time the Needle's terminal opens.
+[ -t 0 ] && [ ! -e ~/.config/shadow/no-home ] && /usr/local/bin/home

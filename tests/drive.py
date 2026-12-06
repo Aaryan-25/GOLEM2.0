@@ -667,6 +667,8 @@ if "Swappiness" not in shown: print(shown); fail("SPELL > Advanced: Kernel didn'
 send("PANEL_INPUT=33 doas -n /usr/local/bin/golem-system kernel do vm/swappiness; doas -n sh -c 'cat /proc/sys/vm/swappiness /etc/golem/kernel.conf; /usr/local/bin/golem-system kernel do reset'; lantern-menu --look font_size big; lantern-menu --look font_size; lantern-menu --look font_size normal")
 wait("vm/swappiness=33", timeout=30); wait("font_size = big", timeout=20); wait("big", timeout=20); wait("$ ")
 ok("SPELL > Advanced: the kernel's settings change live and are kept for every start (what you type reaches the admin helper through doas); MIMIC > Accessibility changes Lantern's own look (text size)")
+send("home 7 | head -n 3; home 9; echo HOME-$((40+2))"); wait("The commands, in plain words", timeout=20); wait("HOME-42", timeout=20); wait("$ ")
+ok("home, the Needle's front door: its list in plain words answers (help: the commands in plain words)")
 send("lantern-menu --send info"); time.sleep(5); shown = screen_text("info", prog="lantern-menu")
 if not ("LEARN" in shown and "BUILD" in shown): print(shown); fail("INFO didn't show its LEARN and BUILD shelves")
 ok("FATE in Lantern: every tab; the old pages live in it (Wi-Fi); WAR > Diagnostics; WEAVE > Graphics; INFO's shelves")
