@@ -111,18 +111,14 @@ ok("doas works (admin rights after your password)")
 # except where the lock itself is tested)
 send("doas sh -c '/usr/local/bin/golem-setting set idle_lock never >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'; echo NOLOCK-$((40+2))"); wait("NOLOCK-42", timeout=30); wait("$ ")
 
-# One password per start: the first screen logged in by itself after the unlock (and the Start panel
-# opened there). Close it, so the panel tests below can use the screen.
-send("doas sh -c 'PATH=/usr/local/bin:$PATH; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE \"sh|panel|start\" && echo AUTO-$((40+2)); i=0; while [ $i -lt 30 ] && ! /usr/local/bin/busybox pgrep '^panel$' >/dev/null; do sleep 1; i=$((i+1)); done; sleep 3; true'")
-if wait("AUTO-42", "$ ", timeout=60, password="arise") != "AUTO-42":
-    fail("the first screen didn't log in by itself after the unlock")
+# One password per start: the first screen logged in by itself after the unlock, and Lantern (the desktop)
+# took it: lantern-desktop holds tty1 and its menu runs.
+send("doas sh -c 'PATH=/usr/local/bin:$PATH; i=0; while [ $i -lt 40 ] && ! /usr/local/bin/busybox pgrep ^lantern-menu$ >/dev/null; do sleep 1; i=$((i+1)); done; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qx lantern-desktop && echo AUTO-$((40+2)); true'")
+if wait("AUTO-42", "$ ", timeout=90, password="arise") != "AUTO-42":
+    send("doas tail -n 20 /run/user/1000/lantern.log"); wait("$ ", timeout=30)
+    fail("the first screen didn't log in by itself and start Lantern after the unlock")
 wait("$ ", timeout=60)
-mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(5)     # CONTINUE > Back to where I was
-send("for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|start|sh) echo \"$c $(readlink $p/fd/0)\";; esac; done; echo PS-$((40+2))")
-if wait("PS-42", "panel /dev", timeout=30) != "PS-42":
-    time.sleep(2); fail("the Start panel is still running after closing it (see the list above)")
-wait("$ ")
-ok("one password per start: the first screen logged in by itself after the unlock (its Start panel closed for the tests)")
+ok("one password per start: the first screen logged in by itself after the unlock (Lantern took the screen)")
 
 send("grep -q ' /home ' /proc/mounts && echo DATA-$((40+2))")
 if wait("DATA-42", timeout=60, quiet=True) != "DATA-42":     # (show why, then stop)
@@ -652,7 +648,7 @@ ok("a red alert covers the screen and Space x3 dismisses it")
 #@ part start
 # Lantern (v1044): the desktop. It starts by itself after the login on the first screen, as you (not admin);
 # its menu: LANTERN, NEEDLE, INFO, SLUMBER (CONTINUE only while a program is open); everything from lantern.conf.
-send("export XDG_RUNTIME_DIR=/run/user/1000; for i in $(seq 1 40); do pgrep -x lantern-menu >/dev/null && break; sleep 1; done; for p in $(pgrep -x lantern) $(pgrep -x lantern-menu); do stat -c %U /proc/$p; done | sort -u | sed 's/^/OWNER-42=/'")
+send("export XDG_RUNTIME_DIR=/run/user/1000; for i in $(seq 1 40); do pgrep -x lantern-menu >/dev/null && break; sleep 1; done; for p in $(pgrep -x lantern-desktop) $(pgrep -x lantern-menu); do stat -c %U /proc/$p; done | sort -u | sed 's/^/OWNER-42=/'")
 if wait("OWNER-42=lilgolemwitch", "OWNER-42=root", timeout=90) != "OWNER-42=lilgolemwitch":
     send("cat /run/user/1000/lantern.log | tail -n 20"); wait("$ "); fail("Lantern didn't start by itself as you after the login")
 wait("$ ")
@@ -777,7 +773,7 @@ ok("Install onto this PC: offered on every PC (SPELL > Install onto this PC, doa
 send("doas sh -c '/usr/local/bin/golem-setting set idle_lock 1 >/dev/null; /usr/local/bin/busybox killall -HUP golem-input'"); wait("$ ", password="arise")
 send("printf '%s\\n' 'n=0; while [ $n -lt 150 ]; do n=$((n+1)); echo $n > /tmp/across-lock; sleep 1; done; echo DONE >> /tmp/across-lock' > /tmp/job.sh; doas sh -c 'setsid sh -c \"$(cat /tmp/job.sh)\" < /dev/tty1 > /dev/tty1 2>&1 &'"); wait("$ ", password="arise")
 time.sleep(80)
-send("cat /sys/class/tty/tty0/active; ls /run/golem/locked && echo LOCKSHOWN-$((40+2)); for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0 2>/dev/null)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE 'sh|bash|panel' && echo STILL-$((40+2)); a=$(cat /tmp/across-lock); sleep 3; b=$(cat /tmp/across-lock); [ $b -gt $a ] && echo GOING-$((40+2))")
+send("cat /sys/class/tty/tty0/active; ls /run/golem/locked && echo LOCKSHOWN-$((40+2)); for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0 2>/dev/null)\" = /dev/tty1 ] && cat $p/comm; done | grep -qxE 'sh|bash|panel|lantern-desktop' && echo STILL-$((40+2)); a=$(cat /tmp/across-lock); sleep 3; b=$(cat /tmp/across-lock); [ $b -gt $a ] && echo GOING-$((40+2))")
 wait("tty12", timeout=30); wait("LOCKSHOWN-42", timeout=10)
 if wait("STILL-42", "GOING-42", timeout=20) != "STILL-42": fail("the lock ended the first screen's session")
 wait("GOING-42", timeout=20); wait("$ ")
@@ -933,8 +929,10 @@ ok("loading a save never rolls the truth log back: what happened after the save 
 send("doas sh -c '/usr/local/bin/mask unlock >/dev/null; echo x >> /usr/local/bin/laptop; /usr/local/bin/busybox reboot'")
 wait("ssword:", timeout=30); send("golemtest")
 wait("your password:", timeout=400); send("golemtest")
-r = wait("Going back to room a", "login:", "your password:", timeout=400)
-if r == "login:": fail("a changed system file in room B wasn't caught at the start")
+# (the check runs in the background since v1042: the login may show first; the restart comes once it's done)
+r = wait("Going back to room a", "your password:", timeout=400, quiet=True)
+if r is None: fail("a changed system file in room B wasn't caught at the start")
+if r == "Going back to room a": r = wait("your password:", timeout=400)
 if r == "your password:": send("golemtest")   # it went back and asks again (the "going back" line may only reach the screen); room A is checked below
 login("golemtest")
 send("grep -o 'golem.room=[ab]' /proc/cmdline")

@@ -9,7 +9,7 @@ $bb mountpoint -q /sys  || $bb mount -t sysfs sys /sys
 $bb mountpoint -q /dev  || $bb mount -t devtmpfs dev /dev
 $bb mountpoint -q /run  || $bb mount -t tmpfs run /run
 # The stopwatch (SPEED): how long each part of the start takes (/run/golem/start-times), and the
-# panel's and GADA's open, page and key times (/run/golem/speed.log, written by them as you or admin).
+# Lantern's menu: open, page and key times (/run/golem/speed.log, written by them as you or admin).
 $bb mkdir -p /run/golem; : >> /run/golem/speed.log; $bb chmod 666 /run/golem/speed.log
 : >> /run/golem/pasted; $bb chmod 666 /run/golem/pasted      # (GADA lists files I pasted a lot of text into: "from outside")
 stamp() { echo "$($bb cut -d' ' -f1 /proc/uptime) $1" >> /run/golem/start-times; }

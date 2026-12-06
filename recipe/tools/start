@@ -4,10 +4,10 @@
 # Everything it shows comes from ~/.config/shadow/lantern.conf (made from the starter the first time).
 XDG_RUNTIME_DIR=/run/user/$(id -u); export XDG_RUNTIME_DIR
 [ -d "$XDG_RUNTIME_DIR" ] || { echo "No $XDG_RUNTIME_DIR: log out and in again"; exit 1; }
-export LIBSEAT_BACKEND=seatd LANTERN_INFO=/usr/local/share/lantern/info LANTERN_ALERT_FILE=/run/golem/alert
+export LIBSEAT_BACKEND=seatd LANTERN_INFO=/usr/local/share/lantern/info LANTERN_ALERT_FILE=/run/golem/alert LANTERN_SPEED_LOG=/run/golem/speed.log
 export LANTERN_ALERT_CLEAR="doas -n /usr/local/bin/busybox rm -f /run/golem/alert"
 l=$(/usr/local/bin/busybox grep '^kbd_layout=' /etc/golem/settings.conf 2>/dev/null | /usr/local/bin/busybox cut -d= -f2)
 export XKB_DEFAULT_LAYOUT=${l:-us}
 c=$HOME/.config/shadow; /usr/local/bin/busybox mkdir -p "$c"
 [ -e "$c/lantern.conf" ] || /usr/local/bin/busybox cp /usr/local/share/lantern/lantern.conf "$c/lantern.conf"
-exec /usr/local/bin/lantern 2>>"$XDG_RUNTIME_DIR/lantern.log"
+exec /usr/local/bin/lantern-desktop 2>>"$XDG_RUNTIME_DIR/lantern.log"

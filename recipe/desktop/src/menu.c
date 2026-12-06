@@ -206,6 +206,19 @@ static struct {
 } S;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
+
+/* The stopwatch (only when LANTERN_SPEED_LOG names a file): one line per measurement, "WHEN WHAT MS",
+ * WHEN in ms since the computer started (/proc/uptime's clock), WHAT open-menu, open-fate, open-info,
+ * page or key (from the request or the key to the first picture after it), MS how long it took. */
+static double sp_t0; static const char *sp_what;
+static void sp_start(const char *what) { if (getenv("LANTERN_SPEED_LOG")) { sp_t0 = now(); sp_what = what; } }
+static void sp_done(void) {
+    if (!sp_what) return;
+    FILE *f = fopen(getenv("LANTERN_SPEED_LOG"), "a");
+    struct timespec t; clock_gettime(CLOCK_BOOTTIME, &t);
+    if (f) { fprintf(f, "%.0f %s %.1f\n", t.tv_sec * 1e3 + t.tv_nsec / 1e6, sp_what, (now() - sp_t0) * 1e3); fclose(f); }
+    sp_what = NULL;
+}
 static float frand(void) { return (float) rand() / (float) RAND_MAX; }
 static RGB hexrgb(const char *h) {
     unsigned r = 0, g = 0, b = 0;
@@ -1379,6 +1392,7 @@ static void *listen_main(void *a) {
 }
 
 static void command(const char *cmd) {
+    sp_start(!strncmp(cmd, "fate", 4) || !strncmp(cmd, "panel", 5) ? "open-fate" : !strncmp(cmd, "info", 4) ? "open-info" : "open-menu");
     if (!strcmp(cmd, "show") || !strcmp(cmd, "menu")) { S.shown = true; show_menu("main", !strcmp(L("waking"), "gather"), 0); }
     else if (!strcmp(cmd, "slumber")) { S.shown = true; show_menu("SLUMBER", false, 0); free(ask_lantern("raise")); }
     else if (!strncmp(cmd, "fate", 4) || !strncmp(cmd, "panel", 5)) { S.shown = true; const char *t = strchr(cmd, ' '); open_panel(t ? t + 1 : NULL); free(ask_lantern("raise")); }
@@ -1638,7 +1652,11 @@ int main(int argc, char **argv) {
             else if (e.type == SDL_EVENT_KEY_DOWN) {
                 Page *p = cur_page();
                 bool typing = (S.mode == M_PANEL && S.focus_rows && p && p->nrows && live(&p->rows[S.row])->buf) || (S.mode == M_READ && S.typing_query);
-                if (!typing || e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER || e.key.key == SDLK_ESCAPE || e.key.key == SDLK_BACKSPACE) key(e.key.key);
+                if (!typing || e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER || e.key.key == SDLK_ESCAPE || e.key.key == SDLK_BACKSPACE) {
+                    int m = S.mode, tb = S.tab, pg = S.page;
+                    sp_start("key"); key(e.key.key);
+                    if (sp_what && (m != S.mode || tb != S.tab || pg != S.page)) sp_what = "page";
+                }
             } else if (e.type == SDL_EVENT_TEXT_INPUT && S.mode == M_READ && S.typing_query) {
                 if (strlen(S.query) + strlen(e.text.text) < sizeof S.query - 1) { strcat(S.query, e.text.text); info_list(); info_load(); S.dirty = true; }
             } else if (e.type == SDL_EVENT_TEXT_INPUT) {
@@ -1650,7 +1668,7 @@ int main(int argc, char **argv) {
             }
         }
         tick();
-        if (S.shown || S.alert) { render(); SDL_GL_SwapWindow(S.win); }
+        if (S.shown || S.alert) { render(); SDL_GL_SwapWindow(S.win); sp_done(); }
         else SDL_WaitEventTimeout(NULL, 250);
         if (shot && now() >= shot_at) {
             int fw, fh; SDL_GetWindowSizeInPixels(S.win, &fw, &fh);

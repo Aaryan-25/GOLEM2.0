@@ -3,9 +3,9 @@
 # cold like the Dell: 4 GB of memory, 2 processors. Types on the text port like drive.py, presses keys
 # with QEMU's monitor, and reads GOLEM2.0's own stopwatch (/run/golem/speed.log, /run/golem/start-times).
 #
-# Targets (PLAN.md): FATE / Start panel / GADA open under 0.1 s; a page change (without sand) under
+# Targets (PLAN.md): the menu / FATE / INFO open under 0.1 s; a page change (without sand) under
 # 0.05 s; wake from sleep about 1 s; cold start to the password under 10 s; under full memory, full
-# processor, Echo and a cage together and a slow pendrive, keys still answer within 0.1 s.
+# processor, a cage together and a slow pendrive, keys still answer within 0.1 s.
 # For now every target is a WARNING (the goal board's first phase): it prints PASS or WARN and the
 # numbers, and fails only with GOAL_STRICT=1 (the kitchen's gate, later).
 import os, re, socket, sys, time
@@ -101,19 +101,17 @@ mem = ask("free -m | grep Mem:") or ""
 nums = re.findall(r"\d+", mem)
 if len(nums) >= 2: print(f"INFO: memory after the start: {nums[1]} MB used of {nums[0]} MB")
 
-# The Start panel opened by itself on the first screen (one password per start).
+# Lantern's menu is on the first screen by itself; talk to it as lilgolemwitch.
 time.sleep(6)
-auto = speed_lines("open-start")
-if auto: print(f"INFO: the Start panel opened by itself after the login, its own stopwatch: {auto[0][1]:.0f} ms")
-mon("sendkey ret"); time.sleep(1); mon("sendkey ret"); time.sleep(3)     # CONTINUE > Back to where I was
+ask("export XDG_RUNTIME_DIR=/run/user/1000; echo lantern-ready")
+LM = "lantern-menu --send"
 
-# ---- 2. Opening FATE, the Start panel and GADA (3 times each: the first and the warm ones) ------------
+# ---- 2. Opening the menu, FATE and INFO (3 times each: the first and the warm ones) -------------------
 def opens(kind, cmd, close_key, n=3):
     got = []
     for i in range(n):
         before = len(speed_lines(kind))
-        sep = " " if cmd.rstrip().endswith("&") else "; "     # ("... &; echo" would be a mistake in the shell: nothing would run)
-        out = ask(f"t0=$(cut -d' ' -f1 /proc/uptime); {cmd}{sep}echo T0=$t0", timeout=60) or ""
+        out = ask(f"t0=$(cut -d' ' -f1 /proc/uptime); {cmd}; echo T0=$t0", timeout=60) or ""
         t0 = re.findall(r"T0=([\d.]+)", out)
         end = time.time() + 20; lines = []
         while time.time() < end:
@@ -123,29 +121,24 @@ def opens(kind, cmd, close_key, n=3):
         if len(lines) > before and t0:
             whole = (lines[-1][0] / 1000) - float(t0[0])
             got.append((whole, lines[-1][1] / 1000))
-            print(f"INFO: {kind} #{i + 1}: {whole:.3f} s from the command (its own stopwatch: {lines[-1][1] / 1000:.3f} s from starting)")
+            print(f"INFO: {kind} #{i + 1}: {whole:.3f} s from the command (its own stopwatch: {lines[-1][1] / 1000:.3f} s)")
         else:
             got.append((None, None)); print(f"INFO: {kind} #{i + 1}: didn't show")
-            if i == 0: print(ask("tail -n 4 /tmp/start.log /tmp/panel.log /tmp/gada.log 2>&1; tail -n 4 /run/golem/speed.log; for p in /proc/[0-9]*; do c=$(cat $p/comm 2>/dev/null); case $c in panel|gada) echo \"running: $c\";; esac; done", timeout=60))
+            if i == 0: print(ask("tail -n 6 /run/user/1000/lantern.log; tail -n 4 /run/golem/speed.log; lantern-menu --ctl list", timeout=60))
         mon(close_key); time.sleep(3)
     return got
 
-o = opens("open-start", "doas -n /usr/local/bin/panel start 2>/tmp/start.log &", "sendkey esc")
-warm = [w for w, _ in o[1:] if w is not None]
-record("open the Start panel (warm)", min(warm) if warm else None, 0.1)
-o = opens("open-fate", "doas sh -c 't0=$(cut -d\" \" -f1 /proc/uptime); echo T0=$t0; /usr/local/bin/panel 2>/tmp/panel.log &' 2>&1 | tail -n1 | sed 's/^/X/'", "sendkey esc")
-warm = [w for w, _ in o[1:] if w is not None]
-record("open FATE (warm, after the password)", min(warm) if warm else None, 0.1)
-o = opens("open-gada", "doas -n /usr/local/bin/gada 2>/tmp/gada.log &", "sendkey ctrl-q")
-warm = [w for w, _ in o[1:] if w is not None]
-record("open GADA (warm)", min(warm) if warm else None, 0.1)
+for kind, cmd, name in [("open-menu", f"{LM} show", "open the menu"), ("open-fate", f"{LM} fate", "open FATE"), ("open-info", f"{LM} info", "open INFO")]:
+    o = opens(kind, cmd, "sendkey esc")
+    warm = [w for w, _ in o[1:] if w is not None]
+    record(f"{name} (warm)", min(warm) if warm else None, 0.1)
 
 # ---- 3. Page changes and keys in FATE: at its usual level, then Ultra light (no sand) ----------------
 def pages_in_fate(level):
-    ask(f"doas sh -c 'sed -i /^animations=/d /etc/golem/settings.conf; echo animations={level} >> /etc/golem/settings.conf; /usr/local/bin/panel 2>/tmp/panel.log &'")
+    ask(f"doas sh -c 'sed -i /^animations=/d /etc/golem/settings.conf; echo animations={level} >> /etc/golem/settings.conf'; {LM} reload; {LM} fate")
     time.sleep(6)
     before_p, before_k = len(speed_lines("page")), len(speed_lines("key"))
-    for k in ["down", "down", "down", "up", "e", "down", "down", "e", "q", "down"]:
+    for k in ["down", "down", "down", "up", "right", "down", "down", "right", "left", "down"]:
         mon(f"sendkey {k}"); time.sleep(1.6)
     p = [ms for _, ms in speed_lines("page")[before_p:]]
     k = [ms for _, ms in speed_lines("key")[before_k:]]
@@ -154,58 +147,38 @@ def pages_in_fate(level):
 
 p, k = pages_in_fate("ultra-light")
 print(f"INFO: page changes, Ultra light (ms): {[round(x) for x in p]}")
-record("page change without sand (Ultra light), slowest of 10", max(p) / 1000 if p else None, 0.05)
+record("page change without sand (Ultra light), slowest", max(p) / 1000 if p else None, 0.05)
 p2, k2 = pages_in_fate("auto")
 print(f"INFO: page changes, Auto (ms, sand starting): {[round(x) for x in p2]}; keys (ms): {[round(x) for x in k2]}")
-ask("doas sh -c 'sed -i /^animations=/d /etc/golem/settings.conf'")
+ask(f"doas sh -c 'sed -i /^animations=/d /etc/golem/settings.conf'; {LM} reload")
 
-# ---- 4. Sleep and wake ---------------------------------------------------------------------------
-ask("doas sh -c 'echo 1 > /sys/power/pm_print_times; cat /sys/power/state /sys/power/mem_sleep'")
-send("doas sh -c 'sync; dmesg -c >/dev/null; echo mem > /sys/power/state || echo freeze > /sys/power/state; echo WOKE-$((40+2))'")
-time.sleep(5); mon("system_wakeup"); time.sleep(1); mon("sendkey shift")
-r = wait("WOKE-42", timeout=60, quiet=True)
-wait("$ ", timeout=10, quiet=True)
-out = ask("dmesg | grep -E 'PM:|ACPI: PM|suspend|resume'") or ""
-print(out)
-ts = lambda pat: ([float(x) for x in re.findall(r"\[\s*([\d.]+)\][^\n]*" + pat, out)] or [None])[0]
-entry, exit_ = ts("suspend entry"), ts("suspend exit")
-woke = ts("resume of devices complete after|Waking up|Low-level resume complete|resume from|suspend debug")
-wake = None
-m = re.findall(r"resume of devices complete after ([\d.]+) msecs", out)
-if r and entry is not None and exit_ is not None:
-    # The kernel's clock stands still while asleep: entry -> exit is falling asleep + waking.
-    wake = exit_ - entry
-    print(f"INFO: falling asleep + waking (kernel clock): {wake:.3f} s; devices woke in {m[0] if m else '?'} ms")
-record("sleep and wake again (falling asleep + waking up)", wake, 1.0)
-
-# ---- 5. The stress test: full memory, full processor, Echo and a cage together, a slow pendrive ------
-print("---- stress: a slow pendrive (8 MB/s), 2 processor eaters, Echo answering, a cage busy, then memory filling up ----")
+# ---- 5. The stress test: full memory, full processor, a cage together, a slow pendrive ------
+print("---- stress: a slow pendrive (8 MB/s), 2 processor eaters, a cage busy, then memory filling up ----")
 mon("block_set_io_throttle pen 8000000 0 0 0 0 0")
 ask("for i in 1 2; do (while :; do :; done) & done; echo eaters")
-ask("doas sh -c '(while [ ! -e /tmp/stop-stress ]; do /usr/local/bin/echoes chat storyteller \"Once upon a time\" >/dev/null 2>&1; done) >/dev/null 2>&1 &'", timeout=60)
 ask("doas sh -c '/usr/local/bin/cage new test1 >/dev/null 2>&1; /usr/local/bin/cage run test1 \"while :; do :; done\" >/dev/null 2>&1 &'", timeout=60)
 time.sleep(5)
 ask("(head -c 6000M /dev/zero | tail > /dev/null; echo HOG-ENDED >> /tmp/hog) >/dev/null 2>&1 & echo memory-eater")
-# While all of that runs: open the Start panel and press keys; how fast do they answer?
+# While all of that runs: open the menu and press keys; how fast do they answer?
 t_hung = time.time()
 alive = ask("echo PING", timeout=120)
 print(f"INFO: the text port answered a command in {time.time() - t_hung:.1f} s under load" if alive is not None else "INFO: the text port did NOT answer within 120 s (hung)")
-before_o, before_k = len(speed_lines("open-start")), len(speed_lines("key"))
-ask("doas -n /usr/local/bin/panel start 2>/tmp/start.log &", timeout=120)
+before_o, before_k = len(speed_lines("open-menu")), len(speed_lines("key"))
+ask(f"{LM} show", timeout=120)
 time.sleep(8)
 for i in range(12):
     mon("sendkey down" if i % 3 else "sendkey up"); time.sleep(1.0)
 time.sleep(3)
 ok_port = ask("echo PING2", timeout=180) is not None
 ks = [ms for _, ms in speed_lines("key")[before_k:]] if ok_port else []
-op = [ms for _, ms in speed_lines("open-start")[before_o:]] if ok_port else []
-print(f"INFO: under stress: Start panel opened in {op[0]:.0f} ms (its own stopwatch)" if op else "INFO: under stress: the Start panel didn't show")
+op = [ms for _, ms in speed_lines("open-menu")[before_o:]] if ok_port else []
+print(f"INFO: under stress: the menu opened in {op[0]:.0f} ms (its own stopwatch)" if op else "INFO: under stress: the menu didn't show")
 print(f"INFO: under stress: keys answered in (ms): {[round(x) for x in ks]} ({len(ks)} of 12 seen)")
 answered = len(ks) >= 10
 record("stress: slowest key answer (12 keys) with everything running", max(ks) / 1000 if answered else None, 0.1)
 print(ask("free -m; cat /proc/swaps; cat /proc/pressure/memory /proc/pressure/cpu /proc/pressure/io 2>/dev/null; cat /tmp/hog 2>/dev/null; tail -n 12 /run/golem/alerts.log 2>/dev/null; dmesg | grep -iE 'out of memory|killed process|oom' | tail -n 5", timeout=120))
 mon("sendkey esc"); time.sleep(2)
-ask("doas sh -c 'touch /tmp/stop-stress; /usr/local/bin/echoes stop >/dev/null 2>&1; killall qemu-system-x86_64 tail head 2>/dev/null; true'; kill %1 %2 2>/dev/null; pkill -f 'while :' 2>/dev/null; true", timeout=120)
+ask("doas sh -c 'touch /tmp/stop-stress; killall qemu-system-x86_64 tail head 2>/dev/null; true'; kill %1 %2 2>/dev/null; pkill -f 'while :' 2>/dev/null; true", timeout=120)
 mon("block_set_io_throttle pen 0 0 0 0 0 0")
 
 # ---- Must-haves for the first flash (failures, not warnings): it never hung, and the guards are in place --

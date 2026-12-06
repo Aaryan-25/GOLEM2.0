@@ -40,7 +40,7 @@ git -C /tmp/stb checkout -q FETCH_HEAD
 [ "$(git -C /tmp/stb rev-parse HEAD)" = "$STB" ] || { echo "stb's source isn't the pinned one"; exit 1; }
 echo "stb source: $(git -C /tmp/stb rev-parse HEAD)"
 
-echo "-- Lantern, the desktop (desktop/): lantern and lantern-menu"
+echo "-- Lantern, the desktop (desktop/): lantern-desktop and lantern-menu (the WAR guard keeps the name lantern)"
 meson setup /tmp/desktop desktop --prefix=/usr/local >/tmp/desktop.log 2>&1 && ninja -C /tmp/desktop >>/tmp/desktop.log 2>&1 \
     || { tail -n 40 /tmp/desktop.log; exit 1; }
 DESTDIR="$ROOT" ninja -C /tmp/desktop install >/dev/null
