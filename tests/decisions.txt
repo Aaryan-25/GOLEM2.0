@@ -240,4 +240,4 @@ GOLEM2.0 is now called Shadow Lantern. The NixOS try-out (Aa | later
 No Echo and no GADA this time. The new Lantern (Aaryan-25/la | later
 The old Lantern and Mask become one tab, WAR, in the new Lan | later
 v1043: something usable at once (v1042 + the GNU mirror fix  | rule
-Others' code and our other projects skip the number check    | rule
+Others' code and our other projects: vendor/ folders (stb, l | rule
