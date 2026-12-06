@@ -270,8 +270,7 @@ cp files/grubenv.sh "$ROOT/etc/golem/grubenv.sh"; chmod 755 "$ROOT/etc/golem/gru
 cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/serial-login"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
-mkdir -p "$ROOT/etc/golem"; cp files/gada-run.txt "$ROOT/etc/golem/gada-run.txt"   # GADA's F5, per kind of file
-cp files/gada-shellrc files/gada-errors.txt files/gada-explain.txt files/bt-dbus.conf "$ROOT/etc/golem/"   # GADA's terminal (marks, prompt pieces, graveyard; error words; plain-words explanations)
+mkdir -p "$ROOT/etc/golem"; cp files/bt-dbus.conf "$ROOT/etc/golem/"   # GADA's terminal (marks, prompt pieces, graveyard; error words; plain-words explanations)
 cp files/udhcpc.script "$ROOT/etc/golem/udhcpc.script"; chmod +x "$ROOT/etc/golem/udhcpc.script"
 cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/phone" "$ROOT/usr/local/bin/wifi"
 cp files/github.conf "$ROOT/etc/golem/github.conf"
@@ -287,7 +286,6 @@ for t in lantern ask friend asus mask room; do chmod +x "$ROOT/usr/local/bin/$t"
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-watch" mask/watch.c -lm
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/mask-law" mask/law.c          # the map is the law
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-guard" speed/guard.c      # never hang: memory guard, compressed memory, shares, limits, rescue
-gcc -O2 -Wall -o "$ROOT/usr/local/bin/echo-feed" echo/feed.c        # Echo's feeding from chats        # the Mask's eyes while running
 # The Mask's cages: our own small QEMU, and the tiny Linux that runs inside a cage.
 cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
 sh cage/build-qemu.sh "$ROOT" > /tmp/qemu.txt || { cat /tmp/qemu.txt; echo "The cages' engine didn't build"; exit 1; }
@@ -301,22 +299,23 @@ cp tools/gada-get "$ROOT/usr/local/bin/gada-get"; chmod +x "$ROOT/usr/local/bin/
 # with the Lab's own Python, a separate download: the base has no Python to run them) and the pinned list.
 cp tools/lab "$ROOT/usr/local/bin/lab"; chmod +x "$ROOT/usr/local/bin/lab"
 # Every tool goes on the system (so none can be forgotten), and the extensions' guide and examples.
-for t in tools/*; do cp "$t" "$ROOT/usr/local/bin/"; chmod 755 "$ROOT/usr/local/bin/${t##*/}"; done
+for t in tools/*; do case ${t##*/} in echoes|lab|gada-get|echo-talk) continue ;; esac   # (v1044: no Echo, no Lab, no GADA)
+    cp "$t" "$ROOT/usr/local/bin/"; chmod 755 "$ROOT/usr/local/bin/${t##*/}"; done
 cp extensions/guide.md "$ROOT/usr/local/share/golem/extensions-guide.md"
+# INFO (the menu's word): the guides on two shelves, LEARN (using Shadow Lantern) and BUILD (making it)
+I="$ROOT/usr/local/share/lantern/info"; mkdir -p "$I/LEARN" "$I/BUILD"
+for d in first-day handbook start keys settings backup rescue errors faq flashing glossary laptops privacy security truth-log golem-key learning; do
+    [ -e docs/$d.md ] && cp docs/$d.md "$I/LEARN/"; done
+cp desktop/docs/LEARN/*.md needle/docs/needle.md "$I/LEARN/"
+for d in developer porting extensions-and-mods; do [ -e docs/$d.md ] && cp docs/$d.md "$I/BUILD/"; done
+cp desktop/docs/BUILD/*.md needle/docs/modding.md needle/docs/lua.md "$I/BUILD/"
 # Settings (every number, its start and safe range), Info for every page and part (key I), Echo's
 # starting recipe and pictures, GADA's terminal lists.
 cp settings/settings.txt "$ROOT/usr/local/share/golem/settings.txt"
 sh info/make-info.sh "$ROOT/usr/local/share/golem/info" | tee -a "$OUT/parts-received.txt"
-cp echo/recipe.txt "$ROOT/usr/local/share/golem/echo-recipe.txt"
-mkdir -p "$ROOT/usr/local/share/golem/avatar"; gcc -O2 -o /tmp/avatar echo/avatar.c -I/tmp/stb -lm && /tmp/avatar "$ROOT/usr/local/share/golem/avatar"
 mkdir -p "$ROOT/usr/local/share/golem/extension-examples"; for e in extensions/*/; do cp -r "$e" "$ROOT/usr/local/share/golem/extension-examples/"; done
-mkdir -p "$ROOT/usr/local/lib/golem/lab"; cp lab/tiny.py lab/lora.py lab/teach.py lab/mix.py lab/merge.py lab/fit.py lab/lock.txt "$ROOT/usr/local/lib/golem/lab/"
 [ ! -e "$ROOT/usr/bin/python3" ] || { echo "Python arrived in the base system"; exit 1; }
-sh echo/build-echo.sh "$OUT" > /tmp/echo.txt || { cat /tmp/echo.txt; echo "Echo's engine didn't build"; exit 1; }
-cat /tmp/echo.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/echo-pack.sha256" "$ROOT/usr/local/lib/golem/echo-pack.sha256"
 # GADA's helpers (Git, clangd, gdb): a separate download too, fetched on first use after my yes (gada-get).
-sh gada/build-gada-pack.sh "$OUT" "$SHOP" "$ROOT" > /tmp/gada.txt || { cat /tmp/gada.txt; echo "GADA's helpers didn't build"; exit 1; }
-cat /tmp/gada.txt | tee -a "$OUT/parts-received.txt"; cp "$OUT/gada-pack.sha256" "$ROOT/usr/local/lib/golem/gada-pack.sha256"
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"

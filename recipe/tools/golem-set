@@ -1,0 +1,5 @@
+#!/bin/sh
+# golem-set KEY VALUE: change one of Shadow Lantern's settings (/etc/golem/settings.conf). Lantern's rows use it.
+[ $# -ge 2 ] || { echo "golem-set KEY VALUE"; exit 2; }
+SET=/etc/golem/settings.conf
+{ grep -v "^$1=" "$SET" 2>/dev/null; echo "$1=$2"; } > "$SET.new" && mv "$SET.new" "$SET" && chmod 644 "$SET" && echo "$1: $2"

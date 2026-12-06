@@ -1,0 +1,17 @@
+#!/bin/sh
+# needle-crt get KEY | set KEY VALUE | preset NAME | presets: the Needle's CRT screen (crt.conf).
+# The Needle shows a saved change at once. FATE's NEEDLE tab uses this.
+d="${XDG_CONFIG_HOME:-$HOME/.config}/shadow/needle"; f="$d/crt.conf"
+p="$d/mods/crt/presets"; [ -d "$p" ] || p="${NEEDLE_DEFAULT:-/run/current-system/sw/share/needle/default}/mods/crt/presets"
+[ -e "$f" ] || { mkdir -p "$d"; cp "$p/shadow.conf" "$f" 2>/dev/null; chmod u+w "$f" 2>/dev/null; }
+case $1 in
+  get) awk -v k="$2" '$1==k {print $2; exit}' "$f" ;;
+  set) [ $# -ge 3 ] || { echo "needle-crt set KEY VALUE"; exit 2; }
+       if grep -q "^[[:space:]]*$2[[:space:]]" "$f"; then
+         awk -v k="$2" -v v="$3" '$1==k {printf "%-12s%s\n", k, v; next} {print}' "$f" > "$f.new" && mv "$f.new" "$f"
+       else printf '%-12s%s\n' "$2" "$3" >> "$f"; fi ;;
+  preset) [ -e "$p/$2.conf" ] || { echo "No preset called $2. Presets: $(ls "$p" | sed 's/\.conf$//' | tr '\n' ' ')"; exit 1; }
+       cp "$p/$2.conf" "$f" && chmod u+w "$f" ;;
+  presets) ls "$p" | sed 's/\.conf$//' ;;
+  *) echo "needle-crt get KEY | set KEY VALUE | preset NAME | presets"; exit 2 ;;
+esac

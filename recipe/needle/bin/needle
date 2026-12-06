@@ -1,0 +1,18 @@
+#!/bin/sh
+# needle [--safe] [FILE...]: the Needle. A notepad whose mods make it anything (a terminal, to start with).
+# --safe: start with no mods of yours at all, to fix a mod that broke things.
+d="${XDG_CONFIG_HOME:-$HOME/.config}/shadow/needle"
+def="${NEEDLE_DEFAULT:-/run/current-system/sw/share/needle/default}"
+if [ ! -e "$d/init.lua" ]; then
+  mkdir -p "$d" && cp -rL "$def"/. "$d"/ && chmod -R u+w "$d"
+fi
+for m in "$def"/mods/*; do            # mods added by a system update appear, never overwriting yours
+  n=$(basename "$m"); [ -e "$d/mods/$n" ] || { cp -rL "$m" "$d/mods/$n" && chmod -R u+w "$d/mods/$n"; }
+done
+[ -e "$d/plugins" ] || ln -s mods "$d/plugins"
+if [ "${1:-}" = --safe ]; then shift; LITE_USERDIR=$(mktemp -d); else LITE_USERDIR="$d"; fi
+export LITE_USERDIR
+if [ $# -eq 0 ] && pgrep -x lite-xl >/dev/null; then
+  i3-msg -q '[class="(?i)lite-xl"] focus' 2>/dev/null && exit 0
+fi
+exec lite-xl "$@"

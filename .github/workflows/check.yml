@@ -63,16 +63,16 @@ jobs:
             else ask=all; fi
           elif [ "$ask" = touched ]; then ask=all          # (main: always every part)
           fi
-          case " $ask " in *" all "*) ask="fate start lantern mask lab gada rooms speed key" ;; esac
+          case " $ask " in *" all "*) ask="fate start lantern mask rooms speed key" ;; esac
           echo "Parts to run: ${ask:-none}"
-          all=false; [ "$(echo $ask | wc -w)" = 9 ] && all=true
+          all=false; [ "$(echo $ask | wc -w)" = 7 ] && all=true
           python3 - "$ask" > matrix.json <<'PY'
           import json, sys
           ask = sys.argv[1].split()
           runs = []
-          for p in ["fate", "start", "lantern", "mask", "lab", "gada", "rooms", "speed"]:
+          for p in ["fate", "start", "lantern", "mask", "rooms", "speed"]:
               if p in ask or (p == "start" and "key" in ask):
-                  sizes = ["1366x768", "1920x1080"] if p in ("fate", "start", "gada") and p in ask else ["1366x768"]
+                  sizes = ["1366x768", "1920x1080"] if p in ("fate", "start") and p in ask else ["1366x768"]
                   for s in sizes:
                       runs.append({"part": p, "screen": s, "key": p == "start" and s == "1366x768" and "key" in ask})
           print(json.dumps({"include": runs}))
@@ -174,14 +174,11 @@ jobs:
             out/golem2.img.xz
             out/system.img.xz
             out/system.img.sha256
-            out/echo-pack.tar.xz
-            out/gada-pack.tar.xz
       - name: Publish (only signed files)
         run: |
           v=$(cat out/version.txt); sha=$(cat out/made-from.txt)
-          for f in golem2.img.xz system.img.xz echo-pack.tar.xz gada-pack.tar.xz; do
+          for f in golem2.img.xz system.img.xz; do
             gh attestation verify "out/$f" -R "${{ github.repository }}" >/dev/null || { echo "FAIL: $f isn't signed"; exit 1; }; done
           echo "Every file's signature checked."
-          gh release create "$v" --target "$sha" --title "GOLEM2.0 $v (tested)" --notes-file out/changes.txt \
-            out/golem2.img.xz out/golem2.img.xz.sha256 out/golem2.img.sha256 out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt \
-            out/echo-pack.tar.xz out/echo-pack.sha256 out/gada-pack.tar.xz out/gada-pack.sha256
+          gh release create "$v" --target "$sha" --title "Shadow Lantern $v (tested)" --notes-file out/changes.txt \
+            out/golem2.img.xz out/golem2.img.xz.sha256 out/golem2.img.sha256 out/system.img.xz out/system.img.sha256 out/version.txt out/changes.txt

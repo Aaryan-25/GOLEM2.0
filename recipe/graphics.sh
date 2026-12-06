@@ -1,51 +1,14 @@
 #!/bin/sh
 # Builds GOLEM2.0's graphics from source code, with only what's on our lists:
-#   Mesa  (talks to the graphics chip) : Intel drivers + a software fallback, nothing else
-#   SDL   (windows, keyboard, drawing)  : straight to the screen (KMSDRM), no X11/Wayland
-#   the panel itself (panel/panel.c)
+#   (v1044) Void's own Mesa with every driver, SDL3 with Wayland and wlroots come from parts.txt; here:
+#   Lantern (desktop/: the compositor and its menu), the Needle (Lite XL + needle/), golem-input, the letters
 # Everything goes into /usr/local, so it's clearly ours and separate from Void's parts.
 set -e
 ROOT=$1; HERE=$(pwd); J=$(nproc)
 
-echo "-- graphics cooking tools (kitchen only)"
-xbps-install -y meson ninja pkg-config python3-Mako python3-yaml python3-packaging bison flex \
-    libdrm-devel expat-devel zlib-devel libzstd-devel eudev-libudev-devel cmake git >/dev/null
-
-echo "-- Mesa: only the drivers in graphics-drivers.txt"
-MESA=mesa-23.3.6   # the last version whose Intel driver builds without the big LLVM helper
-curl -sSfL -o /tmp/$MESA.tar.xz https://archive.mesa3d.org/$MESA.tar.xz
-echo "cd3d6c60121dea73abbae99d399dc2facaecde1a8c6bd647e6d85410ff4b577b  /tmp/$MESA.tar.xz" | sha256sum -c -   # stop if the source was changed
-tar -xJf /tmp/$MESA.tar.xz -C /tmp
-DRIVERS=$(sed 's/#.*//' graphics-drivers.txt | tr -s ' \n' ',' | sed 's/^,//; s/,$//')
-echo "Mesa drivers: $DRIVERS"
-cd /tmp/$MESA
-meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
-    -Dplatforms= -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled \
-    -Dgallium-drivers="$DRIVERS" -Dvulkan-drivers= -Dllvm=disabled -Dshared-llvm=disabled \
-    -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled \
-    -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dintel-clc=disabled -Dmicrosoft-clc=disabled \
-    -Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
-    -Dzstd=enabled -Dexpat=enabled -Dxmlconfig=disabled >/tmp/mesa-setup.log 2>&1 \
-    || { tail -n 40 /tmp/mesa-setup.log; exit 1; }
-ninja -C build -j"$J" >/tmp/mesa-build.log 2>&1 || { tail -n 60 /tmp/mesa-build.log; exit 1; }
-DESTDIR="$ROOT" ninja -C build install >/dev/null
-ninja -C build install >/dev/null          # also into the kitchen, so SDL can be built against it
-cd "$HERE"
-
-echo "-- SDL: straight to the screen only"
-rm -rf /tmp/SDL; git clone -q --depth 1 --branch release-3.2.10 https://github.com/libsdl-org/SDL /tmp/SDL
-# Pinned: the release's exact commit (its fingerprint); stop if the tag was moved to other code.
-[ "$(git -C /tmp/SDL rev-parse HEAD)" = 877399b2b2cf21e67554ed9046410f268ce1d1b2 ] || { echo "SDL's source isn't the pinned one"; exit 1; }
-echo "SDL source: $(git -C /tmp/SDL rev-parse HEAD)"
-cmake -S /tmp/SDL -B /tmp/SDL/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
-    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/usr/local -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_STATIC=OFF \
-    -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_KMSDRM=ON -DSDL_OPENGLES=ON -DSDL_OPENGL=OFF -DSDL_VULKAN=OFF \
-    -DSDL_GPU=OFF -DSDL_CAMERA=OFF -DSDL_AUDIO=OFF -DSDL_PIPEWIRE=OFF -DSDL_PULSEAUDIO=OFF -DSDL_JACK=OFF \
-    -DSDL_SNDIO=OFF -DSDL_ALSA=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF -DSDL_LIBUDEV=ON \
-    >/tmp/sdl.log 2>&1 || { tail -n 40 /tmp/sdl.log; exit 1; }
-ninja -C /tmp/SDL/build -j"$J" >>/tmp/sdl.log 2>&1 || { tail -n 40 /tmp/sdl.log; exit 1; }
-DESTDIR="$ROOT" ninja -C /tmp/SDL/build install >/dev/null
-ninja -C /tmp/SDL/build install >/dev/null
+echo "-- graphics: Void's own Mesa (every driver), SDL3 (Wayland) and wlroots are in parts.txt; their headers here (kitchen only)"
+xbps-install -y meson ninja pkg-config git python3 wlroots0.19-devel wayland-devel wayland-protocols libxkbcommon-devel \
+    SDL3-devel MesaLib-devel libglvnd-devel freetype-devel pcre2-devel lua54-devel >/dev/null
 
 echo "-- GOLEM's letters (the Council, 3 Dec), each pinned and fingerprint-checked; their licences go with them"
 #   Grenze Gotisch Black (Omnibus-Type, OFL): everywhere.  Cutive Mono (OFL): GADA's code.
@@ -77,21 +40,34 @@ git -C /tmp/stb checkout -q FETCH_HEAD
 [ "$(git -C /tmp/stb rev-parse HEAD)" = "$STB" ] || { echo "stb's source isn't the pinned one"; exit 1; }
 echo "stb source: $(git -C /tmp/stb rev-parse HEAD)"
 
-echo "-- The panel"
-gcc -O2 -Wall -o "$ROOT/usr/local/bin/panel" panel/panel.c -I/tmp/stb \
-    $(PKG_CONFIG_PATH=/usr/local/lib/pkgconfig pkg-config --cflags --libs sdl3 harfbuzz) -lm
-echo "-- GADA, the editor and terminal (item 6): code in Cutive Mono, menus in GOLEM's letters"
-gcc -O2 -Wall -Wno-misleading-indentation -o "$ROOT/usr/local/bin/gada" gada/gada.c -I/tmp/stb \
-    $(PKG_CONFIG_PATH=/usr/local/lib/pkgconfig pkg-config --cflags --libs sdl3 harfbuzz) -lm -lutil
-# Its pages (one shell file, one template), and its helpers: idle/keys/look (C) and the red alert.
+echo "-- Lantern, the desktop (desktop/): lantern and lantern-menu"
+meson setup /tmp/desktop desktop --prefix=/usr/local >/tmp/desktop.log 2>&1 && ninja -C /tmp/desktop >>/tmp/desktop.log 2>&1 \
+    || { tail -n 40 /tmp/desktop.log; exit 1; }
+DESTDIR="$ROOT" ninja -C /tmp/desktop install >/dev/null
+mkdir -p "$ROOT/usr/local/share/lantern"; cp desktop/lantern.conf "$ROOT/usr/local/share/lantern/lantern.conf"
+echo "-- The Needle: Lite XL 2.1.8 (pinned) with the CRT screen in its core (needle/core), and its mods"
+LXL=0af4dae0e2748d6afe7bded41c13d96f627cb520
+rm -rf /tmp/lite-xl; git init -q /tmp/lite-xl; git -C /tmp/lite-xl fetch -q --depth 1 https://github.com/lite-xl/lite-xl "$LXL"
+git -C /tmp/lite-xl checkout -q FETCH_HEAD
+[ "$(git -C /tmp/lite-xl rev-parse HEAD)" = "$LXL" ] || { echo "Lite XL's source isn't the pinned one"; exit 1; }
+python3 needle/core/patch.py /tmp/lite-xl
+(cd /tmp/lite-xl && meson setup build --prefix=/usr/local --buildtype=release -Drenderer=true -Duse_system_lua=true >/tmp/needle.log 2>&1 \
+    && ninja -C build >>/tmp/needle.log 2>&1) || { tail -n 40 /tmp/needle.log; exit 1; }
+DESTDIR="$ROOT" ninja -C /tmp/lite-xl/build install >/dev/null
+gcc -O2 -fPIC -Ineedle/vendor/terminal/src needle/vendor/terminal/src/*.c -shared -o /tmp/libterminal.so -lutil
+N="$ROOT/usr/local/share/needle/default"; rm -rf "$N"; mkdir -p "$N"; cp -r needle/default/. "$N/"
+cp /tmp/libterminal.so "$N/mods/terminal/libterminal.so"
+sed "s|/run/current-system/sw/share/needle/default|/usr/local/share/needle/default|" needle/bin/needle > "$ROOT/usr/local/bin/needle"
+sed "s|/run/current-system/sw/share/needle/default|/usr/local/share/needle/default|" needle/bin/needle-crt > "$ROOT/usr/local/bin/needle-crt"
+chmod 755 "$ROOT/usr/local/bin/needle" "$ROOT/usr/local/bin/needle-crt"
+echo "-- golem-input (idle, lock, the panic and rescue keys) and the panel's pages (Lantern's live pages run them)"
 gcc -O2 -Wall -o "$ROOT/usr/local/bin/golem-input" panel/golem-input.c
 mkdir -p "$ROOT/usr/local/lib/golem"
 install -m 755 panel/pages "$ROOT/usr/local/lib/golem/pages"
-install -m 755 panel/start-pages "$ROOT/usr/local/lib/golem/start-pages"
 install -m 755 panel/golem-watch "$ROOT/usr/local/bin/golem-watch"
 
 # Let programs find the libraries in /usr/local/lib.
 mkdir -p "$ROOT/etc/ld.so.conf.d"; echo /usr/local/lib > "$ROOT/etc/ld.so.conf.d/golem.conf"
 ldconfig -r "$ROOT"
 rm -rf "$ROOT/usr/local/include" "$ROOT/usr/local/lib/pkgconfig" "$ROOT/usr/local/lib/cmake" "$ROOT/usr/local/share/pkgconfig"
-echo "-- Graphics added: $(du -sh "$ROOT/usr/local/lib" | cut -f1) of libraries, panel $(du -h "$ROOT/usr/local/bin/panel" | cut -f1)"
+echo "-- Lantern and the Needle added: lantern $(du -h "$ROOT/usr/local/bin/lantern-menu" | cut -f1), the Needle $(du -sh "$ROOT/usr/local/share/lite-xl" 2>/dev/null | cut -f1)"

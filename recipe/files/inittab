@@ -16,6 +16,7 @@ tty6::respawn:/usr/local/bin/getty -n -l /usr/local/bin/golem-autologin 38400 tt
 ::respawn:/etc/golem/serial-login
 
 # 2c. The Control Panel's helpers: idle (dim, lock) and the red alert (battery, pendrive, USB).
+::respawn:/usr/bin/seatd -g lilgolemwitch      # (v1044) lets Lantern use the screen, keyboard and touchpad as you, not as admin
 ::respawn:/usr/local/bin/golem-input idle
 ::respawn:/usr/local/bin/golem-guard watch
 ::respawn:/usr/local/bin/golem-watch

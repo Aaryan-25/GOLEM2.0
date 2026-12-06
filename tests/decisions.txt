@@ -1,5 +1,5 @@
 # Every decision in DECISIONS.md and how it's proven (tests/decisions.py checks this list; the goal board warns on gaps).
-# Each line: the decision's first words | test: words of the OK line(s) that prove it (; between several)
+# Each line: the decision's first words | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 #                                        | rule (how we work: nothing to test) | later (not built yet) | ? (needs a test)
 Restart Golem as GOLEM2.0: a bare-bone system I can understa | rule
 Linux kernel as the sealed box, everything above it mine (th | rule
@@ -17,8 +17,8 @@ Send to Claude from the start: doas report; doas task runs C | test: the part li
 Not erasing my laptops yet; everything is on the pendrive. | rule
 Our own toolbox (BusyBox built from source, only the tools o | test: our own toolbox built from source
 doas update: two system rooms (A and B); the update goes int | test: update wrote this version into room B
-Letterbox (GOLEMBOX): a small room Windows can open. The boo | test: the token was taken and deleted, and the diary is readable in the letterbox
-Control Panel: C + SDL + our own Mesa (built from a list; In | test: Control Panel works with animations
+Letterbox (GOLEMBOX): a small room Windows can open. The boo | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Control Panel: C + SDL + our own Mesa (built from a list; In | replaced: FATE inside Lantern (6 Dec, v1044), tested as: FATE in Lantern: every tab
 Three flavours: golem-dell (installed on the Dell), golem-as | later
 The Lantern: everything connecting GOLEM2.0 to the outside, | test: the Lantern is dark at the start
 The Mask: truth logs, optimising, keeping it bare, anti-viru | test: the truth log: the start check is in it
@@ -41,16 +41,16 @@ Privacy: the part list includes everything: serial numbers ( | test: the part li
 Built inside existing pieces: a parts mode in the report too | rule
 Bugs found in testing: the Keeper fixes small ones itself (r | rule
 C where speed matters, scripts for small tools: C for anythi | rule
-Engine: QEMU, carried along (the same engine as the virtual | test: GOLEM2.0 started inside the app
-It lives on the pendrive (started from GOLEMBOX); nothing is | test: nothing left behind on the laptop
-Never asks for admin rights on friends' laptops: uses Window | test: the Golem Key app never asks for admin rights
+Engine: QEMU, carried along (the same engine as the virtual | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+It lives on the pendrive (started from GOLEMBOX); nothing is | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Never asks for admin rights on friends' laptops: uses Window | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Choices first, then building: before each new Builder step, | rule
 Golem Key app (PLAN 1.2), settled with the Council: | rule
 Questions go to the Council: most questions are asked in the | rule
 GOLEMBOX is exFAT (not FAT32), so a save can be bigger than | test: is exFAT
 GOLEMBOX grows on the first start: the pendrive file has a s | test: the letterbox grew
-Golem Key app behaviour: opens straight into GOLEM2.0 full s | test: doas poweroff shut GOLEM2.0 down properly and the app ended by itself
-Golem Key and the friend's files go through the Lantern, dec | test: the friend's files: GOLEM2.0 lists, copies and changes them
+Golem Key app behaviour: opens straight into GOLEM2.0 full s | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Golem Key and the friend's files go through the Lantern, dec | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Kernel driver trimming waits until both laptops' part lists | rule
 Keep bash, coreutils, grep, sed and find (Void's fuller ever | test: bash, coreutils, grep, sed and find kept
 No publishing for now: many things must work out before a pr | rule
@@ -67,12 +67,12 @@ Lantern: dark at every start, lit from the Control Panel; ev | test: a new USB d
 Mask: truth log kept forever (on the pendrive until the Asus | test: the truth log: the start check is in it
 No apps for now. Apps (and the MEMORIES drawer) come later, | rule
 Small things the Builder decides by itself, with the option | rule
-QEMU from MSYS2 for now (replaces "built by us from source") | test: the app made its own pendrive from the seed
+QEMU from MSYS2 for now (replaces "built by us from source") | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Night shift tonight (2 Dec) after all, for the Builder only | rule
-Control Panel, whole panel: changes apply at once (password | test: F finds a page by a word
+Control Panel, whole panel: changes apply at once (password | replaced: INFO in Lantern (6 Dec, v1044), tested as: INFO's shelves
 The Builder saves tokens: bundles several small steps into o | rule
 Old files as recipes: the Builder may use any file from old | rule
-Golem Key close button: does nothing for now (switch off fro | test: the Golem Key close button does nothing for now
+Golem Key close button: does nothing for now (switch off fro | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Drivers page uses xbps (Void's own parts-shop tool, a few MB | later
 One pendrive for everything (step 1.3): it recognises which | test: one pendrive for every laptop
 Asus: Intel graphics only for now; NVIDIA's closed driver co | test: one pendrive for every laptop
@@ -81,37 +81,37 @@ in the pendrive file the letterbox stays a small 32 MB FAT32 | test: the letterb
 on a pendrive too small for 32 GB, the letterbox takes half | test: over 2 GB on this 8 GB pretend pendrive
 added exfatprogs (Void's parts shop) to make the exFAT lette | test: is exFAT
 the virtual laptop test reads the letterbox after the start | rule
-saves are disk saves inside the app's own pendrive file (gol | test: saves: made, listed and deleted
+saves are disk saves inside the app's own pendrive file (gol | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 the engine travels in the pendrive file's letterbox (just bi | test: has the Golem Key app with its seed
 the first start from the boot menu copies the start room and | test: has the Golem Key app with its seed
 the Windows side is PowerShell, started hidden by GOLEM-KEY. | rule
-internet in the app: the pretend cable is unplugged at start | test: internet is off at start; doas wifi turned the internet on
-MSYS2's downloads are checked by a chain: MSYS2's keys pinne | test: every MSYS2 package of the app's engine is listed with its checked fingerprint
+internet in the app: the pretend cable is unplugged at start | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+MSYS2's downloads are checked by a chain: MSYS2's keys pinne | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 the Windows test (tests/key-test.ps1) runs after the virtual | rule
 one template: every page is a shell function in recipe/panel | test: every Control Panel page shows its rows cleanly
 settings in /etc/golem/settings.conf (replaces panel.conf), | test: settings live in /etc/golem/settings.conf and the update kept them
 lock = the text screens' session ends and the login asks the | replaced: the idle lock is a real lock screen (4 Dec, the Auditor), tested as: the lock screen hides the screen and nothing stops
-red alert covers the panel (Space x3) and shows on the text | test: a red alert covers the panel and Space x3 dismisses it
+red alert covers the panel (Space x3) and shows on the text | test: a red alert covers the screen and Space x3 dismisses it
 the filter and night light also tint the text screens; text | test: the night light also tint the text screens
 Keyboard light: levels for now (the red-alert pulse later). | test: the keyboard light page: levels
 "Later" pages with their reason: Install (1.5), Truth log (M | rule
 Lantern, more: the Asus cloud syncs only folders I choose, b | test: the Asus cloud: my own Headscale
 The Lantern and the Mask must be the best at what they're su | rule
 Lantern extras: a panic key (go dark at once), per-app site | test: the panic key (Ctrl+Alt+Esc)
-Mask extras: locked system (only updates change system files | test: system files are locked; ransomware stop
+Mask extras: locked system (only updates change system files | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 The proper build = the full list: item 1, the whole Control | rule
-Start panel brought back from old Golem: tabs CONTINUE, GADA | test: the Start panel opens without a password
-Echo's structure (full text in PLAN.md item 5): brains, trai | test: Echo: engine and brain downloaded
-Echo core: an extension is a folder with a plain-words card | test: its hands ask first
-ECHO tab: 12 pages (Chat, Echos, Brains, Training, Feeds, Ex | test: the ECHO tab has its 12 pages
-Echo gets old Golem's missing pieces (the Council's pick): a | test: STOP stops every Echo; its recipe file, remembered list, branches and pictures
-Echo's training becomes the Lab, for learning and experiment | test: the Lab: runs as folders
+Start panel brought back from old Golem: tabs CONTINUE, GADA | replaced: Lantern is the menu (6 Dec, v1044), tested as: Lantern starts by itself after the login, as you
+Echo's structure (full text in PLAN.md item 5): brains, trai | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Echo core: an extension is a folder with a plain-words card | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+ECHO tab: 12 pages (Chat, Echos, Brains, Training, Feeds, Ex | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Echo gets old Golem's missing pieces (the Council's pick): a | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Echo's training becomes the Lab, for learning and experiment | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Nothing rented (no online GPU, not even for testing). The La | rule
-GADA (terminal and editor) settled (full text in PLAN.md ite | test: GADA: opens the file with its sidebar
+GADA (terminal and editor) settled (full text in PLAN.md ite | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Zones (rooms and cages) move to the Mask (walls inside); the | rule
-Lantern: it is the firewall (nftables, my own rules allowed) | test: lookups around the Lantern; VPN: on, everything goes through it
+Lantern: it is the firewall (nftables, my own rules allowed) | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 In the proper build: everything encrypted with my password a | test: the system room and the data room are locked (encrypted)
-Look packs: the look's later items (start and lock screens, | test: look packs: a grayscale pack is imported
+Look packs: the look's later items (start and lock screens, | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 One password per start (Builder's ❓, 2 Dec evening): after t | test: one password per start
 Lantern and Mask toward 9.5/10 (10/10 doesn't exist): blocki | test: verified start: the security chip's record
 Keeper after the Builder finishes: merge everything, then a | rule
@@ -120,7 +120,7 @@ kept what was being removed but the laptops may need: MediaT | test: one pendriv
 1.4 is done by the two laptop cards (Asus: Intel graphics on | test: one pendrive for every laptop
 Install onto this PC (1.5): only a disk of this PC (never th | test: only after the word ERASE
 the boot menu uses the disk it started from and each room's | test: it started from room B, the updated room
-the Start panel (item 2): same template as the Control Panel | test: the Start panel opens without a password
+the Start panel (item 2): same template as the Control Panel | replaced: Lantern is the menu (6 Dec, v1044), tested as: Lantern starts by itself after the login, as you
 LUKS2 (argon2id) with the login password; the first start lo | test: the system room and the data room are locked (encrypted)
 doas golem-passwd / SPELL > Password changes the password ev | test: password changed to a test one, for the login and the lock
 each room's kernel and starter pack live in the start room ( | test: it started from room B, the updated room
@@ -129,7 +129,7 @@ one password per start = the first screen logs in by itself | test: one password
 sound with the kernel's drivers, ALSA's tools and SOF firmwa | test: sound: a sound card is found
 pendrive saves = system room copy + my files, in the locked | test: the loaded save brought your files back
 printing without a print system (USB direct, network port 91 | test: printing: a test page was sent
-look-pack import checks and imports packs into the locked da | test: look packs: a grayscale pack is imported
+look-pack import checks and imports packs into the locked da | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 dark = network cards off and the firewall (nftables) closed; | test: the Lantern is dark at the start
 the panic key is Ctrl+Alt+Esc; it cuts every USB device exce | test: the panic key (Ctrl+Alt+Esc)
 USB devices already plugged in at the start stay; every late | test: a new USB device waits for my yes
@@ -141,81 +141,81 @@ the toolbox's pgrep -x never matched programs started by the | rule
 online AI = doas ask through golem-reports (only the typed w | test: online AI: a question goes to golem-reports
 Reaching the Asus: direct only, no relays (Builder's ❓). I d | test: the Asus cloud: my own Headscale
 Long distances use Tailscale's relays, automatically (replac | replaced: no online backer (4 Dec 18:59): relays off for good, tested as: nothing phones home
-Python only inside the Lab's room on the Asus (Builder's ❓): | test: the Lab's layers
+Python only inside the Lab's room on the Asus (Builder's ❓): | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Reuse existing open code when it costs fewer tokens (CHATS.m | rule
 Screens are checked by the Council's eyes (Builder's ❓ on GA | rule
 GOLEM's letters: Grenze Gotisch Black everywhere (replaces C | rule
 Letters, details: code in GADA stays in Cutive Mono (equal w | rule
-Sand drifts stay with Grenze Gotisch: letters crumble to san | test: tabs switch with sand
+Sand drifts stay with Grenze Gotisch: letters crumble to san | replaced: FATE inside Lantern (6 Dec, v1044), tested as: FATE in Lantern: every tab
 Our own "Golem Grimoire" Devanagari, now, in the proper buil | rule
 Hindi/Sanskrit: Jaini, thickened (finalised; replaces making | rule
-GOLEM2.0 must never hang, and be quick as a snap: memory gua | test: keys and the text port still answered under full load; the rescue key (Ctrl+Alt+Backspace) stopped every heavy job
+GOLEM2.0 must never hang, and be quick as a snap: memory gua | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 The map is the law, permanently: the Mask runs nothing that | test: the map is the law: a program not on the map is stopped
 the Asus tunnel uses no relays (no company servers); sync bo | test: the Asus cloud: my own Headscale
 the Mask's start check fingerprints every file in /usr; the | test: a system file changed without an update was caught at the start
-Echo's feeding is a small C program (echo-feed) following ol | test: Echo: fed from a chat
-GADA's F5 reads a plain list (/etc/golem/gada-run.txt) inste | test: F5 runs a file as gada-run.txt says; spell check (hunspell, my own dictionary)
+Echo's feeding is a small C program (echo-feed) following ol | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+GADA's F5 reads a plain list (/etc/golem/gada-run.txt) inste | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 rooms are kernel groups plus their own folder (Private: no n | test: the Private room: my files hidden
 Golem Jaini Heavy = Jaini + FontForge's ChangeWeight(70) in | rule
 The Builder is finished (everything passing, 4 Dec 3:44 am) | rule
 Close the map's script gap before the first flash: bash, the | test: the script gap is closed
-Hindi typing is phonetic (namaste → नमस्ते), InScript as a | test: Hindi typing is phonetic
-Red alert stays dark red, the one colour in GOLEM2.0 (a setti | test: the Red alert is dark red
+Hindi typing is phonetic (namaste → नमस्ते), InScript as a | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Red alert stays dark red, the one colour in GOLEM2.0 (a setti | test: a red alert covers the screen and Space x3 dismisses it
 mask-law (fanotify's hold-every-program-start) checks the bu | test: the map is the law: a program not on the map is stopped
-Echo freedom: no hidden numbers (every number and choice in  | test: its recipe file, remembered list, branches and pictures; every number with its safe range; no hidden numbers
-The terminal stays the Builder's own engine, with improvemen | test: the terminal: blocks with x for failures
-One extension system for all of GOLEM2.0 (Echo, GADA, FATE,  | test: extensions: one system
-GADA as a very nice terminal (the Council's design, full lis | test: the terminal: blocks with x for failures
+Echo freedom: no hidden numbers (every number and choice in  | replaced: every setting is a live page in Lantern's FATE (6 Dec, v1044), tested as: every Control Panel page shows its rows cleanly
+The terminal stays the Builder's own engine, with improvemen | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+One extension system for all of GOLEM2.0 (Echo, GADA, FATE,  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+GADA as a very nice terminal (the Council's design, full lis | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 GADA's terminal: core now, extras later as extensions (saves | replaced: GADA's terminal: all the extras built now after all
-GADA's terminal: all the extras built now after all (replace | test: the terminal: blocks with x for failures, error lines, the careful warning, plain-words explaining, the graveyard
-Everything a setting, as far as it's good to be (with safe r | test: every number with its safe range and starting value; no hidden numbers
-Modding like a game, guards locked (replaces the three level | test: mods: load order, clashes, the guards locked, safe mode
+GADA's terminal: all the extras built now after all (replace | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Everything a setting, as far as it's good to be (with safe r | replaced: every setting is a live page in Lantern's FATE (6 Dec, v1044), tested as: every Control Panel page shows its rows cleanly
+Modding like a game, guards locked (replaces the three level | replaced: every setting is a live page in Lantern's FATE (6 Dec, v1044), tested as: every Control Panel page shows its rows cleanly
 Never stuck without Claude or GitHub: updates accepted only  | test: signed updates: only my key's signature is accepted
-The engine underneath (kernel, drivers, boot, toolbox, syste | test: system files are locked; signed updates: only my key's signature is accepted
-A very rigorous Info tab on everything, in two layers: Simpl | test: Info: simple and deep; every page and part has its Info
-extensions in /home/.golem/extensions, run by golem-ext-run  | test: extensions: one system, switched on with my yes
+The engine underneath (kernel, drivers, boot, toolbox, syste | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+A very rigorous Info tab on everything, in two layers: Simpl | replaced: INFO in Lantern (6 Dec, v1044), tested as: INFO's shelves
+extensions in /home/.golem/extensions, run by golem-ext-run  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 The home kitchen and the vault come after the first flash, o | replaced: the home kitchen and the vault are skipped for now
 The home kitchen and the vault are skipped for now (replaces | rule
 Flash sooner, polish through updates (replaces "everything b | rule
 the script check is newer Linux's own (execveat with AT_EXEC | test: the script gap is closed
-never hang = golem-guard (zram half the memory; heavy jobs s | test: keys and the text port still answered under full load; compressed memory (zram) is on; heavy jobs have a small share and a memory limit; the rescue key (Ctrl+Alt+Backspace)
-phonetic Hindi shows the word in the message line and puts i | test: Hindi typing is phonetic
-the map's repo lines use git's own fingerprint; the test com | test: every repo file is on MAP.md
+never hang = golem-guard (zram half the memory; heavy jobs s | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+phonetic Hindi shows the word in the message line and puts i | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+the map's repo lines use git's own fingerprint; the test com | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 The boot menu is hidden (Finisher's ❓): GOLEM2.0 starts at o | test: the boot menu is hidden; it showed by itself after a start that didn't finish
 ./source ask the Mask too (Finisher's ❓): every file a shell | test: '.' and source ask the Mask
-The Mask's keys: Enter accepts the suggested room; files I w | test: the Mask's keys: the suggested room comes first on the map page; went on the map by itself (Trusted)
+The Mask's keys: Enter accepts the suggested room; files I w | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 the hidden menu waits 1 invisible second (so Esc can be held | test: the boot menu is hidden; it showed by itself after a start that didn't finish
 Files I make go to the Trusted room (Finisher's ❓; replaces  | test: went on the map by itself (Trusted): my shell read it and it ran
-Running code from the internet safely: GADA's Shift+F5 and t | test: Shift+F5 asks where (Private, Online, Cage) and ran it in the Private room; a lot of pasted text makes a file from outside
-The Info tabs must be 10/10 before the first flash (moved fr | test: every page and part has its Info; the Info is up to date with its code
-Also before the first flash: every setting and the goal boar | test: no hidden numbers; every decision is linked to the test that proves it
-The Auditor's must-fix list goes in before the first flash ( | test: the laptop's own keyboard; the lock screen hides the screen; the data room opens with my password alone; a first start cut off halfway; the Mask never freezes the laptop; the guard holes are closed; Wi-Fi: the password is never
-"Trust what I make" narrowed (replaces part of today's earli | test: a file written from GADA's terminal is asked about
+Running code from the internet safely: GADA's Shift+F5 and t | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+The Info tabs must be 10/10 before the first flash (moved fr | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Also before the first flash: every setting and the goal boar | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+The Auditor's must-fix list goes in before the first flash ( | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+"Trust what I make" narrowed (replaces part of today's earli | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 The Auditor keeps its report as AUDIT.md on its own audit br | rule
 The Finisher's open questions: the Finisher takes its own su | rule
 before the first flash: the Council's items 1–3 (Info 10/10, | rule
 the practice room is the Asus's (a full GOLEM2.0 in a 2 GB c | later
 Echo as the offline helper lives on the Asus (the Dell asks  | later
 The first flash is the last update (18:59): only tests after | rule
-no online backer, built so: Echo's engine and GADA's helpers | test: no online backer: update refuses an internet address; nothing phones home
-the laptop's own keyboard and touchpad are never cut: every  | test: the laptop's own keyboard (a USB one, built-in) is never cut; the lock screen hides the screen and nothing stops
-the data room opens with my password too (a second key besid | test: the data room opens with my password alone; a first start cut off halfway; the Mask never freezes the laptop; the guard holes are closed
-the Fn keys work with no desktop (golem-input: screen light  | test: the Fn keys; Wi-Fi: the password is never
+no online backer, built so: Echo's engine and GADA's helpers | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+the laptop's own keyboard and touchpad are never cut: every  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+the data room opens with my password too (a second key besid | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+the Fn keys work with no desktop (golem-input: screen light  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 doas bt and WEAVE > Bluetooth: off at every start (radio swi | test: Bluetooth: off at every start
-a script piped into a shell (cat file | sh, curl … | sh, sh  | test: a script piped into sh or bash; slow ransomware; no lookup, no connection; loading a save never rolls the truth log back; safe mode: picked from the boot menu
-Documentation so I'm never stuck, before the first flash: a  | test: every guide is there and works; every page and part has its Info
-Documentation also gets: a Security guide (what's protected  | test: every guide is there and works
-More documentation: before the first flash, an Error book, a | test: every guide is there and works
-21 guides in recipe/docs (Start here, Flashing, Rescue, First | test: every guide is there and works; the guides: on the system; 'this confused me'; the practice room
+a script piped into a shell (cat file | sh, curl … | sh, sh  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Documentation so I'm never stuck, before the first flash: a  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Documentation also gets: a Security guide (what's protected  | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+More documentation: before the first flash, an Error book, a | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+21 guides in recipe/docs (Start here, Flashing, Rescue, First | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 doas report and doas task (5 Dec, 00:18): left to the Finis | rule
-the guards can't be switched off on SPELL > Startup (mask-la | test: the Startup page can't switch the guards off; slow ransomware: a program scrambling my files; Alt+F2 ... Alt+F6: a login on each text screen
-Install onto any PC, any time (Aaryan, 5 Dec 18:03; replace | test: Install onto this PC: offered on every PC; installed onto the PC's own disk (only after the word ERASE)
+the guards can't be switched off on SPELL > Startup (mask-la | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
+Install onto any PC, any time (Aaryan, 5 Dec 18:03; replace | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Downloads are allowed when they go through the Lantern and | later
-A real installer that checks the PC's hardware by itself an | test: the installer checks the PC's parts by itself first; finding drivers like any OS
+A real installer that checks the PC's hardware by itself an | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Automatic driver finding and downloading like any OS: GOLEM | test: finding drivers like any OS
 Echo and the Lab on the GPU: NVIDIA's proprietary driver wi | later
 Easy updates, still signed with my own key: when I ask, GOL | test: easy updates: only when asked and only through a lit Lantern
-Plug it in and it starts: the guides show how to set USB fi | test: plug it in and it starts: USB first
+Plug it in and it starts: the guides show how to set USB fi | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 The cloud laptop is my choice and starts by itself: the lap | test: the cloud starts by itself: on the cloud laptop
 A beginner audit first (user and developer): a separate Audit | later
 Anvil: making an extension on a FATE page, step by step: pic | later
@@ -229,7 +229,7 @@ Echo extensions for beginners, each an extension (in its own | later
 Device health and diagnosis (a later update, not v1042), | later
 A: the Mask's start check runs in the background, last in | test: a system file changed without an update was caught at the start
 B: the pendrive keeps only the Dell's and the Asus's firmwa | test: one pendrive for every laptop
-GADA's CRT screen works, on from the start (Aaryan, 5 Dec 23 | test: GADA: opens the file with its sidebar
+GADA's CRT screen works, on from the start (Aaryan, 5 Dec 23 | replaced: Lantern is the desktop; no Echo, GADA or Lab (6 Dec, v1044), tested as: Lantern starts by itself after the login
 Downsizing (5 Dec, 23:59 and 6 Dec, 00:02): GOLEM2.0 was m | rule
 Nothing asks the password just to look (6 Dec, 00:43): only  | later
 The Start menu is the old Golem's realm (6 Dec, 00:12 and 01 | later

@@ -252,9 +252,10 @@ static void origin(pid_t pid, const char *path_in) {
                           for (int i = 0; COPY[i] && !from; i++) if (!strcmp(c, COPY[i])) from = "copied"; }
         /* Trusted by itself only what GADA's editor saves (GADA itself writes it, not a program in its terminal)
          * and my settings (the Auditor, 4 Dec: "curl ... | tee file" in the terminal asks the Mask). */
-        if (!from && depth == 0 && !strcmp(c, "gada")) from = pasted(path) ? "pasted" : "gada";
+        /* (v1044) the Needle (lite-xl) is my editor now, as GADA was: what it saves is mine; what runs in its terminal isn't */
+        if (!from && depth == 0 && (!strcmp(c, "gada") || !strcmp(c, "lite-xl"))) from = pasted(path) ? "pasted" : "gada";
         if (!from && depth == 0 && (!strcmp(c, "panel") || !strcmp(c, "golem-setting") || !strcmp(c, "pages") || !strcmp(c, "start-pages"))) from = "settings";
-        if (!from && depth > 0 && !strcmp(c, "gada")) from = "terminal";
+        if (!from && depth > 0 && (!strcmp(c, "gada") || !strcmp(c, "lite-xl"))) from = "terminal";
         char sp[64], buf[512]; snprintf(sp, sizeof sp, "/proc/%d/stat", p); FILE *f = fopen(sp, "r"); if (!f) break;
         size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0; char *rp = strrchr(buf, ')'); if (!rp) break;
         if (sscanf(rp + 2, "%*c %d", &p) != 1) break;

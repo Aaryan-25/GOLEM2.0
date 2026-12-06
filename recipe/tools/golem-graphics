@@ -1,0 +1,43 @@
+#!/bin/sh
+# golem-graphics: WEAVE > Graphics. Which card runs the screen, its driver, NVIDIA's choices, power.
+#   golem-graphics show | do ACTION      (Lantern's live page; runs as admin)
+# NVIDIA: the open driver (nouveau) is built in and switched on here; NVIDIA's own driver is downloaded only
+# when you ask (through the Lantern, lit), from Void's nonfree shelf, and needs a restart.
+SET=/etc/golem/settings.conf
+get() { v=$(grep "^$1=" "$SET" 2>/dev/null | tail -n1 | cut -d= -f2-); echo "${v:-$2}"; }
+set_() { { grep -v "^$1=" "$SET" 2>/dev/null; echo "$1=$2"; } > "$SET.new" && mv "$SET.new" "$SET"; }
+row() { echo "row|$1|$2|$3|$4"; }
+txt() { echo "text|$1|$2||$3"; }
+nv() { lspci -n 2>/dev/null | grep -qE " 03[0-9a-f]{2}: 10de:"; }
+case "$1" in
+show)
+    for c in /sys/class/drm/card[0-9]; do
+        d=$c/device; [ -e "$d" ] || continue
+        drv=$(basename "$(readlink -f "$d/driver" 2>/dev/null)" 2>/dev/null)
+        name=$(lspci -s "$(basename "$(readlink -f "$d")")" 2>/dev/null | cut -d: -f3-)
+        main=""; [ "$(cat "$d/boot_vga" 2>/dev/null)" = 1 ] && main=" · runs the screen"
+        txt "${c##*/}: ${name:-a graphics card}" "${drv:-no driver}$main" "The card, the driver it uses now, and whether it draws the screen."
+        [ -e "$d/power/runtime_status" ] && txt "  power" "$(cat "$d/power/runtime_status")" "suspended: asleep, saving battery."
+    done
+    if nv; then
+        if grep -qs "^blacklist nouveau" /etc/modprobe.d/*; then
+            row "NVIDIA: open driver (nouveau)" "off" nouveau-on "Enter: switch on NVIDIA's open driver (built in). Needed for screens on the NVIDIA card; it can also run programs on it."
+        else row "NVIDIA: open driver (nouveau)" "on" nouveau-off "Enter: switch it off (the card sleeps; best for battery when Intel runs the screen)."; fi
+        if xbps-query nvidia >/dev/null 2>&1; then row "NVIDIA's own driver" "installed" nvidia-remove "Enter: remove it (back to the open driver)."
+        else row "NVIDIA's own driver" "not here" nvidia-get "Enter: download and install it through the Lantern (light it first). Faster 3D and CUDA; closed source; needs a restart."; fi
+        row "Run programs on the NVIDIA card" "$(get gpu_offload off)" offload "Enter: on/off. ON: programs you start draw on the NVIDIA card (more power, faster)."
+        row "NVIDIA card power" "$(get gpu_power auto)" power "Enter: auto (sleeps when unused) / on (always awake)."
+    else txt "No NVIDIA card" "" "Intel and AMD cards use the built-in open drivers; nothing to choose."; fi
+    txt "Drawing" "$(ls /usr/lib/dri 2>/dev/null | sed 's/_dri.so//' | paste -sd ' ' | cut -c1-60)" "The drivers Mesa carries (Intel, AMD, NVIDIA open, software)." ;;
+do)
+    case "$2" in
+        nouveau-on) sed -i '/^blacklist nouveau/d' /etc/modprobe.d/*.conf 2>/dev/null; modprobe nouveau && echo "NVIDIA's open driver is on" ;;
+        nouveau-off) echo "blacklist nouveau   # (switched off on WEAVE > Graphics)" > /etc/modprobe.d/golem-nouveau.conf; echo "Off after the next start (the card is in use now)" ;;
+        nvidia-get) xbps-install -Sy void-repo-nonfree >/dev/null 2>&1 && xbps-install -Sy nvidia >/dev/null 2>&1 && echo "Installed: restart to use it" || echo "Couldn't download it (is the Lantern lit?)" ;;
+        nvidia-remove) xbps-remove -Ry nvidia >/dev/null 2>&1 && echo "Removed: restart" ;;
+        offload) v=$( [ "$(get gpu_offload off)" = on ] && echo off || echo on ); set_ gpu_offload "$v"; echo "Programs on the NVIDIA card: $v (for programs started from now on)" ;;
+        power) v=$( [ "$(get gpu_power auto)" = auto ] && echo on || echo auto ); set_ gpu_power "$v"
+               for d in /sys/bus/pci/devices/*; do [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] && echo "$v" > "$d/power/control" 2>/dev/null; done; echo "NVIDIA card power: $v" ;;
+    esac ;;
+esac
+exit 0

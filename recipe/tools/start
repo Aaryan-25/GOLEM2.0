@@ -1,13 +1,13 @@
 #!/usr/local/bin/sh
-# start: the Start panel. Opens by itself after you log in on the first text screen; type "start" to
-# open it again. CONTINUE comes back here; FATE opens the Control Panel (it asks your password).
-[ -e /run/golem/want-terminal ] && rm -f /run/golem/want-terminal
-while :; do
-    doas -n /usr/local/bin/panel start 2>/dev/null; code=$?
-    case $code in
-        10) doas /usr/local/bin/panel ;;           # FATE: the Control Panel, then back to the Start panel  # fixed: the Start panel's answers to its starter (10 FATE, 20 GADA, 21 the terminal)
-        20) doas -n /usr/local/bin/gada ;;         # GADA: the editor and terminal (it becomes you at once)  # fixed: the Start panel's answers to its starter (10 FATE, 20 GADA, 21 the terminal)
-        21) doas -n /usr/local/bin/gada --terminal ;;   # the terminal, full screen (Ctrl+Alt+T, or the Start panel)  # fixed: the Start panel's answers to its starter (10 FATE, 20 GADA, 21 the terminal)
-        *)  break ;;                               # CONTINUE (or the panel couldn't open)
-    esac
-done
+# start: Lantern, Shadow Lantern's desktop (v1044: it replaces the Start panel and the old Control Panel).
+# It starts by itself after you log in on the first text screen; type "start" to start it again.
+# Everything it shows comes from ~/.config/shadow/lantern.conf (made from the starter the first time).
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+[ -d "$XDG_RUNTIME_DIR" ] || { echo "No $XDG_RUNTIME_DIR: log out and in again"; exit 1; }
+export LIBSEAT_BACKEND=seatd LANTERN_INFO=/usr/local/share/lantern/info LANTERN_ALERT_FILE=/run/golem/alert
+export LANTERN_ALERT_CLEAR="doas -n /usr/local/bin/busybox rm -f /run/golem/alert"
+l=$(/usr/local/bin/busybox grep '^kbd_layout=' /etc/golem/settings.conf 2>/dev/null | /usr/local/bin/busybox cut -d= -f2)
+export XKB_DEFAULT_LAYOUT=${l:-us}
+c=$HOME/.config/shadow; /usr/local/bin/busybox mkdir -p "$c"
+[ -e "$c/lantern.conf" ] || /usr/local/bin/busybox cp /usr/local/share/lantern/lantern.conf "$c/lantern.conf"
+exec /usr/local/bin/lantern 2>>"$XDG_RUNTIME_DIR/lantern.log"

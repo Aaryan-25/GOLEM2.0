@@ -1,14 +1,14 @@
 # Which part of the virtual-laptop test a changed file touches (tests/touched.sh reads this).
 # One line each: a file pattern (* = anything), then the parts. The first matching line wins.
 # A file that matches no line touches every part (safe), and so does "all".
-# Parts: fate start lantern mask lab gada rooms speed key (key = the Golem Key app on GitHub's Windows computer).
+# Parts: fate start lantern mask rooms speed key (v1044: lab and gada are gone) (key = the Golem Key app on GitHub's Windows computer).
 *.md                          none
 tests/board*                  none
 tests/parts-map.txt           none
 tests/touched.sh              none
 tests/key-test.ps1            key
 tests/speed.py                speed
-recipe/speed/*                speed fate start gada
+recipe/speed/*                speed fate start
 recipe/key/*                  key
 recipe/tools/friend           key lantern
 recipe/lantern/*              lantern
@@ -24,22 +24,27 @@ recipe/mask/patch-runner.sh   all
 recipe/mask/*                 mask
 recipe/tools/mask             mask rooms
 recipe/tools/room             mask
-recipe/cage/*                 lab
-recipe/echo/*                 lab
-recipe/lab/*                  lab
-recipe/tools/cage             lab
-recipe/tools/echoes           lab
-recipe/tools/lab              lab
-recipe/gada/*                 gada
-recipe/tools/gada-get         gada
+recipe/cage/*                 mask
+recipe/tools/cage             mask
+recipe/echo/*                 none
+recipe/lab/*                  none
+recipe/tools/echoes           none
+recipe/tools/lab              none
+recipe/gada/*                 none
+recipe/tools/gada-get         none
+recipe/desktop/*              start fate mask
+recipe/needle/*               start fate mask
+recipe/tools/golem-diagnose   fate
+recipe/tools/golem-graphics   fate
+recipe/tools/golem-set        fate
 recipe/panel/start-pages      start
 recipe/tools/start            start
 recipe/panel/pages            fate
 recipe/panel/golem-watch      fate
 recipe/tools/golem-look       fate
 recipe/tools/golem-print      fate
-recipe/panel/*                fate start gada
-recipe/fonts/*                fate start gada
+recipe/panel/*                fate start
+recipe/fonts/*                fate start
 recipe/tools/update           rooms
 recipe/tools/save*            rooms
 recipe/tools/golem-install    rooms
