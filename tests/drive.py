@@ -483,11 +483,12 @@ if wait("XY-42", "Xread-42Y-42", timeout=30) != "XY-42": fail("a copied-in file 
 wait("PROF-42", timeout=30); wait("$ ")
 # Written from the Needle's terminal (a program writing a file) -> asked about, not trusted (the Auditor, 4 Dec).
 send("export XDG_RUNTIME_DIR=/run/user/1000; lantern-menu --ctl exec needle; sleep 8"); wait("$ ", timeout=30)
-type_keys("printf 'GAPVAR=term42' > ~/termmade.sh\n"); time.sleep(6)
+for ch in "printf 'GAPVAR=term42' > ~/termmade.sh\n": type_keys(ch); time.sleep(0.15)   # (slowly: the processor draws in the virtual laptop)
+time.sleep(6)
 term_shown = screen_text("needle-terminal")
 send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh")
 if wait("the Mask stopped", "No such file", "can't open", timeout=30) != "the Mask stopped":
-    wait("$ "); seen = ""; send("tail -n 25 /run/user/1000/lantern.log; lantern-menu --ctl list; ls -la ~/.config/shadow/needle/mods/terminal/")
+    wait("$ "); seen = ""; send("tail -n 8 /run/user/1000/lantern.log; lantern-menu --ctl list; for p in $(/usr/local/bin/busybox pgrep -x bash); do echo BASH $p $(tr '\\0' ' ' < /proc/$p/cmdline) $(readlink /proc/$p/cwd); done; ls -la ~ | tail -n 12; doas tail -n 5 /home/.mask/origin.txt; doas /usr/local/bin/mask truth 8")
     wait("NOTHING-MATCHES-THIS", timeout=10, quiet=True); print("---- Lantern's log ----"); print(seen)
     print("---- the Needle's screen (read from the picture) ----"); print(term_shown)
     fail("the Needle's terminal didn't write the file (see Lantern's log and the Needle's screen above)")
@@ -712,6 +713,7 @@ if "room A" not in menu and "room B" not in menu and "pick a room" not in menu: 
 # room's safe mode (every mod off).
 mon("sendkey down"); time.sleep(0.5); mon("sendkey ret")
 login("arise")
+start_checked()
 send("doas sh -c 'mount -t vfat -o ro /run/golem/rooms/start /mnt && grep -q trying=0 /mnt/golem/grubenv && echo HIDDEN-$((40+2)); umount /mnt'")
 wait("HIDDEN-42", timeout=30, password="arise"); wait("$ ")
 ok("the boot menu is hidden; it showed by itself after a start that didn't finish, and is hidden again after a good start")

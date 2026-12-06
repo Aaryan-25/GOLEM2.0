@@ -198,7 +198,7 @@ outside)
     host=$($bb hostname); W=/run/golem/outside; $bb mkdir -p "$W" /run/golem/start-room
     # This laptop's start room, as it is now (what lives outside the lock).
     $bb mount -t vfat -o ro /run/golem/rooms/start /run/golem/start-room 2>/dev/null
-    (cd /run/golem/start-room && /usr/bin/find . -type f ! -name room.cfg ! -name fallback | $bb sort | while read -r f; do $bb sha256sum "$f"; done) > "$W/now.txt"
+    (cd /run/golem/start-room && /usr/bin/find . -type f ! -name room.cfg ! -name fallback ! -name grubenv | $bb sort | while read -r f; do $bb sha256sum "$f"; done) > "$W/now.txt"
     $bb umount /run/golem/start-room 2>/dev/null
     [ -e "$M/learn" ] || [ -e "$M/learn-outside" ] && echo learn >> "$W/now.txt"
     R="rsync://$ip/golem"
