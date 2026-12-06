@@ -291,13 +291,6 @@ cp tools/cage "$ROOT/usr/local/bin/cage"; chmod +x "$ROOT/usr/local/bin/cage"
 sh cage/build-qemu.sh "$ROOT" > /tmp/qemu.txt || { cat /tmp/qemu.txt; echo "The cages' engine didn't build"; exit 1; }
 sh cage/build-cage.sh "$ROOT" /tmp/busybox-static > /tmp/cage.txt || { cat /tmp/cage.txt; echo "The cage's tiny Linux didn't build"; exit 1; }
 cat /tmp/qemu.txt /tmp/cage.txt | tee -a "$OUT/parts-received.txt"
-# Echo (item 5): its engine is a separate download (echo-pack.tar.xz next to the pendrive file); the
-# system only carries the command and the pack's fingerprint.
-cp tools/echoes "$ROOT/usr/local/bin/echoes"; chmod +x "$ROOT/usr/local/bin/echoes"
-cp tools/gada-get "$ROOT/usr/local/bin/gada-get"; chmod +x "$ROOT/usr/local/bin/gada-get"
-# The Lab (Echo's Brains page): the command, its trainers (they run only inside the Lab's room on the Asus,
-# with the Lab's own Python, a separate download: the base has no Python to run them) and the pinned list.
-cp tools/lab "$ROOT/usr/local/bin/lab"; chmod +x "$ROOT/usr/local/bin/lab"
 # Every tool goes on the system (so none can be forgotten), and the extensions' guide and examples.
 for t in tools/*; do case ${t##*/} in echoes|lab|gada-get|echo-talk) continue ;; esac   # (v1044: no Echo, no Lab, no GADA)
     cp "$t" "$ROOT/usr/local/bin/"; chmod 755 "$ROOT/usr/local/bin/${t##*/}"; done
@@ -309,13 +302,11 @@ for d in first-day handbook start keys settings backup rescue errors faq flashin
 cp desktop/docs/LEARN/*.md needle/docs/needle.md "$I/LEARN/"
 for d in developer porting extensions-and-mods; do [ -e docs/$d.md ] && cp docs/$d.md "$I/BUILD/"; done
 cp desktop/docs/BUILD/*.md needle/docs/modding.md needle/docs/lua.md "$I/BUILD/"
-# Settings (every number, its start and safe range), Info for every page and part (key I), Echo's
-# starting recipe and pictures, GADA's terminal lists.
+# Settings (every number, its start and safe range), Info for every page and part (key I).
 cp settings/settings.txt "$ROOT/usr/local/share/golem/settings.txt"
 sh info/make-info.sh "$ROOT/usr/local/share/golem/info" | tee -a "$OUT/parts-received.txt"
 mkdir -p "$ROOT/usr/local/share/golem/extension-examples"; for e in extensions/*/; do cp -r "$e" "$ROOT/usr/local/share/golem/extension-examples/"; done
 [ ! -e "$ROOT/usr/bin/python3" ] || { echo "Python arrived in the base system"; exit 1; }
-# GADA's helpers (Git, clangd, gdb): a separate download too, fetched on first use after my yes (gada-get).
 for b in setpriv unshare mount umount id env comm head find; do      # (the Mask's rooms and checks use these)
     [ -x "$ROOT/usr/bin/$b" ] || { echo "Missing on the system: /usr/bin/$b"; exit 1; }; done
 mkdir -p "$ROOT/etc/golem/lantern"; cp files/lantern-dnsmasq.conf "$ROOT/etc/golem/lantern/dnsmasq.conf"
