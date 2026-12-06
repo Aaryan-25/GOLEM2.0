@@ -114,7 +114,7 @@ send("doas sh -c '/usr/local/bin/golem-setting set idle_lock never >/dev/null; /
 # One password per start: the first screen logged in by itself after the unlock, and Lantern (the desktop)
 # took it: lantern-desktop holds tty1 and its menu runs.
 send("doas sh -c 'PATH=/usr/local/bin:$PATH; i=0; while [ $i -lt 40 ] && ! /usr/local/bin/busybox pgrep ^lantern-menu$ >/dev/null; do sleep 1; i=$((i+1)); done; for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/0)\" = /dev/tty1 ] && cat $p/comm; done | grep -qx lantern-desktop && echo AUTO-$((40+2)); true'")
-if wait("AUTO-42", "$ ", timeout=90, password="arise") != "AUTO-42":
+if wait("AUTO-42", timeout=90, password="arise", quiet=True) != "AUTO-42":
     send("doas tail -n 20 /run/user/1000/lantern.log"); wait("$ ", timeout=30)
     fail("the first screen didn't log in by itself and start Lantern after the unlock")
 wait("$ ", timeout=60)
