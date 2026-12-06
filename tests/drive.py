@@ -484,7 +484,7 @@ wait("PROF-42", timeout=30); wait("$ ")
 # Written from the Needle's terminal (a program writing a file) -> asked about, not trusted (the Auditor, 4 Dec).
 send("export XDG_RUNTIME_DIR=/run/user/1000; lantern-menu --ctl exec needle; sleep 8"); wait("$ ", timeout=30)
 type_keys("\n"); time.sleep(2)   # (a first key wakes the terminal; it may not reach the shell)
-for ch in "printf 'GAPVAR=term42' > ~/termmade.sh\n": type_keys(ch); time.sleep(0.15)   # (slowly: the processor draws in the virtual laptop)
+for ch in "printf 'GAPVAR=term42' > /home/lilgolemwitch/termmade.sh\n": type_keys(ch); time.sleep(0.15)   # (slowly: the processor draws in the virtual laptop)
 time.sleep(6)
 term_shown = screen_text("needle-terminal")
 send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh")
