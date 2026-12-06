@@ -477,11 +477,13 @@ if wait("XY-42", "Xread-42Y-42", timeout=30) != "XY-42": fail("a copied-in file 
 wait("PROF-42", timeout=30); wait("$ ")
 # Written from the Needle's terminal (a program writing a file) -> asked about, not trusted (the Auditor, 4 Dec).
 send("export XDG_RUNTIME_DIR=/run/user/1000; lantern-menu --ctl exec needle; sleep 8"); wait("$ ", timeout=30)
-type_keys("printf 'GAPVAR=term42' > ~/termmade.sh\n"); time.sleep(3)
+type_keys("printf 'GAPVAR=term42' > ~/termmade.sh\n"); time.sleep(6)
+term_shown = screen_text("needle-terminal")
 send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh")
 if wait("the Mask stopped", "No such file", "can't open", timeout=30) != "the Mask stopped":
     wait("$ "); send("tail -n 15 /run/user/1000/lantern.log; lantern-menu --ctl list; echo LOG-$((40+2))"); wait("LOG-42", timeout=20)
-    fail("the Needle's terminal didn't write the file (see Lantern's log above)")
+    print("---- the Needle's screen (read from the picture) ----"); print(term_shown)
+    fail("the Needle's terminal didn't write the file (see Lantern's log and the Needle's screen above)")
 wait("$ ")
 # Saved in the Needle's notepad -> on the map by itself (Trusted, with a truth-log line): my shell reads it and it runs.
 send("printf '' > ~/mine.sh; lantern-menu --ctl exec needle /home/lilgolemwitch/mine.sh; sleep 8"); wait("$ ", timeout=30)
@@ -671,13 +673,13 @@ if not all(w in shown for w in ["LANTERN", "NEEDLE", "INFO", "SLUMBER"]) or "CON
 ok("Lantern starts by itself after the login, as you; its menu: LANTERN, NEEDLE, INFO, SLUMBER; lantern.conf has no mistakes")
 # A program opens full screen; the menu over it shows CONTINUE; back to it; closing it brings the menu back.
 send("lantern-menu --ctl exec needle; sleep 8; lantern-menu --ctl list | sed 's/^/OPEN-42=/'")
-if wait("OPEN-42=", timeout=40) and not wait("lite-xl", timeout=10, quiet=True):
+if wait("OPEN-42=", timeout=40) and not wait("Lite XL", timeout=10, quiet=True):
     fail("the Needle didn't open (it isn't on Lantern's list)")
 wait("$ "); screen_text("needle")
 send("lantern-menu --ctl show"); time.sleep(5)
 shown = screen_text("menu-over-needle", prog="lantern-menu")
 if "CONTINUE" not in shown: print(shown); fail("the menu over a program didn't show CONTINUE")
-send("lantern-menu --ctl hide; sleep 2; id=$(lantern-menu --ctl list | head -n1 | cut -d' ' -f1); lantern-menu --ctl close $id; sleep 4; lantern-menu --ctl list | grep -c lite-xl | sed 's/^/LEFT-42=/'")
+send("lantern-menu --ctl hide; sleep 2; id=$(lantern-menu --ctl list | head -n1 | cut -d' ' -f1); lantern-menu --ctl close $id; sleep 4; lantern-menu --ctl list | grep -c 'Lite XL' | sed 's/^/LEFT-42=/'")
 wait("LEFT-42=0", timeout=30); wait("$ ")
 ok("a program opens full screen; the menu over it shows CONTINUE; closing it brings the menu back by itself")
 send("doas -n true && echo NOPW-$((40+2))"); wait("NOPW-42", timeout=20); wait("$ ")
