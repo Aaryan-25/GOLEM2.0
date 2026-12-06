@@ -183,8 +183,6 @@ Everything else on the system comes from Void's parts (see /etc/golem/parts-rece
 /etc/*	-	auto	cook
 /boot/*	-	auto	cook
 /var/*	-	auto	cook
-/home/.echo/engine/*	-	private	built:llama.cpp+whisper.cpp
-/home/.gada/pack/*	-	auto	pack:gada
 start:/*	-	start	cook
 box:/*	-	windows	cook
 repo:.github/workflows/check.yml	-	kitchen	ours

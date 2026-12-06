@@ -38,10 +38,7 @@ printf 'start:/golem/a.sum\tself\n' >> "$W/new.txt"
 # The letterbox (Windows can open it): the Golem Key app. README.TXT is written after the map.
 fps "$KEY" "box:" >> "$W/new.txt"
 printf 'box:/README.TXT\tlater\n' >> "$W/new.txt"
-# Echo's and GADA's separate downloads, where they land on the laptop (fetched later, after my yes).
-for pack in echo-pack:/home/.echo/engine gada-pack:/home/.gada/pack; do
-    n=${pack%%:*}; d=$W/$n; mkdir -p "$d"; xz -dc "$OUT/$n.tar.xz" | tar -x -C "$d"; fps "$d" "${pack#*:}" >> "$W/new.txt"
-done
+# (Since Shadow Lantern: no Echo or GADA packs to map.)
 sort -t "$T" -k1,1 -u "$W/new.txt" > "$W/new.sorted"
 
 # 3. Room and source: from MAP.md if it's there, else a first guess.
