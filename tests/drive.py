@@ -500,7 +500,11 @@ type_keys("\n"); time.sleep(2); type_keys("GAPVAR=mine-42"); mon("sendkey ctrl-s
 send("lantern-menu --ctl close-current; sleep 2; cat ~/mine.sh; echo; . ~/mine.sh; echo V=$GAPVAR; sh ~/mine.sh && echo RAN-MINE-$((40+2))")
 wait("V=mine-42", timeout=30); wait("RAN-MINE-42", timeout=30); wait("$ ")
 send("doas sh -c '/usr/local/bin/mask truth 50 | grep -q \"ON THE MAP BY ITSELF (you made it): /home/lilgolemwitch/mine.sh -> Trusted\" && grep -q \"^trusted .* /home/lilgolemwitch/mine.sh\" /home/.mask/map.txt && ! grep -q termmade /home/.mask/map.txt && echo AUTOMAP-$((40+2))'")
-wait("AUTOMAP-42", timeout=30, password="arise"); wait("$ ")
+if wait("AUTOMAP-42", timeout=30, quiet=True) != "AUTOMAP-42":
+    seen = ""; send("doas sh -c '/usr/local/bin/mask truth 30 | grep -e mine.sh -e termmade; grep -e mine.sh -e termmade /home/.mask/map.txt /home/.mask/origin.txt'")
+    wait("NOTHING-MATCHES-THIS", timeout=10, quiet=True); print(seen)
+    fail("a file saved in the Needle's notepad didn't go on the map by itself (or a terminal-made one did)")
+wait("$ ")
 send("doas rm -f /run/golem/alert; echo CLEAR-$((40+2))"); wait("CLEAR-42", password="arise"); wait("$ ")
 ok("'.' and source ask the Mask: a copied-in file is stopped, admin-only settings read; a file written from the Needle's terminal is asked about; a file saved in the Needle's notepad went on the map by itself (Trusted): my shell read it and it ran")
 # The Mask's keys: on MIMIC > The map the suggested room is the first row under a stopped file, so Enter accepts it.
