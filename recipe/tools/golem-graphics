@@ -31,7 +31,7 @@ show)
     txt "Drawing" "$(ls /usr/lib/dri 2>/dev/null | sed 's/_dri.so//' | paste -sd ' ' | cut -c1-60)" "The drivers Mesa carries (Intel, AMD, NVIDIA open, software)." ;;
 do)
     case "$2" in
-        nouveau-on) sed -i '/^blacklist nouveau/d' /etc/modprobe.d/*.conf 2>/dev/null; modprobe nouveau && echo "NVIDIA's open driver is on" ;;
+        nouveau-on) sed -i '/^blacklist nouveau/d' /etc/modprobe.d/*.conf 2>/dev/null; modprobe nouveau && echo "NVIDIA's open driver is on (its firmware: doas laptop find)" ;;
         nouveau-off) echo "blacklist nouveau   # (switched off on WEAVE > Graphics)" > /etc/modprobe.d/golem-nouveau.conf; echo "Off after the next start (the card is in use now)" ;;
         nvidia-get) xbps-install -Sy void-repo-nonfree >/dev/null 2>&1 && xbps-install -Sy nvidia >/dev/null 2>&1 && echo "Installed: restart to use it" || echo "Couldn't download it (is the Lantern lit?)" ;;
         nvidia-remove) xbps-remove -Ry nvidia >/dev/null 2>&1 && echo "Removed: restart" ;;

@@ -417,6 +417,9 @@ mmd -i /tmp/box.img ::/guides && mcopy -i /tmp/box.img docs/*.md ::/guides/    #
 
 echo "== Step 7: make the system room (1 GB, room to grow)"
 USED=$(du -xsm "$ROOT" | cut -f1); echo "Inside: ${USED} MB of 1024 MB"
+echo "The biggest parts (MB):"; for p in $(xbps-query -r "$ROOT" -l | awk '{print $2}'); do
+    v=$(xbps-query -r "$ROOT" -p installed_size "$p" | sed "s/B$//" | numfmt --from=iec 2>/dev/null); echo "$(( ${v:-0} / 1048576 )) $p"; done | sort -rn | head -n 15 | sed 's/^/  /' || true   # fixed: bytes in a MB; the 15 biggest fit one screen
+du -xsm "$ROOT"/usr/local/* "$ROOT"/usr/lib/firmware 2>/dev/null | sort -rn | head -n 8 | sed 's/^/  /'   # fixed: the 8 biggest places
 [ "$USED" -lt 900 ] || { echo "Too big for a 1 GB room!"; exit 1; }
 # (Two newer ext4 features are switched off, because the boot menu can't read them.)
 # 992 MB: the last 32 MB of the 1 GB room hold its lock (made on the first start, or by update).
