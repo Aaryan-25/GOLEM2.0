@@ -54,3 +54,33 @@ core.add_thread(function()
     command.perform("terminal:open-tab")
   end
 end)
+
+-- Keys that work everywhere, the terminal too (its Ctrl+letters belong to the shell):
+--   Ctrl+Shift+N a new page · Ctrl+Shift+S save · Ctrl+Shift+O open · Ctrl+Shift+E the terminal's text as a page
+local keymap = require "core.keymap"
+command.add(nil, {
+  ["shadow:new-page"] = function() command.perform("core:new-doc") end,
+  ["shadow:open"] = function() command.perform("core:open-file") end,
+  ["shadow:save"] = function()
+    local v = core.active_view
+    if v and v.doc then command.perform("doc:save")
+    else core.log("Save: this is the terminal. Ctrl+Shift+E puts its text on a page, then Ctrl+Shift+S saves that.") end
+  end,
+  ["shadow:terminal-to-page"] = function()
+    local v = core.active_view
+    if not (v and v.terminal and v.get_text) then core.log("Go to the terminal first (Alt+T), then Ctrl+Shift+E.") return end
+    local lim = (v.options and v.options.scrollback_limit) or 10000   -- everything the terminal still remembers
+    local ok, text = pcall(v.get_text, v, -lim, 0, v.lines or 200, 100000)
+    if not ok or not text or text == "" then ok, text = pcall(v.get_text, v, 1, 0, v.lines or 200, 100000) end
+    if not ok or not text then core.error("Couldn't read the terminal's text.") return end
+    text = text:gsub("^\n+", ""):gsub("[ \t]+\n", "\n")
+    command.perform("core:new-doc")
+    local d = core.active_view.doc
+    if d then d:insert(1, 1, text) end
+    core.log("The terminal's text is on a new page: Ctrl+Shift+S saves it.")
+  end,
+})
+keymap.add({
+  ["ctrl+shift+n"] = "shadow:new-page", ["ctrl+shift+s"] = "shadow:save",
+  ["ctrl+shift+o"] = "shadow:open", ["ctrl+shift+e"] = "shadow:terminal-to-page",
+})

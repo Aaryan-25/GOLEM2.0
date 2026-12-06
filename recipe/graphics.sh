@@ -9,7 +9,7 @@ set -e
 ROOT=$1; HERE=$(pwd); J=$(nproc)
 
 echo "-- graphics cooking tools and headers (kitchen only)"
-xbps-install -y meson ninja pkg-config git python3 wlroots0.19-devel wayland-devel wayland-protocols libxkbcommon-devel \
+xbps-install -y meson ninja pkg-config git python3 wlroots0.19-devel libinput-devel wayland-devel wayland-protocols libxkbcommon-devel \
     SDL3-devel MesaLib-devel libglvnd-devel freetype-devel pcre2-devel lua54-devel \
     python3-Mako python3-yaml python3-packaging bison flex libdrm-devel expat-devel zlib-devel libzstd-devel eudev-libudev-devel >/dev/null
 

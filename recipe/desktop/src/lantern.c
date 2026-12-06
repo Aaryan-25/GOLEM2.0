@@ -30,6 +30,8 @@
 #define WLR_USE_UNSTABLE
 #include <wlr/backend.h>
 #include <wlr/backend/session.h>
+#include <wlr/backend/libinput.h>
+#include <libinput.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_compositor.h>
@@ -442,7 +444,17 @@ static void new_input(struct wl_listener *l, void *data) {
     (void) l;
     struct wlr_input_device *dev = data;
     if (dev->type == WLR_INPUT_DEVICE_KEYBOARD) new_keyboard(dev);
-    else if (dev->type == WLR_INPUT_DEVICE_POINTER) wlr_cursor_attach_input_device(L.cursor, dev);
+    else if (dev->type == WLR_INPUT_DEVICE_POINTER) {
+        wlr_cursor_attach_input_device(L.cursor, dev);
+        if (wlr_input_device_is_libinput(dev)) {           /* a laptop's touchpad: tap to click, quiet while typing */
+            struct libinput_device *li = wlr_libinput_get_device_handle(dev);
+            if (libinput_device_config_tap_get_finger_count(li) > 0) {
+                libinput_device_config_tap_set_enabled(li, LIBINPUT_CONFIG_TAP_ENABLED);
+                libinput_device_config_tap_set_drag_enabled(li, LIBINPUT_CONFIG_DRAG_ENABLED);
+            }
+            if (libinput_device_config_dwt_is_available(li)) libinput_device_config_dwt_set_enabled(li, LIBINPUT_CONFIG_DWT_ENABLED);
+        }
+    }
     uint32_t caps = WL_SEAT_CAPABILITY_POINTER;
     if (!wl_list_empty(&L.keyboards)) caps |= WL_SEAT_CAPABILITY_KEYBOARD;
     wlr_seat_set_capabilities(L.seat, caps);
