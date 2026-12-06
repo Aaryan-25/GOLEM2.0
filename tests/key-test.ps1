@@ -117,7 +117,7 @@ Send "cat ~/marker"; if ((Wait 'before', 'after' 60) -ne 'before') { Fail "loadi
 Wait '$ ' | Out-Null
 Ok "loading a save restarted GOLEM2.0 into it (a file changed after saving came back as it was)"
 
-Send "doas poweroff"; Wait 'assword' 30 | Out-Null; Send 'arise'
+Send "doas poweroff"   # (no password for doas: the Shadow Lantern way)
 if (-not $proc.WaitForExit(300000)) { Fail "the app didn't end after GOLEM2.0 switched off" }
 Ok "doas poweroff shut GOLEM2.0 down properly and the app ended by itself"
 
