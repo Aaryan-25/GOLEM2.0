@@ -180,6 +180,11 @@ static int gl_start(RenWindow *ren) {
   ren->gl = SDL_GL_CreateContext(ren->window);
   if (!ren->gl) { fprintf(stderr, "needle crt: no OpenGL (%s); plain screen\n", SDL_GetError()); return 0; }
   SDL_GL_MakeCurrent(ren->window, ren->gl);
+  const char *who = (const char *) glGetString(GL_RENDERER);   /* the processor drawing (no graphics driver): too slow */
+  if (who && (strstr(who, "softpipe") || strstr(who, "llvmpipe")) && !getenv("NEEDLE_CRT_ANYWAY")) {
+    fprintf(stderr, "needle crt: %s draws with the processor; plain screen (NEEDLE_CRT_ANYWAY=1 to keep the CRT)\n", who);
+    SDL_GL_DestroyContext(ren->gl); ren->gl = NULL; return 0;
+  }
   SDL_GL_SetSwapInterval(0);
   prog_burn = program(FS_BURN);
   prog_screen = program(FS_SCREEN);

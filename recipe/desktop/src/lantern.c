@@ -29,6 +29,7 @@
 #include <xkbcommon/xkbcommon.h>
 #define WLR_USE_UNSTABLE
 #include <wlr/backend.h>
+#include <wlr/backend/session.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_compositor.h>
@@ -57,6 +58,7 @@ struct bind { uint32_t mods; xkb_keysym_t sym; bool tap_super; char *cmd; };
 static struct {
     struct wl_display *display;
     struct wlr_backend *backend;
+    struct wlr_session *session;              /* the seat (seatd): Ctrl+Alt+F1..F12 change the text screen */
     struct wlr_renderer *renderer;
     struct wlr_allocator *allocator;
     struct wlr_scene *scene;
@@ -384,6 +386,10 @@ static void keyboard_key(struct wl_listener *l, void *data) {
         if (ev->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
             if (is_super) { L.super_alone = true; continue; }
             L.super_alone = false;
+            if (syms[i] >= XKB_KEY_XF86Switch_VT_1 && syms[i] <= XKB_KEY_XF86Switch_VT_12) {   /* Ctrl+Alt+Fn: another text screen */
+                if (L.session) wlr_session_change_vt(L.session, syms[i] - XKB_KEY_XF86Switch_VT_1 + 1);
+                handled = true; continue;
+            }
             if (mods & (WLR_MODIFIER_LOGO | WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT) || (syms[i] >= XKB_KEY_XF86MonBrightnessUp && syms[i] <= 0x1008FFFF))
                 handled |= handle_bind(mods, syms[i]);
             else if (!L.menu_up)
@@ -607,7 +613,7 @@ int main(int argc, char **argv) {
     wl_list_init(&L.views); wl_list_init(&L.keyboards); wl_list_init(&L.outputs);
     L.display = wl_display_create();
     struct wl_event_loop *loop = wl_display_get_event_loop(L.display);
-    L.backend = wlr_backend_autocreate(loop, NULL);
+    L.backend = wlr_backend_autocreate(loop, &L.session);
     if (!L.backend) { wlr_log(WLR_ERROR, "lantern: no screen to use"); return 1; }
     L.renderer = wlr_renderer_autocreate(L.backend);
     if (!L.renderer) { wlr_log(WLR_ERROR, "lantern: no renderer"); return 1; }

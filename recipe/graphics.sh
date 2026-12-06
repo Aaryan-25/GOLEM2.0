@@ -78,6 +78,7 @@ python3 needle/core/patch.py /tmp/lite-xl
 DESTDIR="$ROOT" ninja -C /tmp/lite-xl/build install >/dev/null
 gcc -O2 -fPIC -Ineedle/vendor/terminal/src needle/vendor/terminal/src/*.c -shared -o /tmp/libterminal.so -lutil
 N="$ROOT/usr/local/share/needle/default"; rm -rf "$N"; mkdir -p "$N"; cp -r needle/default/. "$N/"
+printf '\n-- Shadow Lantern: the terminal runs bash with its setup (no Wi-Fi line ever stays in the history; the graveyard)\nconfig.plugins.terminal = { shell = "/usr/bin/bash", arguments = { "--rcfile", "/etc/golem/shellrc", "-i" } }\n' >> "$N/init.lua"
 cp /tmp/libterminal.so "$N/mods/terminal/libterminal.so"
 sed "s|/run/current-system/sw/share/needle/default|/usr/local/share/needle/default|" needle/bin/needle > "$ROOT/usr/local/bin/needle"
 sed "s|/run/current-system/sw/share/needle/default|/usr/local/share/needle/default|" needle/bin/needle-crt > "$ROOT/usr/local/bin/needle-crt"

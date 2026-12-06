@@ -270,7 +270,8 @@ cp files/grubenv.sh "$ROOT/etc/golem/grubenv.sh"; chmod 755 "$ROOT/etc/golem/gru
 cp files/serial-login "$ROOT/etc/golem/serial-login"; chmod +x "$ROOT/etc/golem/serial-login"
 # The admin permission, the address helper, and your two internet tools.
 cp files/doas.conf "$ROOT/etc/doas.conf"; chmod 400 "$ROOT/etc/doas.conf"
-mkdir -p "$ROOT/etc/golem"; cp files/bt-dbus.conf "$ROOT/etc/golem/"   # GADA's terminal (marks, prompt pieces, graveyard; error words; plain-words explanations)
+mkdir -p "$ROOT/etc/golem"; cp files/bt-dbus.conf "$ROOT/etc/golem/"
+cp files/gada-shellrc "$ROOT/etc/golem/shellrc"   # the Needle's terminal: bash's setup (marks, prompt pieces, graveyard; no Wi-Fi line in the history)
 cp files/udhcpc.script "$ROOT/etc/golem/udhcpc.script"; chmod +x "$ROOT/etc/golem/udhcpc.script"
 cp tools/phone tools/wifi "$ROOT/usr/local/bin/"; chmod +x "$ROOT/usr/local/bin/phone" "$ROOT/usr/local/bin/wifi"
 cp files/github.conf "$ROOT/etc/golem/github.conf"

@@ -525,7 +525,11 @@ static void apply_look(void) {
     if (S.ink) { S.t_void = hexrgb("#f4f4f1"); S.t_shade = hexrgb("#dadad6"); S.t_mist = hexrgb("#707070"); S.t_text = hexrgb("#202020"); S.t_pale = hexrgb("#000000"); }
     else { S.t_void = hexrgb(L("void")); S.t_shade = hexrgb(L("shade")); S.t_mist = hexrgb(L("mist")); S.t_text = hexrgb(L("text")); S.t_pale = hexrgb(L("pale")); }
     snprintf(S.anim, sizeof S.anim, "%s", L("animations"));
-    if (!strcmp(S.anim, "auto")) snprintf(S.anim, sizeof S.anim, "%s", on_battery() ? "light" : "high");
+    if (!strcmp(S.anim, "auto")) {                            /* AUTO: no sand when the processor draws (no graphics driver) */
+        const char *r = SDL_GL_GetCurrentContext() ? (const char *) glGetString(GL_RENDERER) : NULL;
+        bool soft = r && (strstr(r, "softpipe") || strstr(r, "llvmpipe") || strstr(r, "Software"));
+        snprintf(S.anim, sizeof S.anim, "%s", soft ? "ultra-light" : on_battery() ? "light" : "high");
+    }
     S.sandy = strcmp(S.anim, "ultra-light") != 0;
     const char *d = L("drift"); S.drift = (!strcmp(d, "off") ? 0 : !strcmp(d, "strong") ? 1.2f : 0.6f) * (strcmp(S.anim, "high") ? 0 : 1);
     const char *du = L("dust"); S.n_dust = !S.sandy ? 0 : !strcmp(du, "off") ? 0 : !strcmp(du, "sparse") ? 1200 : !strcmp(du, "dense") ? 4000 : 2500;
@@ -603,13 +607,29 @@ static void build_tabs(void) {
         }
     }
     free(S.tabs);
-    S.ntabs = S.conf->ntabs + 1 + (S.conf->nerrors ? 1 : 0);
+    /* the file's own MIMIC tab (if it has one) gets the built-in look pages after its own */
+    static Page *merged; free(merged); merged = NULL;
+    int own = -1;
+    for (int i = 0; i < S.conf->ntabs; i++) if (!strcasecmp(S.conf->tabs[i].name, "MIMIC")) own = i;
+    S.ntabs = S.conf->ntabs + (own < 0 ? 1 : 0) + (S.conf->nerrors ? 1 : 0);
     S.tabs = calloc(S.ntabs, sizeof *S.tabs);
-    int at = S.conf->ntabs;                                   /* MIMIC goes after WEAVE, or at the end */
-    for (int i = 0; i < S.conf->ntabs; i++) if (!strcasecmp(S.conf->tabs[i].name, "WEAVE")) at = i + 1;
     int k = 0;
-    for (int i = 0; i < S.conf->ntabs; i++) { if (i == at) S.tabs[k++] = S.mimic; S.tabs[k++] = S.conf->tabs[i]; }
-    if (at == S.conf->ntabs) S.tabs[k++] = S.mimic;
+    if (own >= 0) {
+        Tab *f = &S.conf->tabs[own];
+        merged = calloc(f->npages + S.mimic.npages, sizeof *merged);
+        memcpy(merged, f->pages, sizeof *merged * f->npages);
+        memcpy(merged + f->npages, S.mimic.pages, sizeof *merged * S.mimic.npages);
+        for (int i = 0; i < S.conf->ntabs; i++) {
+            S.tabs[k] = S.conf->tabs[i];
+            if (i == own) { S.tabs[k].pages = merged; S.tabs[k].npages = f->npages + S.mimic.npages; }
+            k++;
+        }
+    } else {
+        int at = S.conf->ntabs;                               /* MIMIC goes after WEAVE, or at the end */
+        for (int i = 0; i < S.conf->ntabs; i++) if (!strcasecmp(S.conf->tabs[i].name, "WEAVE")) at = i + 1;
+        for (int i = 0; i < S.conf->ntabs; i++) { if (i == at) S.tabs[k++] = S.mimic; S.tabs[k++] = S.conf->tabs[i]; }
+        if (at == S.conf->ntabs) S.tabs[k++] = S.mimic;
+    }
     if (S.conf->nerrors) S.tabs[k++] = S.mistakes;
     /* every row gets its live state */
     free_live();

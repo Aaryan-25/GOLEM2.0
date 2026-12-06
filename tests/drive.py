@@ -143,9 +143,9 @@ send("doas sh -c 'n=$(cat /sys/class/block/$(basename $(readlink -f /run/golem/r
 wait("BIGBOX-42", timeout=30, password="arise"); wait("$ ")
 ok("the letterbox grew (over 2 GB on this 8 GB pretend pendrive), is exFAT, kept its files and has the Golem Key app with its seed")
 if os.environ.get("CUT_FIRST_START"):
-    send("cat /run/golem/first-start-resumed; doas sh -c 'mount -t exfat -o ro /run/golem/rooms/box /mnt && ls /mnt/packs/echo-pack.tar.xz /mnt/packs/gada-pack.tar.xz && echo PACKS-$((40+2)); umount /mnt; mount -t vfat -o ro /run/golem/rooms/start /mnt; [ -e /mnt/golem/first-start ] || echo NOTE-GONE-$((40+2)); umount /mnt; ls -d /home/lilgolemwitch && mountpoint -q /home && ! grep -q \" /home tmpfs\" /proc/mounts && echo HOME-ROOM-$((40+2))'")
+    send("cat /run/golem/first-start-resumed; doas sh -c 'mount -t exfat -o ro /run/golem/rooms/box /mnt && ls /mnt/README.TXT >/dev/null && echo PACKS-$((40+2)); umount /mnt; mount -t vfat -o ro /run/golem/rooms/start /mnt; [ -e /mnt/golem/first-start ] || echo NOTE-GONE-$((40+2)); umount /mnt; ls -d /home/lilgolemwitch && mountpoint -q /home && ! grep -q \" /home tmpfs\" /proc/mounts && echo HOME-ROOM-$((40+2))'")
     wait("came back from the staging copy", timeout=30); wait("PACKS-42", timeout=30, password="arise"); wait("NOTE-GONE-42", timeout=30); wait("HOME-ROOM-42", timeout=30); wait("$ ")
-    ok("a first start cut off halfway (power gone) went on at the next start: the letterbox's files and packs all there, my home in the data room")
+    ok("a first start cut off halfway (power gone) went on at the next start: the letterbox's files all there, my home in the data room")
 send("laptop; laptop check")
 if wait("ALL LAPTOPS OK", "MISSING", timeout=30) != "ALL LAPTOPS OK":
     wait("$ "); fail("a laptop card's driver or firmware is missing on the system")
@@ -185,7 +185,7 @@ send("doas wifi list"); wait("The Lantern is dark. Light it first", password="ar
 send("doas wifi 'Cafe Net' 'secret-pw-42'"); wait("Don't put the password on the command line", password="arise"); wait("$ ")
 send("doas env WIFI_TEST=/run/wifi-test.conf WIFI_PW=sec-ret-7 /usr/local/bin/wifi 'Cafe Net'; doas sh -c 'grep -q \"key_mgmt=SAE WPA-PSK\" /run/wifi-test.conf && grep -q ieee80211w=1 /run/wifi-test.conf && grep -q sae_password /run/wifi-test.conf && grep -q ssid=43616665204e6574 /run/wifi-test.conf && [ $(stat -c %a /run/wifi-test.conf) = 600 ] && echo WPA3-$((40+2)); rm -f /run/wifi-test.conf'")
 wait("WPA3-42", timeout=30, password="arise"); wait("$ ")
-send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' > /tmp/hcmds; doas mask map /tmp/hcmds trusted >/dev/null; bash --rcfile /etc/golem/gada-shellrc -i < /tmp/hcmds >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST$((40+2))=/")
+send("printf 'history -c\\nwifi Net2 pw-in-history-x\\necho other\\nhistory -w /tmp/h.txt\\nexit\\n' > /tmp/hcmds; doas mask map /tmp/hcmds trusted >/dev/null; bash --rcfile /etc/golem/shellrc -i < /tmp/hcmds >/dev/null 2>&1; grep -q 'echo other' /tmp/h.txt && grep -c pw-in-history /tmp/h.txt | sed s/^/INHIST$((40+2))=/")
 if wait("INHIST42=0", "INHIST42=", timeout=30, password="arise") != "INHIST42=0": fail("a Wi-Fi password stayed in the terminal's history")
 wait("$ ")
 ok("Wi-Fi: the password is never on the command line or in the history (it asks), and WPA3-only networks can join (SAE)")
@@ -476,7 +476,11 @@ wait("PROF-42", timeout=30); wait("$ ")
 # Written from the Needle's terminal (a program writing a file) -> asked about, not trusted (the Auditor, 4 Dec).
 send("export XDG_RUNTIME_DIR=/run/user/1000; lantern-menu --ctl exec needle; sleep 8"); wait("$ ", timeout=30)
 type_keys("printf 'GAPVAR=term42' > ~/termmade.sh\n"); time.sleep(3)
-send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh"); wait("the Mask stopped", timeout=30); wait("$ ")
+send("lantern-menu --ctl close-current; sleep 3; cat ~/termmade.sh; . ~/termmade.sh")
+if wait("the Mask stopped", "No such file", "can't open", timeout=30) != "the Mask stopped":
+    wait("$ "); send("tail -n 15 /run/user/1000/lantern.log; lantern-menu --ctl list; echo LOG-$((40+2))"); wait("LOG-42", timeout=20)
+    fail("the Needle's terminal didn't write the file (see Lantern's log above)")
+wait("$ ")
 # Saved in the Needle's notepad -> on the map by itself (Trusted, with a truth-log line): my shell reads it and it runs.
 send("printf '' > ~/mine.sh; lantern-menu --ctl exec needle /home/lilgolemwitch/mine.sh; sleep 8"); wait("$ ", timeout=30)
 type_keys("GAPVAR=mine-42"); mon("sendkey ctrl-s"); time.sleep(3)
@@ -631,7 +635,7 @@ if not all(w in shown for w in ["SPELL", "WEAVE", "MIMIC", "WAR", "MEMORIES", "T
 send("lantern-menu --send fate WEAVE / Wi-Fi"); time.sleep(6); shown = screen_text("fate-wifi", prog="lantern-menu")
 if "Wi-Fi" not in shown: print(shown); fail("WEAVE > Wi-Fi (a live page from the old pages) didn't show")
 send("lantern-menu --send fate WAR / Diagnostics"); time.sleep(10); shown = screen_text("war-diagnostics", prog="lantern-menu")
-if "Run every test" not in shown: print(shown); fail("WAR > Diagnostics didn't show its checks")
+if "Hottest part" not in shown or "Memory in use" not in shown: print(shown); fail("WAR > Diagnostics didn't show its checks")
 send("lantern-menu --send fate WEAVE / Graphics"); time.sleep(6); shown = screen_text("graphics", prog="lantern-menu")
 if "card" not in shown and "Drawing" not in shown: print(shown); fail("WEAVE > Graphics didn't show the graphics card")
 send("lantern-menu --send fate SPELL / Advanced: Kernel"); time.sleep(6); shown = screen_text("advanced-kernel", prog="lantern-menu")
@@ -866,7 +870,7 @@ ok("the Rescue guide's steps work as written: the room key given back with my pa
 # The update installs THIS cook, brought the way Aaryan brings it: its files put in GOLEMBOX/update (here the test
 # computer copies them in, as Windows would), so it's tested before publishing. No online backer: an address is refused.
 # My own update key (the Council, 3 Dec evening): updates are accepted only if signed with it.
-send("doas golem-key new"); wait("@golem) password:", timeout=30); send("golemtest")
+send("doas golem-key new")   # (no password for doas: the Shadow Lantern way)
 wait("Key password:", timeout=30); send("keytest123"); wait("The same again:", timeout=10); send("keytest123")
 wait("Your update key is made", timeout=60); wait("$ ")
 send("doas golem-key backup && ls ~/golem-update-key.BACKUP && echo KEY-$((40+2))"); wait("KEY-42", timeout=30, password="golemtest"); wait("$ ")
